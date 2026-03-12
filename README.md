@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Server] Stabilizacja aktywacji scen w API:** endpoint `POST /api/scenes/<id>/activate` zwraca teraz kontrolowany błąd JSON (`502`) zamiast nieobsłużonego `500`, gdy wystąpi problem wykonania sceny (np. błąd urządzenia w trybie `live`).
 - **[Server] Sceny dostępne w harmonogramach:** na formularzach dodawania i edycji `Schedule` dodano listę wyboru skonfigurowanych scen. Powiązane sceny są uruchamiane automatycznie przy starcie harmonogramu.
 - **[Client+Server] Sceny z przyciskiem chwilowym i stanem docelowym:** przywrócono konfigurację stanu docelowego (`Włącz`/`Wyłącz`) per urządzenie na formularzach `Scene`. Dashboard klienta uruchamia scenę pojedynczym przyciskiem `Uruchom` (akcja chwilowa), co umożliwia sceny typu „Wyjście z domu”.
 - **[Server] Spójność harmonogramu z wybranym pomieszczeniem:** na formularzach `Schedule` lista urządzeń jest automatycznie filtrowana po polu `Pomieszczenie` (z opcją `Globalny` bez filtrowania). Dodano też walidację backendu, która blokuje zapis harmonogramu z urządzeniami spoza wskazanego pokoju.
