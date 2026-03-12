@@ -15,6 +15,7 @@
         <th>Home ID</th>
         <th>Nazwa</th>
         <th>Typ</th>
+        <th>Akcja</th>
       </tr>
     </thead>
     <tbody>
@@ -24,9 +25,10 @@
         <td>{{ room.home_id }}</td>
         <td>{{ room.name }}</td>
         <td>{{ room.type }}</td>
+        <td><a class="btn-link secondary" href="{{ url_for('admin.rooms_edit', room_id=room.id) }}">Edytuj</a></td>
       </tr>
       {% else %}
-      <tr><td colspan="4">Brak pomieszczeń.</td></tr>
+      <tr><td colspan="5">Brak pomieszczeń.</td></tr>
       {% endfor %}
     </tbody>
   </table>

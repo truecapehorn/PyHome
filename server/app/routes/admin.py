@@ -29,6 +29,12 @@ def home_table():
     return render_template("admin/home.html", homes=homes, **_layout_context())
 
 
+@admin_bp.get("/home/<int:home_id>/edit")
+def home_edit(home_id: int):
+    home = Home.query.get_or_404(home_id)
+    return render_template("admin/home_edit.html", home=home, **_layout_context())
+
+
 @admin_bp.get("/rooms")
 def rooms_table():
     rooms = Room.query.order_by(Room.name.asc()).all()
@@ -39,6 +45,13 @@ def rooms_table():
 def rooms_new():
     homes = Home.query.order_by(Home.id.asc()).all()
     return render_template("admin/room_new.html", homes=homes, **_layout_context())
+
+
+@admin_bp.get("/rooms/<int:room_id>/edit")
+def rooms_edit(room_id: int):
+    room = Room.query.get_or_404(room_id)
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/room_edit.html", room=room, homes=homes, **_layout_context())
 
 
 @admin_bp.get("/devices")
@@ -136,6 +149,16 @@ def update_home():
     return redirect(url_for("admin.home_table"))
 
 
+@admin_bp.post("/home/<int:home_id>/edit")
+def update_home_by_id(home_id: int):
+    home = Home.query.get_or_404(home_id)
+    home.name = request.form.get("name", home.name).strip() or home.name
+    home.address = request.form.get("address", home.address).strip() or home.address
+    db.session.commit()
+    flash(f"Zapisano rekord Home: {home.name}.", "success")
+    return redirect(url_for("admin.home_table"))
+
+
 @admin_bp.post("/rooms")
 def create_room():
     home = Home.query.first()
@@ -153,6 +176,23 @@ def create_room():
     db.session.add(Room(home_id=home_id, name=name, type=room_type))
     db.session.commit()
     flash(f"Dodano pomieszczenie: {name}.", "success")
+    return redirect(url_for("admin.rooms_table"))
+
+
+@admin_bp.post("/rooms/<int:room_id>/edit")
+def update_room(room_id: int):
+    room = Room.query.get_or_404(room_id)
+
+    name = request.form.get("name", "").strip()
+    if not name:
+        flash("Nazwa pomieszczenia jest wymagana.", "error")
+        return redirect(url_for("admin.rooms_edit", room_id=room_id))
+
+    room.name = name
+    room.type = request.form.get("type", room.type).strip() or room.type
+    room.home_id = request.form.get("home_id", type=int) or room.home_id
+    db.session.commit()
+    flash(f"Zapisano pomieszczenie: {room.name}.", "success")
     return redirect(url_for("admin.rooms_table"))
 
 

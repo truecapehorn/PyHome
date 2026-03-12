@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj Room{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj Room #{{ room.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.rooms_table') }}">Wróć do Room tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_room', room_id=room.id) }}" class="form-grid two-col">
+    <label>
+      <span>Home</span>
+      <select name="home_id">
+        {% for home in homes %}
+        <option value="{{ home.id }}" {% if room.home_id == home.id %}selected{% endif %}>{{ home.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Nazwa pomieszczenia</span>
+      <input type="text" name="name" value="{{ room.name }}" required>
+    </label>
+    <label>
+      <span>Typ</span>
+      <input type="text" name="type" value="{{ room.type }}">
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+{% endblock %}

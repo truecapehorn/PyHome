@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Server] Edycja zapisanych rekordów Home i Room:** dodano osobne strony edycji dla istniejących wpisów `Home` oraz `Room` wraz z akcją „Edytuj” bezpośrednio w tabelach. Umożliwia to zmianę nazw, adresu domu, typu pomieszczenia i przypisania pomieszczenia do domu.
 - **[Server] Edycja zapisanych scen i harmonogramów:** dodano osobne strony edycji dla istniejących rekordów `Scene` i `Schedule` wraz z możliwością zmiany przypisanych urządzeń oraz parametrów czasu/aktywności. Tabele `Scene` i `Schedule` zawierają teraz akcję „Edytuj”.
 - **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.

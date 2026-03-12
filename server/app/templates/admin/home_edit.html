@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj Home{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj Home #{{ home.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.home_table') }}">Wróć do Home tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_home_by_id', home_id=home.id) }}" class="form-grid two-col">
+    <label>
+      <span>Nazwa domu</span>
+      <input type="text" name="name" value="{{ home.name }}" required>
+    </label>
+    <label>
+      <span>Adres</span>
+      <input type="text" name="address" value="{{ home.address }}" required>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+{% endblock %}
