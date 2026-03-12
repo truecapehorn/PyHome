@@ -12,14 +12,40 @@
     <label><span>Nazwa sceny</span><input type="text" name="name" value="{{ scene.name }}" required></label>
     <div>
       <span>Urządzenia</span>
-      <p class="hint">Zaznacz urządzenia powiązane ze sceną. Na dashboardzie wybierzesz akcję Włącz lub Wyłącz.</p>
+      <p class="hint">Zaznacz urządzenia i ustaw ich stan docelowy po uruchomieniu sceny.</p>
       <div class="checkbox-list">
         {% for device in devices %}
-        <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
+        <label class="check-item">
+          <input type="checkbox" name="device_ids" value="{{ device.id }}" data-target-id="target-state-{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}>
+          <span>{{ device.name }} • {{ device.room.name }}</span>
+          <select id="target-state-{{ device.id }}" name="target_state_{{ device.id }}" class="target-state-select" {% if device.id not in selected_device_ids %}disabled{% endif %}>
+            <option value="on" {% if selected_device_states.get(device.id, 'on') == 'on' %}selected{% endif %}>Włącz</option>
+            <option value="off" {% if selected_device_states.get(device.id, 'on') == 'off' %}selected{% endif %}>Wyłącz</option>
+          </select>
+        </label>
         {% endfor %}
       </div>
     </div>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
+
+<script>
+  (() => {
+    const checkboxes = Array.from(document.querySelectorAll('input[name="device_ids"][data-target-id]'));
+    checkboxes.forEach((checkbox) => {
+      const target = document.getElementById(checkbox.dataset.targetId);
+      if (!target) {
+        return;
+      }
+
+      const sync = () => {
+        target.disabled = !checkbox.checked;
+      };
+
+      checkbox.addEventListener("change", sync);
+      sync();
+    });
+  })();
+</script>
 {% endblock %}

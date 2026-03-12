@@ -110,20 +110,22 @@ def scenes_table():
 
 @admin_bp.get("/scenes/new")
 def scenes_new():
-    devices = Device.query.order_by(Device.name.asc()).all()
+    devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     return render_template("admin/scene_new.html", devices=devices, **_layout_context())
 
 
 @admin_bp.get("/scenes/<int:scene_id>/edit")
 def scenes_edit(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
-    devices = Device.query.order_by(Device.name.asc()).all()
+    devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     selected_device_ids = {link.device_id for link in scene.devices}
+    selected_device_states = {link.device_id: link.target_state for link in scene.devices}
     return render_template(
         "admin/scene_edit.html",
         scene=scene,
         devices=devices,
         selected_device_ids=selected_device_ids,
+        selected_device_states=selected_device_states,
         **_layout_context(),
     )
 
@@ -404,7 +406,11 @@ def create_scene():
     db.session.flush()
 
     for device_id in device_ids:
-        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state="on"))
+        device_id_int = int(device_id)
+        target_state = request.form.get(f"target_state_{device_id_int}", "on")
+        if target_state not in {"on", "off"}:
+            target_state = "on"
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=device_id_int, target_state=target_state))
 
     db.session.commit()
     flash(f"Dodano scenę: {name}.", "success")
@@ -424,7 +430,11 @@ def update_scene(scene_id: int):
     scene.name = name
     SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
     for device_id in device_ids:
-        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state="on"))
+        device_id_int = int(device_id)
+        target_state = request.form.get(f"target_state_{device_id_int}", "on")
+        if target_state not in {"on", "off"}:
+            target_state = "on"
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=device_id_int, target_state=target_state))
 
     db.session.commit()
     flash(f"Zapisano scenę: {scene.name}.", "success")

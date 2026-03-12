@@ -12,14 +12,40 @@
     <label><span>Nazwa sceny</span><input type="text" name="name" required></label>
     <div>
       <span>Urządzenia</span>
-      <p class="hint">Wybierz co najmniej jedno urządzenie. Na dashboardzie uruchomisz scenę jako Włącz lub Wyłącz.</p>
+      <p class="hint">Wybierz urządzenia i ustaw ich stan docelowy po uruchomieniu sceny.</p>
       <div class="checkbox-list">
         {% for device in devices %}
-        <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}"> <span>{{ device.name }} • {{ device.room.name }}</span></label>
+        <label class="check-item">
+          <input type="checkbox" name="device_ids" value="{{ device.id }}" data-target-id="target-state-{{ device.id }}">
+          <span>{{ device.name }} • {{ device.room.name }}</span>
+          <select id="target-state-{{ device.id }}" name="target_state_{{ device.id }}" class="target-state-select" disabled>
+            <option value="on">Włącz</option>
+            <option value="off">Wyłącz</option>
+          </select>
+        </label>
         {% endfor %}
       </div>
     </div>
     <div class="form-actions"><button type="submit">Zapisz</button></div>
   </form>
 </section>
+
+<script>
+  (() => {
+    const checkboxes = Array.from(document.querySelectorAll('input[name="device_ids"][data-target-id]'));
+    checkboxes.forEach((checkbox) => {
+      const target = document.getElementById(checkbox.dataset.targetId);
+      if (!target) {
+        return;
+      }
+
+      const sync = () => {
+        target.disabled = !checkbox.checked;
+      };
+
+      checkbox.addEventListener("change", sync);
+      sync();
+    });
+  })();
+</script>
 {% endblock %}

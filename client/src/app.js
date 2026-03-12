@@ -163,25 +163,24 @@ function renderRelayActions(device) {
 }
 
 function renderScenes() {
-  // Scena jest klikalnym "chipem" przełączającym stan on/off.
+  // Scena działa jako akcja chwilowa: uruchamia zapisane stany docelowe urządzeń.
   elements.scenesList.innerHTML = state.scenes
     .map(
       (scene) => `
-        <button type="button" class="scene-chip scene-chip-toggle ${scene.is_active ? "is-active" : ""}" data-scene-id="${scene.id}" data-scene-active="${scene.is_active ? "1" : "0"}">
+        <button type="button" class="scene-chip scene-chip-trigger" data-scene-id="${scene.id}">
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
-          <small class="scene-status">${scene.is_active ? "Aktywna" : "Nieaktywna"}</small>
+          <small class="scene-status">Uruchom</small>
         </button>
       `,
     )
     .join("");
 
-  elements.scenesList.querySelectorAll(".scene-chip-toggle[data-scene-id][data-scene-active]").forEach((card) => {
+  elements.scenesList.querySelectorAll(".scene-chip-trigger[data-scene-id]").forEach((card) => {
     card.addEventListener("click", async () => {
-      const targetState = card.dataset.sceneActive === "1" ? "off" : "on";
       await api(`/scenes/${card.dataset.sceneId}/activate`, {
         method: "POST",
-        body: JSON.stringify({ state: targetState }),
+        body: JSON.stringify({}),
       });
       await bootstrapDashboard();
     });

@@ -441,6 +441,13 @@ button.danger {
   line-height: 1.25;
 }
 
+.target-state-select {
+  margin-left: auto;
+  width: 120px;
+  min-height: 34px;
+  border-radius: 10px;
+}
+
 .check-item input[type="checkbox"] {
   -webkit-appearance: checkbox;
   appearance: checkbox;
