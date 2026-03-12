@@ -90,6 +90,11 @@ class Schedule(TimestampMixin, db.Model):
         back_populates="schedule",
         cascade="all, delete-orphan",
     )
+    scenes = db.relationship(
+        "ScheduleScene",
+        back_populates="schedule",
+        cascade="all, delete-orphan",
+    )
 
 
 class ScheduleDevice(TimestampMixin, db.Model):
@@ -103,11 +108,27 @@ class ScheduleDevice(TimestampMixin, db.Model):
     device = db.relationship("Device", back_populates="schedule_links")
 
 
+class ScheduleScene(TimestampMixin, db.Model):
+    __tablename__ = "schedule_scenes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey("schedule.id"), nullable=False)
+    scene_id = db.Column(db.Integer, db.ForeignKey("scene.id"), nullable=False)
+
+    schedule = db.relationship("Schedule", back_populates="scenes")
+    scene = db.relationship("Scene", back_populates="schedule_links")
+
+
 class Scene(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     devices = db.relationship(
         "SceneDevice",
+        back_populates="scene",
+        cascade="all, delete-orphan",
+    )
+    schedule_links = db.relationship(
+        "ScheduleScene",
         back_populates="scene",
         cascade="all, delete-orphan",
     )

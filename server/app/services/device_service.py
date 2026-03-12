@@ -81,6 +81,10 @@ def build_schedule_payload(schedule: Schedule) -> dict:
             {"device_id": link.device_id, "device_name": link.device.name}
             for link in schedule.devices
         ],
+        "scenes": [
+            {"scene_id": link.scene_id, "scene_name": link.scene.name}
+            for link in schedule.scenes
+        ],
     }
 
 

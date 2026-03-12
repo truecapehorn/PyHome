@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, User
+from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User
 from ..services.device_service import build_dashboard_payload
 
 
@@ -83,7 +83,8 @@ def schedules_table():
 def schedules_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
-    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, **_layout_context())
+    scenes = Scene.query.order_by(Scene.name.asc()).all()
+    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, **_layout_context())
 
 
 @admin_bp.get("/schedules/<int:schedule_id>/edit")
@@ -91,13 +92,17 @@ def schedules_edit(schedule_id: int):
     schedule = Schedule.query.get_or_404(schedule_id)
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
+    scenes = Scene.query.order_by(Scene.name.asc()).all()
     selected_device_ids = {link.device_id for link in schedule.devices}
+    selected_scene_ids = {link.scene_id for link in schedule.scenes}
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
         rooms=rooms,
         devices=devices,
+        scenes=scenes,
         selected_device_ids=selected_device_ids,
+        selected_scene_ids=selected_scene_ids,
         **_layout_context(),
     )
 
@@ -317,6 +322,7 @@ def create_schedule():
     stop_time = request.form.get("stop_time", "23:00").strip() or "23:00"
     room_id = request.form.get("room_id", type=int)
     selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
+    selected_scene_ids = [int(scene_id) for scene_id in request.form.getlist("scene_ids")]
     if not name:
         flash("Nazwa harmonogramu jest wymagana.", "error")
         return redirect(url_for("admin.schedules_new"))
@@ -338,6 +344,9 @@ def create_schedule():
 
     for device_id in selected_device_ids:
         db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id))
+
+    for scene_id in selected_scene_ids:
+        db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=scene_id))
 
     db.session.commit()
     flash(f"Dodano harmonogram: {name}.", "success")
@@ -364,6 +373,7 @@ def update_schedule(schedule_id: int):
 
     room_id = request.form.get("room_id", type=int)
     selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
+    selected_scene_ids = [int(scene_id) for scene_id in request.form.getlist("scene_ids")]
     if not _validate_schedule_room_devices(room_id, selected_device_ids):
         flash("Wybrane urządzenia nie należą do wskazanego pomieszczenia.", "error")
         return redirect(url_for("admin.schedules_edit", schedule_id=schedule_id))
@@ -378,6 +388,10 @@ def update_schedule(schedule_id: int):
     ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for device_id in selected_device_ids:
         db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id))
+
+    ScheduleScene.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for scene_id in selected_scene_ids:
+        db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=scene_id))
 
     db.session.commit()
     flash(f"Zapisano harmonogram: {schedule.name}.", "success")

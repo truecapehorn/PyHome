@@ -6,7 +6,7 @@ from flask import current_app
 
 from ..extensions import socketio
 from ..models import Schedule
-from .device_service import control_device
+from .device_service import activate_scene, control_device
 
 
 _started = False
@@ -58,6 +58,11 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
     current_app.logger.info("Uruchomienie harmonogramu %s -> %s", schedule.name, state)
     for link in schedule.devices:
         control_device(link.device, "set_state", state, source=f"schedule:{schedule.name}")
+
+    if state == "on":
+        for scene_link in schedule.scenes:
+            activate_scene(scene_link.scene, source=f"schedule:{schedule.name}:scene")
+
     _executed[marker] = datetime.now()
 
 

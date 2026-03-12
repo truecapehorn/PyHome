@@ -33,6 +33,17 @@
         {% endfor %}
       </div>
     </div>
+    <div>
+      <span>Sceny (opcjonalnie)</span>
+      <p class="hint">Wybrane sceny zostaną uruchomione przy starcie harmonogramu.</p>
+      <div class="checkbox-list">
+        {% for scene in scenes %}
+        <label class="check-item"><input type="checkbox" name="scene_ids" value="{{ scene.id }}" {% if scene.id in selected_scene_ids %}checked{% endif %}> <span>{{ scene.name }}</span></label>
+        {% else %}
+        <p class="hint">Brak dostępnych scen.</p>
+        {% endfor %}
+      </div>
+    </div>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
