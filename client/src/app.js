@@ -153,23 +153,18 @@ function renderScenes() {
   elements.scenesList.innerHTML = state.scenes
     .map(
       (scene) => `
-        <article class="scene-chip">
+        <button type="button" class="scene-chip scene-chip-toggle ${scene.is_active ? "is-active" : ""}" data-scene-id="${scene.id}" data-scene-active="${scene.is_active ? "1" : "0"}">
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
-          <div class="scene-actions">
-            <button class="small-button scene-toggle ${scene.is_active ? "is-active" : ""}" data-scene-id="${scene.id}" data-scene-active="${scene.is_active ? "1" : "0"}">
-              ${scene.is_active ? "Wyłącz" : "Włącz"}
-            </button>
-          </div>
-        </article>
+        </button>
       `,
     )
     .join("");
 
-  elements.scenesList.querySelectorAll("[data-scene-id][data-scene-active]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      const targetState = button.dataset.sceneActive === "1" ? "off" : "on";
-      await api(`/scenes/${button.dataset.sceneId}/activate`, {
+  elements.scenesList.querySelectorAll(".scene-chip-toggle[data-scene-id][data-scene-active]").forEach((card) => {
+    card.addEventListener("click", async () => {
+      const targetState = card.dataset.sceneActive === "1" ? "off" : "on";
+      await api(`/scenes/${card.dataset.sceneId}/activate`, {
         method: "POST",
         body: JSON.stringify({ state: targetState }),
       });
