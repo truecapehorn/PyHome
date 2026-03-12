@@ -1,0 +1,191 @@
+from __future__ import annotations
+
+from urllib.parse import urlsplit
+
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+
+from ..extensions import db
+from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice
+from ..services.device_service import build_dashboard_payload
+
+
+admin_bp = Blueprint("admin", __name__)
+
+
+@admin_bp.get("/")
+def index():
+    home = Home.query.first()
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    devices = Device.query.order_by(Device.name.asc()).all()
+    scenes = Scene.query.order_by(Scene.name.asc()).all()
+    schedules = Schedule.query.order_by(Schedule.name.asc()).all()
+    dashboard = build_dashboard_payload()
+    parsed_url = urlsplit(request.host_url)
+    hostname = parsed_url.hostname or "127.0.0.1"
+    client_url = f"{parsed_url.scheme}://{hostname}:5001"
+    return render_template(
+        "admin/index.html",
+        home=home,
+        rooms=rooms,
+        devices=devices,
+        scenes=scenes,
+        schedules=schedules,
+        stats=dashboard["stats"],
+        connection_mode=dashboard["connection_mode"],
+        client_url=client_url,
+    )
+
+
+@admin_bp.post("/home")
+def update_home():
+    home = Home.query.first()
+    if home is None:
+        flash("Nie znaleziono rekordu domu.", "error")
+        return redirect(url_for("admin.index"))
+
+    home.name = request.form.get("name", home.name).strip() or home.name
+    home.address = request.form.get("address", home.address).strip() or home.address
+    db.session.commit()
+    flash("Dane domu zostały zaktualizowane.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.post("/rooms")
+def create_room():
+    home = Home.query.first()
+    if home is None:
+        flash("Nie można dodać pomieszczenia bez rekordu domu.", "error")
+        return redirect(url_for("admin.index"))
+
+    name = request.form.get("name", "").strip()
+    room_type = request.form.get("type", "generic").strip() or "generic"
+    if not name:
+        flash("Nazwa pomieszczenia jest wymagana.", "error")
+        return redirect(url_for("admin.index"))
+
+    db.session.add(Room(home_id=home.id, name=name, type=room_type))
+    db.session.commit()
+    flash(f"Dodano pomieszczenie: {name}.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.post("/devices")
+def create_device():
+    name = request.form.get("name", "").strip()
+    device_type = request.form.get("type", "light").strip() or "light"
+    room_id = request.form.get("room_id", type=int)
+    if not name or room_id is None:
+        flash("Nazwa urządzenia i pomieszczenie są wymagane.", "error")
+        return redirect(url_for("admin.index"))
+
+    device = Device(
+        room_id=room_id,
+        name=name,
+        type=device_type,
+        protocol=request.form.get("protocol", "rest_http").strip() or "rest_http",
+        ip_address=request.form.get("ip_address", "127.0.0.1").strip() or "127.0.0.1",
+        port=request.form.get("port", type=int) or 80,
+        address_index=request.form.get("address_index", type=int) or 0,
+        last_state=request.form.get("last_state", "off").strip() or "off",
+        priority=request.form.get("priority", type=int) or 5,
+        controller_model=request.form.get("controller_model", "switchBox").strip() or "switchBox",
+        controller_name=request.form.get("controller_name", name).strip() or name,
+        capabilities=_build_capabilities(device_type),
+        meta={
+            "channel_name": name,
+            "channel_index": request.form.get("address_index", type=int) or 0,
+        },
+    )
+    db.session.add(device)
+    db.session.commit()
+    flash(f"Dodano urządzenie: {name}.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.post("/devices/<int:device_id>")
+def update_device(device_id: int):
+    device = Device.query.get_or_404(device_id)
+    device.name = request.form.get("name", device.name).strip() or device.name
+    device.type = request.form.get("type", device.type).strip() or device.type
+    device.room_id = request.form.get("room_id", type=int) or device.room_id
+    device.protocol = request.form.get("protocol", device.protocol).strip() or device.protocol
+    device.ip_address = request.form.get("ip_address", device.ip_address).strip() or device.ip_address
+    device.port = request.form.get("port", type=int) or device.port
+    device.address_index = request.form.get("address_index", type=int) or device.address_index
+    device.priority = request.form.get("priority", type=int) or device.priority
+    device.controller_model = request.form.get("controller_model", device.controller_model).strip() or device.controller_model
+    device.controller_name = request.form.get("controller_name", device.controller_name).strip() or device.controller_name
+    device.capabilities = _build_capabilities(device.type)
+    device.meta = {
+        **(device.meta or {}),
+        "channel_name": device.name,
+        "channel_index": device.address_index,
+    }
+    db.session.commit()
+    flash(f"Zapisano konfigurację urządzenia: {device.name}.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.post("/schedules")
+def create_schedule():
+    name = request.form.get("name", "").strip()
+    week_day = request.form.get("week_day", "1-7").strip() or "1-7"
+    start_time = request.form.get("start_time", "18:00").strip() or "18:00"
+    stop_time = request.form.get("stop_time", "23:00").strip() or "23:00"
+    if not name:
+        flash("Nazwa harmonogramu jest wymagana.", "error")
+        return redirect(url_for("admin.index"))
+
+    schedule = Schedule(
+        room_id=request.form.get("room_id", type=int),
+        name=name,
+        week_day=week_day,
+        start_time=start_time,
+        stop_time=stop_time,
+        is_enabled=request.form.get("is_enabled") == "on",
+    )
+    db.session.add(schedule)
+    db.session.flush()
+
+    for device_id in request.form.getlist("device_ids"):
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+
+    db.session.commit()
+    flash(f"Dodano harmonogram: {name}.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.post("/schedules/<int:schedule_id>/toggle")
+def toggle_schedule(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+    schedule.is_enabled = not schedule.is_enabled
+    db.session.commit()
+    flash(f"Zmieniono status harmonogramu: {schedule.name}.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.post("/scenes")
+def create_scene():
+    name = request.form.get("name", "").strip()
+    target_state = request.form.get("target_state", "off").strip() or "off"
+    device_ids = request.form.getlist("device_ids")
+    if not name or not device_ids:
+        flash("Scena wymaga nazwy i co najmniej jednego urządzenia.", "error")
+        return redirect(url_for("admin.index"))
+
+    scene = Scene(name=name)
+    db.session.add(scene)
+    db.session.flush()
+
+    for device_id in device_ids:
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state=target_state))
+
+    db.session.commit()
+    flash(f"Dodano scenę: {name}.", "success")
+    return redirect(url_for("admin.index"))
+
+
+def _build_capabilities(device_type: str) -> list[str]:
+    if device_type == "temperature_sensor":
+        return ["read"]
+    return ["read", "toggle", "turn_on", "turn_off"]

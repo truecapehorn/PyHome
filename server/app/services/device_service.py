@@ -1,0 +1,191 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from flask import current_app
+
+from ..extensions import db, socketio
+from ..models import Device, DeviceLog, Home, Room, Scene, Schedule
+from .blebox import BleBoxClient
+
+
+def get_blebox_client() -> BleBoxClient:
+    return BleBoxClient(timeout=current_app.config["BLEBOX_TIMEOUT"])
+
+
+def build_home_payload(home: Home | None) -> dict:
+    if home is None:
+        return {}
+    return {"id": home.id, "name": home.name, "address": home.address}
+
+
+def build_device_payload(device: Device) -> dict:
+    return {
+        "id": device.id,
+        "room_id": device.room_id,
+        "name": device.name,
+        "type": device.type,
+        "protocol": device.protocol,
+        "ip_address": device.ip_address,
+        "port": device.port,
+        "address_index": device.address_index,
+        "last_state": device.last_state,
+        "priority": device.priority,
+        "controller_model": device.controller_model,
+        "controller_name": device.controller_name,
+        "capabilities": device.capabilities,
+        "meta": device.meta,
+        "updated_at": device.updated_at.isoformat(),
+    }
+
+
+def build_room_payload(room: Room) -> dict:
+    return {
+        "id": room.id,
+        "name": room.name,
+        "type": room.type,
+        "devices": [build_device_payload(device) for device in sorted(room.devices, key=lambda item: item.name)],
+    }
+
+
+def build_scene_payload(scene: Scene) -> dict:
+    return {
+        "id": scene.id,
+        "name": scene.name,
+        "devices": [
+            {
+                "device_id": link.device_id,
+                "device_name": link.device.name,
+                "target_state": link.target_state,
+            }
+            for link in scene.devices
+        ],
+    }
+
+
+def build_schedule_payload(schedule: Schedule) -> dict:
+    return {
+        "id": schedule.id,
+        "name": schedule.name,
+        "week_day": schedule.week_day,
+        "start_time": schedule.start_time,
+        "stop_time": schedule.stop_time,
+        "is_enabled": schedule.is_enabled,
+        "room_name": schedule.room.name if schedule.room else None,
+        "devices": [
+            {"device_id": link.device_id, "device_name": link.device.name}
+            for link in schedule.devices
+        ],
+    }
+
+
+def build_log_payload(log: DeviceLog) -> dict:
+    return {
+        "id": log.id,
+        "device_id": log.device_id,
+        "device_name": log.device.name,
+        "value": log.value,
+        "source": log.source,
+        "timestamp": log.timestamp.isoformat(),
+    }
+
+
+def build_dashboard_payload() -> dict:
+    home = Home.query.first()
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    scenes = Scene.query.order_by(Scene.name.asc()).all()
+    schedules = Schedule.query.order_by(Schedule.name.asc()).all()
+    logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(12).all()
+
+    devices = Device.query.all()
+    active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
+    temperatures = [
+        float(device.last_state)
+        for device in devices
+        if device.type == "temperature_sensor" and _is_float(device.last_state)
+    ]
+
+    return {
+        "home": build_home_payload(home),
+        "rooms": [build_room_payload(room) for room in rooms],
+        "scenes": [build_scene_payload(scene) for scene in scenes],
+        "schedules": [build_schedule_payload(schedule) for schedule in schedules],
+        "logs": [build_log_payload(log) for log in logs],
+        "stats": {
+            "rooms": len(rooms),
+            "devices": len(devices),
+            "active_lights": active_lights,
+            "average_temperature": round(sum(temperatures) / len(temperatures), 1) if temperatures else None,
+        },
+        "connection_mode": current_app.config["DEVICE_BRIDGE_MODE"],
+        "generated_at": datetime.utcnow().isoformat(),
+    }
+
+
+def create_device_log(device: Device, value: str, source: str = "system") -> DeviceLog:
+    log = DeviceLog(device_id=device.id, value=str(value), source=source)
+    db.session.add(log)
+    return log
+
+
+def control_device(device: Device, action: str, value: str | None = None, source: str = "client") -> Device:
+    target_state = resolve_target_state(device, action, value)
+    mode = current_app.config["DEVICE_BRIDGE_MODE"]
+
+    if mode == "live" and device.type != "temperature_sensor":
+        target_state = get_blebox_client().write_state(device, target_state)
+
+    device.last_state = target_state
+    create_device_log(device, target_state, source=source)
+    db.session.commit()
+    emit_device_update(device)
+    return device
+
+
+def refresh_device(device: Device, source: str = "refresh") -> Device:
+    if current_app.config["DEVICE_BRIDGE_MODE"] != "live":
+        if device.type == "temperature_sensor" and _is_float(device.last_state):
+            return device
+        return device
+
+    device.last_state = get_blebox_client().read_state(device)
+    create_device_log(device, device.last_state, source=source)
+    db.session.commit()
+    emit_device_update(device)
+    return device
+
+
+def activate_scene(scene: Scene, source: str = "scene") -> None:
+    for link in scene.devices:
+        control_device(link.device, "set_state", link.target_state, source=source)
+
+
+def emit_device_update(device: Device) -> None:
+    socketio.emit("device:update", build_device_payload(device))
+    socketio.emit("log:created", build_log_payload(device.logs[0]))
+    socketio.emit("dashboard:stats", build_dashboard_payload()["stats"])
+
+
+def resolve_target_state(device: Device, action: str, value: str | None) -> str:
+    if device.type == "temperature_sensor" and action != "refresh":
+        raise ValueError("Czujnik temperatury nie obsługuje sterowania")
+
+    if action == "toggle":
+        return "off" if device.last_state == "on" else "on"
+    if action in {"turn_on", "on"}:
+        return "on"
+    if action in {"turn_off", "off"}:
+        return "off"
+    if action == "set_state" and value is not None:
+        return str(value)
+    if action == "refresh":
+        return device.last_state
+    raise ValueError(f"Nieobsługiwana akcja: {action}")
+
+
+def _is_float(value: str) -> bool:
+    try:
+        float(value)
+    except (TypeError, ValueError):
+        return False
+    return True

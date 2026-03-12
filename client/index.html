@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyHome Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">PyHome Smart Home</p>
+        <h1 id="home-name">Ładowanie...</h1>
+        <p id="home-address" class="subtle"></p>
+      </div>
+      <div class="status-panel">
+        <div>
+          <span class="status-label">Połączenie</span>
+          <strong id="connection-mode">-</strong>
+        </div>
+        <div>
+          <span class="status-label">Ostatnia synchronizacja</span>
+          <strong id="last-sync">-</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stats" id="stats"></section>
+
+      <section class="panel panel-wide">
+        <div class="panel-header">
+          <h2>Pomieszczenia i urządzenia</h2>
+          <button id="refresh-button" class="ghost-button">Odśwież</button>
+        </div>
+        <div id="rooms-grid" class="rooms-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Sceny</h2>
+        </div>
+        <div id="scenes-list" class="scene-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Harmonogramy</h2>
+        </div>
+        <div id="schedules-list" class="schedule-list"></div>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-header">
+          <h2>Ostatnie zdarzenia</h2>
+        </div>
+        <div id="logs-list" class="log-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+  <script src="src/config.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+server/instance/
+server/.env
+__pycache__/
+*.pyc

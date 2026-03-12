@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyHome Server Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">PyHome Server</p>
+        <h1>Panel konfiguracji Smart Home</h1>
+        <p>Serwer odpowiada wyłącznie za konfigurację systemu, bazę danych i API dla klienta operatorskiego.</p>
+      </div>
+      <div class="hero-side">
+        <div class="stat-box">
+          <span>Tryb integracji</span>
+          <strong>{{ connection_mode }}</strong>
+        </div>
+        <div class="stat-box">
+          <span>Klient operatorski</span>
+          <strong><a href="{{ client_url }}" target="_blank" rel="noreferrer">{{ client_url }}</a></strong>
+        </div>
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <section class="stats-grid">
+      <article class="stat-card"><span>Pomieszczenia</span><strong>{{ stats.rooms }}</strong></article>
+      <article class="stat-card"><span>Urządzenia</span><strong>{{ stats.devices }}</strong></article>
+      <article class="stat-card"><span>Aktywne światła</span><strong>{{ stats.active_lights }}</strong></article>
+      <article class="stat-card"><span>Średnia temperatura</span><strong>{{ stats.average_temperature if stats.average_temperature is not none else 'brak' }}</strong></article>
+    </section>
+
+    <main class="layout">
+      <section class="panel panel-wide">
+        <div class="panel-header">
+          <h2>Dane domu</h2>
+          <span>Konfiguracja główna systemu</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.update_home') }}" class="form-grid two-col">
+          <label>
+            <span>Nazwa domu</span>
+            <input type="text" name="name" value="{{ home.name if home else '' }}" required>
+          </label>
+          <label>
+            <span>Adres</span>
+            <input type="text" name="address" value="{{ home.address if home else '' }}" required>
+          </label>
+          <div class="form-actions"><button type="submit">Zapisz dane domu</button></div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Dodaj pomieszczenie</h2>
+          <span>Nowa strefa w domu</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.create_room') }}" class="form-grid">
+          <label>
+            <span>Nazwa</span>
+            <input type="text" name="name" required>
+          </label>
+          <label>
+            <span>Typ</span>
+            <input type="text" name="type" placeholder="living_room">
+          </label>
+          <div class="form-actions"><button type="submit">Dodaj pomieszczenie</button></div>
+        </form>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-header">
+          <h2>Pomieszczenia</h2>
+          <span>Aktualna struktura domu</span>
+        </div>
+        <div class="chip-list">
+          {% for room in rooms %}
+            <article class="chip-card">
+              <strong>{{ room.name }}</strong>
+              <small>{{ room.type }}</small>
+              <small>{{ room.devices|length }} urządzeń</small>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-header">
+          <h2>Dodaj urządzenie</h2>
+          <span>Konfiguracja sprzętu i mapowania</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.create_device') }}" class="form-grid three-col">
+          <label><span>Nazwa</span><input type="text" name="name" required></label>
+          <label>
+            <span>Pomieszczenie</span>
+            <select name="room_id" required>
+              {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>
+            <span>Typ</span>
+            <select name="type">
+              <option value="light">Oświetlenie</option>
+              <option value="fan">Wentylacja</option>
+              <option value="heater">CO</option>
+              <option value="temperature_sensor">Czujnik temperatury</option>
+            </select>
+          </label>
+          <label><span>Model kontrolera</span><input type="text" name="controller_model" value="switchBoxD"></label>
+          <label><span>Nazwa kontrolera</span><input type="text" name="controller_name"></label>
+          <label><span>Protokół</span><input type="text" name="protocol" value="rest_http"></label>
+          <label><span>IP</span><input type="text" name="ip_address" placeholder="192.168.1.210"></label>
+          <label><span>Port</span><input type="number" name="port" value="80"></label>
+          <label><span>Adres kanału</span><input type="number" name="address_index" value="0"></label>
+          <label><span>Priorytet</span><input type="number" name="priority" value="5" min="1" max="10"></label>
+          <div class="form-actions"><button type="submit">Dodaj urządzenie</button></div>
+        </form>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-header">
+          <h2>Urządzenia</h2>
+          <span>Edytowalna mapa urządzeń</span>
+        </div>
+        <div class="stack-list">
+          {% for device in devices %}
+            <form method="post" action="{{ url_for('admin.update_device', device_id=device.id) }}" class="device-form">
+              <div class="device-title">
+                <strong>{{ device.name }}</strong>
+                <small>{{ device.room.name }}</small>
+              </div>
+              <label><span>Nazwa</span><input type="text" name="name" value="{{ device.name }}"></label>
+              <label>
+                <span>Pomieszczenie</span>
+                <select name="room_id">
+                  {% for room in rooms %}<option value="{{ room.id }}" {% if room.id == device.room_id %}selected{% endif %}>{{ room.name }}</option>{% endfor %}
+                </select>
+              </label>
+              <label><span>Typ</span><input type="text" name="type" value="{{ device.type }}"></label>
+              <label><span>IP</span><input type="text" name="ip_address" value="{{ device.ip_address }}"></label>
+              <label><span>Port</span><input type="number" name="port" value="{{ device.port }}"></label>
+              <label><span>Kanał</span><input type="number" name="address_index" value="{{ device.address_index }}"></label>
+              <label><span>Priorytet</span><input type="number" name="priority" value="{{ device.priority }}"></label>
+              <label><span>Model</span><input type="text" name="controller_model" value="{{ device.controller_model }}"></label>
+              <label><span>Kontroler</span><input type="text" name="controller_name" value="{{ device.controller_name }}"></label>
+              <label><span>Protokół</span><input type="text" name="protocol" value="{{ device.protocol }}"></label>
+              <div class="form-actions"><button type="submit">Zapisz urządzenie</button></div>
+            </form>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Dodaj scenę</h2>
+          <span>Grupowe akcje</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.create_scene') }}" class="form-grid">
+          <label><span>Nazwa sceny</span><input type="text" name="name" required></label>
+          <label>
+            <span>Stan docelowy</span>
+            <select name="target_state">
+              <option value="on">Włącz</option>
+              <option value="off">Wyłącz</option>
+            </select>
+          </label>
+          <label>
+            <span>Urządzenia</span>
+            <select name="device_ids" multiple size="8">
+              {% for device in devices %}<option value="{{ device.id }}">{{ device.name }} • {{ device.room.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <div class="form-actions"><button type="submit">Dodaj scenę</button></div>
+        </form>
+        <div class="chip-list compact">
+          {% for scene in scenes %}
+            <article class="chip-card">
+              <strong>{{ scene.name }}</strong>
+              <small>{{ scene.devices|length }} urządzeń</small>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Dodaj harmonogram</h2>
+          <span>Automatyka czasowa</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.create_schedule') }}" class="form-grid">
+          <label><span>Nazwa</span><input type="text" name="name" required></label>
+          <label>
+            <span>Pomieszczenie</span>
+            <select name="room_id">
+              <option value="">Globalny</option>
+              {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label><span>Dni</span><input type="text" name="week_day" value="1-7"></label>
+          <label><span>Start</span><input type="time" name="start_time" value="18:00"></label>
+          <label><span>Stop</span><input type="time" name="stop_time" value="23:00"></label>
+          <label class="checkbox-row"><input type="checkbox" name="is_enabled" checked> <span>Aktywny</span></label>
+          <label>
+            <span>Urządzenia</span>
+            <select name="device_ids" multiple size="8">
+              {% for device in devices %}<option value="{{ device.id }}">{{ device.name }} • {{ device.room.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <div class="form-actions"><button type="submit">Dodaj harmonogram</button></div>
+        </form>
+        <div class="stack-list compact">
+          {% for schedule in schedules %}
+            <form method="post" action="{{ url_for('admin.toggle_schedule', schedule_id=schedule.id) }}" class="schedule-item">
+              <div>
+                <strong>{{ schedule.name }}</strong>
+                <small>{{ schedule.week_day }} • {{ schedule.start_time }} - {{ schedule.stop_time }}</small>
+              </div>
+              <button type="submit">{{ 'Wyłącz' if schedule.is_enabled else 'Włącz' }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

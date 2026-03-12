@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from .extensions import db
+
+
+class TimestampMixin:
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False,
+    )
+
+
+class User(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), default="user", nullable=False)
+
+
+class Home(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    address = db.Column(db.String(255), nullable=False)
+    rooms = db.relationship("Room", back_populates="home", cascade="all, delete-orphan")
+
+
+class Room(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    type = db.Column(db.String(50), default="generic", nullable=False)
+
+    home = db.relationship("Home", back_populates="rooms")
+    devices = db.relationship("Device", back_populates="room", cascade="all, delete-orphan")
+    schedules = db.relationship("Schedule", back_populates="room", cascade="all, delete-orphan")
+
+
+class Device(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    type = db.Column(db.String(50), nullable=False)
+    protocol = db.Column(db.String(50), default="rest_http", nullable=False)
+    ip_address = db.Column(db.String(64), nullable=False)
+    port = db.Column(db.Integer, default=80, nullable=False)
+    address_index = db.Column(db.Integer, default=0, nullable=False)
+    last_state = db.Column(db.String(50), default="unknown", nullable=False)
+    priority = db.Column(db.Integer, default=5, nullable=False)
+    controller_model = db.Column(db.String(80), nullable=False)
+    controller_name = db.Column(db.String(120), nullable=False)
+    capabilities = db.Column(db.JSON, default=list, nullable=False)
+    meta = db.Column(db.JSON, default=dict, nullable=False)
+
+    room = db.relationship("Room", back_populates="devices")
+    logs = db.relationship(
+        "DeviceLog",
+        back_populates="device",
+        cascade="all, delete-orphan",
+        order_by="desc(DeviceLog.timestamp)",
+    )
+    schedule_links = db.relationship(
+        "ScheduleDevice",
+        back_populates="device",
+        cascade="all, delete-orphan",
+    )
+    scene_links = db.relationship(
+        "SceneDevice",
+        back_populates="device",
+        cascade="all, delete-orphan",
+    )
+
+
+class Schedule(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=True)
+    name = db.Column(db.String(120), nullable=False)
+    week_day = db.Column(db.String(40), nullable=False)
+    start_time = db.Column(db.String(5), nullable=False)
+    stop_time = db.Column(db.String(5), nullable=False)
+    is_enabled = db.Column(db.Boolean, default=True, nullable=False)
+
+    room = db.relationship("Room", back_populates="schedules")
+    devices = db.relationship(
+        "ScheduleDevice",
+        back_populates="schedule",
+        cascade="all, delete-orphan",
+    )
+
+
+class ScheduleDevice(TimestampMixin, db.Model):
+    __tablename__ = "schedule_devices"
+
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey("schedule.id"), nullable=False)
+    device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+
+    schedule = db.relationship("Schedule", back_populates="devices")
+    device = db.relationship("Device", back_populates="schedule_links")
+
+
+class Scene(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    devices = db.relationship(
+        "SceneDevice",
+        back_populates="scene",
+        cascade="all, delete-orphan",
+    )
+
+
+class SceneDevice(TimestampMixin, db.Model):
+    __tablename__ = "scene_devices"
+
+    id = db.Column(db.Integer, primary_key=True)
+    scene_id = db.Column(db.Integer, db.ForeignKey("scene.id"), nullable=False)
+    device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+    target_state = db.Column(db.String(50), nullable=False)
+
+    scene = db.relationship("Scene", back_populates="devices")
+    device = db.relationship("Device", back_populates="scene_links")
+
+
+class DeviceLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+    value = db.Column(db.String(120), nullable=False)
+    source = db.Column(db.String(50), default="system", nullable=False)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    device = db.relationship("Device", back_populates="logs")
+
+
+class Setting(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(80), unique=True, nullable=False)
+    value = db.Column(db.String(255), nullable=False)

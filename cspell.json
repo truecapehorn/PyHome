@@ -1,0 +1,13 @@
+{
+  "version": "0.2",
+  "language": "en,pl",
+  "words": [
+    "PyHome"
+  ],
+  "ignorePaths": [
+    ".git",
+    "node_modules",
+    "venv",
+    "__pycache__"
+  ]
+}

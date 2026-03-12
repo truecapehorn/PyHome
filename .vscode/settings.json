@@ -1,0 +1,12 @@
+{
+  "cSpell.enabled": true,
+  "cSpell.language": "en,pl",
+  "cSpell.allowCompoundWords": true,
+  "cSpell.diagnosticLevel": "Hint",
+  "cSpell.userWords": [
+    "PyHome"
+  ],
+  "[markdown]": {
+    "cSpell.enabled": true
+  }
+}
