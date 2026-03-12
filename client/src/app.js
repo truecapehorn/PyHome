@@ -1,4 +1,5 @@
 const config = window.PYHOME_CONFIG;
+// Jeden obiekt stanu dla całego dashboardu (prosty model bez frameworka).
 const state = {
   rooms: [],
   scenes: [],
@@ -6,8 +7,10 @@ const state = {
   logs: [],
   stats: {},
 };
+// Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
 
+// Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
   homeName: document.getElementById("home-name"),
   homeAddress: document.getElementById("home-address"),
@@ -43,6 +46,7 @@ async function api(path, options = {}) {
 
 async function bootstrapDashboard() {
   try {
+    // Jedno zapytanie zwraca cały "snapshot" danych potrzebnych do widoku.
     const payload = await api("/bootstrap");
     state.rooms = payload.rooms;
     state.scenes = payload.scenes;
@@ -69,6 +73,7 @@ async function bootstrapDashboard() {
 }
 
 function renderStats() {
+  // Przygotowanie danych kart, potem zamiana na HTML przez map().
   const cards = [
     { label: "Pomieszczenia", value: state.stats.rooms ?? "-" },
     { label: "Urządzenia", value: state.stats.devices ?? "-" },
@@ -92,6 +97,7 @@ function renderStats() {
 }
 
 function renderRooms() {
+  // Render wszystkich pomieszczeń i ich urządzeń.
   elements.roomsGrid.innerHTML = state.rooms
     .map(
       (room) => `
@@ -108,6 +114,7 @@ function renderRooms() {
     )
     .join("");
 
+  // Event delegation przez atrybuty data-* zapisane w przyciskach.
   elements.roomsGrid.querySelectorAll("[data-action]").forEach((button) => {
     button.addEventListener("click", async () => {
       const deviceId = button.dataset.deviceId;
@@ -119,6 +126,7 @@ function renderRooms() {
 }
 
 function renderDevice(device) {
+  // Flagi sterują klasami CSS i typem dostępnych akcji.
   const active = device.last_state === "on";
   const sensor = device.type === "temperature_sensor";
 
@@ -137,12 +145,14 @@ function renderDevice(device) {
 }
 
 function renderSensorActions(device) {
+  // Czujnik ma tylko ręczne odświeżenie pomiaru.
   return `
     <button class="small-button" data-device-id="${device.id}" data-action="refresh">Odśwież</button>
   `;
 }
 
 function renderRelayActions(device) {
+  // Przekaźnik/światło ma przełączanie i ustawienie stanu na sztywno.
   return `
     <div class="inline-actions">
       <button class="small-button" data-device-id="${device.id}" data-action="toggle">Przełącz</button>
@@ -153,6 +163,7 @@ function renderRelayActions(device) {
 }
 
 function renderScenes() {
+  // Scena jest klikalnym "chipem" przełączającym stan on/off.
   elements.scenesList.innerHTML = state.scenes
     .map(
       (scene) => `
@@ -178,6 +189,7 @@ function renderScenes() {
 }
 
 function renderSchedules() {
+  // Harmonogramy są tylko podglądem (bez akcji z poziomu tego widoku).
   elements.schedulesList.innerHTML = state.schedules
     .map(
       (schedule) => `
@@ -192,6 +204,7 @@ function renderSchedules() {
 }
 
 function renderLogs() {
+  // Lista ostatnich zdarzeń urządzeń.
   elements.logsList.innerHTML = state.logs
     .map(
       (log) => `
@@ -206,6 +219,7 @@ function renderLogs() {
 }
 
 async function controlDevice(deviceId, action, value) {
+  // Endpoint sterowania jest wspólny, a szczegóły akcji idą w body.
   const body = { action };
   if (value !== undefined) {
     body.value = value;
@@ -216,10 +230,12 @@ async function controlDevice(deviceId, action, value) {
     body: JSON.stringify(body),
   });
 
+  // Po zmianie stanu pobieramy świeże dane całego dashboardu.
   await bootstrapDashboard();
 }
 
 async function refreshTemperatureDevice(deviceId) {
+  // Osobna funkcja dla czytelności i obsługi cyklicznego odświeżania czujników.
   await api(`/device/${deviceId}/control`, {
     method: "POST",
     body: JSON.stringify({ action: "refresh" }),
@@ -228,6 +244,7 @@ async function refreshTemperatureDevice(deviceId) {
 
 // Utrzymuje jeden timer odpytywania na czujnik temperatury i synchronizuje je po każdym odświeżeniu dashboardu.
 function syncSensorRefreshTimers() {
+  // desiredIntervals = "jak powinno być" po ostatnim bootstrapie.
   const desiredIntervals = new Map();
 
   state.rooms.forEach((room) => {
@@ -242,6 +259,7 @@ function syncSensorRefreshTimers() {
   });
 
   sensorRefreshTimers.forEach((entry, deviceId) => {
+    // Usuwamy timery, które już nie są potrzebne lub mają inny interwał.
     const desiredMs = desiredIntervals.get(deviceId);
     if (desiredMs === undefined || desiredMs !== entry.intervalMs) {
       clearInterval(entry.timerId);
@@ -250,6 +268,7 @@ function syncSensorRefreshTimers() {
   });
 
   desiredIntervals.forEach((intervalMs, deviceId) => {
+    // Dla brakujących timerów tworzymy nowe odświeżanie cykliczne.
     if (sensorRefreshTimers.has(deviceId)) {
       return;
     }
@@ -275,6 +294,7 @@ function getSensorRefreshIntervalSeconds(device) {
 }
 
 function upsertDevice(device) {
+  // Niemutowalna aktualizacja: podmieniamy tylko urządzenie o pasującym id.
   state.rooms = state.rooms.map((room) => ({
     ...room,
     devices: room.devices.map((entry) => (entry.id === device.id ? device : entry)),
@@ -283,6 +303,7 @@ function upsertDevice(device) {
 }
 
 function prependLog(log) {
+  // Dodanie logu na początek i ograniczenie listy do 12 wpisów.
   state.logs = [log, ...state.logs].slice(0, 12);
   renderLogs();
 }
@@ -292,6 +313,7 @@ function formatDate(value) {
 }
 
 function formatState(device) {
+  // Dla czujnika pokazujemy wartość temperatury, dla reszty etykietę stanu.
   if (device.type === "temperature_sensor") {
     return `${device.last_state}°C`;
   }
@@ -299,6 +321,7 @@ function formatState(device) {
 }
 
 function labelForType(type) {
+  // Słownik nazw technicznych -> etykiety przyjazne użytkownikowi.
   const map = {
     light: "Oświetlenie",
     fan: "Wentylacja",
@@ -315,6 +338,7 @@ function connectSocket() {
     transports: ["websocket", "polling"],
   });
 
+  // Gdy backend wyśle zdarzenie, aktualizujemy tylko potrzebny fragment UI.
   socket.on("device:update", (device) => upsertDevice(device));
   socket.on("log:created", (log) => prependLog(log));
   socket.on("dashboard:stats", (stats) => {
