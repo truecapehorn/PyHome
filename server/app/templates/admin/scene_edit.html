@@ -17,14 +17,15 @@
         <option value="off" {% if target_state == 'off' %}selected{% endif %}>Wyłącz</option>
       </select>
     </label>
-    <label>
+    <div>
       <span>Urządzenia</span>
-      <select name="device_ids" multiple size="10">
+      <p class="hint">Zaznacz urządzenia powiązane ze sceną.</p>
+      <div class="checkbox-list">
         {% for device in devices %}
-        <option value="{{ device.id }}" {% if device.id in selected_device_ids %}selected{% endif %}>{{ device.name }} • {{ device.room.name }}</option>
+        <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
         {% endfor %}
-      </select>
-    </label>
+      </div>
+    </div>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>

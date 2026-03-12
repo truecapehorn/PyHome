@@ -364,9 +364,37 @@ a {
   border: 1px solid var(--line);
 }
 
+button.danger {
+  background: #b54537;
+  border-color: #b54537;
+}
 .stack-list.compact,
 .chip-list.compact {
   margin-top: 16px;
+.hint {
+  margin: 6px 0 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.checkbox-list {
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffdfa;
+}
+.check-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.check-item input {
+  width: auto;
+  min-height: auto;
+}
 }
 
 .device-form {

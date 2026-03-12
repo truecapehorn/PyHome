@@ -18,6 +18,7 @@
         <th>IP</th>
         <th>Kanał</th>
         <th>Stan</th>
+        <th>Akcje</th>
       </tr>
     </thead>
     <tbody>
@@ -30,9 +31,15 @@
         <td>{{ device.ip_address }}</td>
         <td>{{ device.address_index }}</td>
         <td>{{ device.last_state }}</td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.devices_edit', device_id=device.id) }}">Edytuj</a>
+          <form method="post" action="{{ url_for('admin.delete_device', device_id=device.id) }}" onsubmit="return confirm('Usunąć urządzenie?');">
+            <button type="submit" class="danger">Usuń</button>
+          </form>
+        </td>
       </tr>
       {% else %}
-      <tr><td colspan="7">Brak urządzeń.</td></tr>
+      <tr><td colspan="8">Brak urządzeń.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -15,7 +15,7 @@
         <th>Home ID</th>
         <th>Nazwa</th>
         <th>Typ</th>
-        <th>Akcja</th>
+        <th>Akcje</th>
       </tr>
     </thead>
     <tbody>
@@ -25,7 +25,12 @@
         <td>{{ room.home_id }}</td>
         <td>{{ room.name }}</td>
         <td>{{ room.type }}</td>
-        <td><a class="btn-link secondary" href="{{ url_for('admin.rooms_edit', room_id=room.id) }}">Edytuj</a></td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.rooms_edit', room_id=room.id) }}">Edytuj</a>
+          <form method="post" action="{{ url_for('admin.delete_room', room_id=room.id) }}" onsubmit="return confirm('Usunąć pomieszczenie?');">
+            <button type="submit" class="danger">Usuń</button>
+          </form>
+        </td>
       </tr>
       {% else %}
       <tr><td colspan="5">Brak pomieszczeń.</td></tr>

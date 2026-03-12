@@ -23,14 +23,15 @@
     <label><span>Start</span><input type="time" name="start_time" value="{{ schedule.start_time }}"></label>
     <label><span>Stop</span><input type="time" name="stop_time" value="{{ schedule.stop_time }}"></label>
     <label class="checkbox-row"><input type="checkbox" name="is_enabled" {% if schedule.is_enabled %}checked{% endif %}> <span>Aktywny</span></label>
-    <label>
+    <div>
       <span>Urządzenia</span>
-      <select name="device_ids" multiple size="10">
+      <p class="hint">Zaznacz urządzenia powiązane z harmonogramem.</p>
+      <div class="checkbox-list">
         {% for device in devices %}
-        <option value="{{ device.id }}" {% if device.id in selected_device_ids %}selected{% endif %}>{{ device.name }} • {{ device.room.name }}</option>
+        <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
         {% endfor %}
-      </select>
-    </label>
+      </div>
+    </div>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>

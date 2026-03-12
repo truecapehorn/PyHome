@@ -66,6 +66,13 @@ def devices_new():
     return render_template("admin/device_new.html", rooms=rooms, **_layout_context())
 
 
+@admin_bp.get("/devices/<int:device_id>/edit")
+def devices_edit(device_id: int):
+    device = Device.query.get_or_404(device_id)
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/device_edit.html", device=device, rooms=rooms, **_layout_context())
+
+
 @admin_bp.get("/schedules")
 def schedules_table():
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
@@ -159,6 +166,19 @@ def update_home_by_id(home_id: int):
     return redirect(url_for("admin.home_table"))
 
 
+@admin_bp.post("/home/<int:home_id>/delete")
+def delete_home(home_id: int):
+    home = Home.query.get_or_404(home_id)
+    if Home.query.count() <= 1:
+        flash("Nie można usunąć ostatniego rekordu Home.", "error")
+        return redirect(url_for("admin.home_table"))
+
+    db.session.delete(home)
+    db.session.commit()
+    flash("Usunięto rekord Home.", "success")
+    return redirect(url_for("admin.home_table"))
+
+
 @admin_bp.post("/rooms")
 def create_room():
     home = Home.query.first()
@@ -196,6 +216,15 @@ def update_room(room_id: int):
     return redirect(url_for("admin.rooms_table"))
 
 
+@admin_bp.post("/rooms/<int:room_id>/delete")
+def delete_room(room_id: int):
+    room = Room.query.get_or_404(room_id)
+    db.session.delete(room)
+    db.session.commit()
+    flash(f"Usunięto pomieszczenie: {room.name}.", "success")
+    return redirect(url_for("admin.rooms_table"))
+
+
 @admin_bp.post("/devices")
 def create_device():
     name = request.form.get("name", "").strip()
@@ -230,6 +259,7 @@ def create_device():
 
 
 @admin_bp.post("/devices/<int:device_id>")
+@admin_bp.post("/devices/<int:device_id>/edit")
 def update_device(device_id: int):
     device = Device.query.get_or_404(device_id)
     device.name = request.form.get("name", device.name).strip() or device.name
@@ -250,6 +280,15 @@ def update_device(device_id: int):
     }
     db.session.commit()
     flash(f"Zapisano konfigurację urządzenia: {device.name}.", "success")
+    return redirect(url_for("admin.devices_table"))
+
+
+@admin_bp.post("/devices/<int:device_id>/delete")
+def delete_device(device_id: int):
+    device = Device.query.get_or_404(device_id)
+    db.session.delete(device)
+    db.session.commit()
+    flash(f"Usunięto urządzenie: {device.name}.", "success")
     return redirect(url_for("admin.devices_table"))
 
 
@@ -307,12 +346,21 @@ def update_schedule(schedule_id: int):
     schedule.stop_time = request.form.get("stop_time", schedule.stop_time).strip() or schedule.stop_time
     schedule.is_enabled = request.form.get("is_enabled") == "on"
 
-    ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete()
+    ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for device_id in request.form.getlist("device_ids"):
         db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
 
     db.session.commit()
     flash(f"Zapisano harmonogram: {schedule.name}.", "success")
+    return redirect(url_for("admin.schedules_table"))
+
+
+@admin_bp.post("/schedules/<int:schedule_id>/delete")
+def delete_schedule(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+    db.session.delete(schedule)
+    db.session.commit()
+    flash(f"Usunięto harmonogram: {schedule.name}.", "success")
     return redirect(url_for("admin.schedules_table"))
 
 
@@ -349,12 +397,21 @@ def update_scene(scene_id: int):
         return redirect(url_for("admin.scenes_edit", scene_id=scene_id))
 
     scene.name = name
-    SceneDevice.query.filter_by(scene_id=scene.id).delete()
+    SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
     for device_id in device_ids:
         db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state=target_state))
 
     db.session.commit()
     flash(f"Zapisano scenę: {scene.name}.", "success")
+    return redirect(url_for("admin.scenes_table"))
+
+
+@admin_bp.post("/scenes/<int:scene_id>/delete")
+def delete_scene(scene_id: int):
+    scene = Scene.query.get_or_404(scene_id)
+    db.session.delete(scene)
+    db.session.commit()
+    flash(f"Usunięto scenę: {scene.name}.", "success")
     return redirect(url_for("admin.scenes_table"))
 
 

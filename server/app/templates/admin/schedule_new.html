@@ -21,12 +21,15 @@
     <label><span>Start</span><input type="time" name="start_time" value="18:00"></label>
     <label><span>Stop</span><input type="time" name="stop_time" value="23:00"></label>
     <label class="checkbox-row"><input type="checkbox" name="is_enabled" checked> <span>Aktywny</span></label>
-    <label>
+    <div>
       <span>Urządzenia</span>
-      <select name="device_ids" multiple size="10">
-        {% for device in devices %}<option value="{{ device.id }}">{{ device.name }} • {{ device.room.name }}</option>{% endfor %}
-      </select>
-    </label>
+      <p class="hint">Zaznacz urządzenia obsługiwane przez harmonogram.</p>
+      <div class="checkbox-list">
+        {% for device in devices %}
+        <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}"> <span>{{ device.name }} • {{ device.room.name }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
     <div class="form-actions"><button type="submit">Zapisz</button></div>
   </form>
 </section>

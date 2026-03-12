@@ -23,7 +23,12 @@
         <td>{{ scene.id }}</td>
         <td>{{ scene.name }}</td>
         <td>{{ scene.devices|length }}</td>
-        <td><a class="btn-link secondary" href="{{ url_for('admin.scenes_edit', scene_id=scene.id) }}">Edytuj</a></td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.scenes_edit', scene_id=scene.id) }}">Edytuj</a>
+          <form method="post" action="{{ url_for('admin.delete_scene', scene_id=scene.id) }}" onsubmit="return confirm('Usunąć scenę?');">
+            <button type="submit" class="danger">Usuń</button>
+          </form>
+        </td>
       </tr>
       {% else %}
       <tr><td colspan="4">Brak scen.</td></tr>
