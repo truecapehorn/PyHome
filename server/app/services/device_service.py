@@ -155,9 +155,10 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
     return device
 
 
-def activate_scene(scene: Scene, source: str = "scene") -> None:
+def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> None:
     for link in scene.devices:
-        control_device(link.device, "set_state", link.target_state, source=source)
+        target_state = override_state or link.target_state
+        control_device(link.device, "set_state", target_state, source=source)
 
 
 def emit_device_update(device: Device) -> None:

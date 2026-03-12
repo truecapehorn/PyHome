@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client+Server] Sceny uruchamiane jako ON/OFF z dashboardu:** usunięto wymóg konfiguracji stałego „stanu docelowego” sceny. Na dashboardzie klienta każda scena ma teraz dwa przyciski (`Włącz` i `Wyłącz`), a API scen przyjmuje parametr `state` (`on`/`off`) podczas aktywacji.
 - **[Server] Usuwanie rekordów i poprawiona edycja powiązań urządzeń:** dodano akcje „Usuń” w tabelach `Home`, `Room`, `Devices`, `Schedule` i `Scene`. Formularze `Scene` i `Schedule` (dodawanie i edycja) korzystają teraz z listy checkboxów urządzeń, co pozwala łatwo zmieniać powiązania bez używania `Ctrl`.
 - **[Server] Edycja zapisanych rekordów Home i Room:** dodano osobne strony edycji dla istniejących wpisów `Home` oraz `Room` wraz z akcją „Edytuj” bezpośrednio w tabelach. Umożliwia to zmianę nazw, adresu domu, typu pomieszczenia i przypisania pomieszczenia do domu.
 - **[Server] Edycja zapisanych scen i harmonogramów:** dodano osobne strony edycji dla istniejących rekordów `Scene` i `Schedule` wraz z możliwością zmiany przypisanych urządzeń oraz parametrów czasu/aktywności. Tabele `Scene` i `Schedule` zawierają teraz akcję „Edytuj”.

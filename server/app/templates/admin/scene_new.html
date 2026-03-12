@@ -10,16 +10,9 @@
   </div>
   <form method="post" action="{{ url_for('admin.create_scene') }}" class="form-grid two-col">
     <label><span>Nazwa sceny</span><input type="text" name="name" required></label>
-    <label>
-      <span>Stan docelowy</span>
-      <select name="target_state">
-        <option value="on">Włącz</option>
-        <option value="off">Wyłącz</option>
-      </select>
-    </label>
     <div>
       <span>Urządzenia</span>
-      <p class="hint">Wybierz co najmniej jedno urządzenie.</p>
+      <p class="hint">Wybierz co najmniej jedno urządzenie. Na dashboardzie uruchomisz scenę jako Włącz lub Wyłącz.</p>
       <div class="checkbox-list">
         {% for device in devices %}
         <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}"> <span>{{ device.name }} • {{ device.room.name }}</span></label>

@@ -153,17 +153,24 @@ function renderScenes() {
   elements.scenesList.innerHTML = state.scenes
     .map(
       (scene) => `
-        <button class="scene-chip" data-scene-id="${scene.id}">
+        <article class="scene-chip">
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
-        </button>
+          <div class="scene-actions">
+            <button class="small-button" data-scene-id="${scene.id}" data-scene-state="on">Włącz</button>
+            <button class="small-button ghost" data-scene-id="${scene.id}" data-scene-state="off">Wyłącz</button>
+          </div>
+        </article>
       `,
     )
     .join("");
 
-  elements.scenesList.querySelectorAll("[data-scene-id]").forEach((button) => {
+  elements.scenesList.querySelectorAll("[data-scene-id][data-scene-state]").forEach((button) => {
     button.addEventListener("click", async () => {
-      await api(`/scenes/${button.dataset.sceneId}/activate`, { method: "POST" });
+      await api(`/scenes/${button.dataset.sceneId}/activate`, {
+        method: "POST",
+        body: JSON.stringify({ state: button.dataset.sceneState }),
+      });
       await bootstrapDashboard();
     });
   });

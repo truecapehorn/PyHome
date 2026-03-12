@@ -10,16 +10,9 @@
   </div>
   <form method="post" action="{{ url_for('admin.update_scene', scene_id=scene.id) }}" class="form-grid two-col">
     <label><span>Nazwa sceny</span><input type="text" name="name" value="{{ scene.name }}" required></label>
-    <label>
-      <span>Stan docelowy</span>
-      <select name="target_state">
-        <option value="on" {% if target_state == 'on' %}selected{% endif %}>Włącz</option>
-        <option value="off" {% if target_state == 'off' %}selected{% endif %}>Wyłącz</option>
-      </select>
-    </label>
     <div>
       <span>Urządzenia</span>
-      <p class="hint">Zaznacz urządzenia powiązane ze sceną.</p>
+      <p class="hint">Zaznacz urządzenia powiązane ze sceną. Na dashboardzie wybierzesz akcję Włącz lub Wyłącz.</p>
       <div class="checkbox-list">
         {% for device in devices %}
         <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>

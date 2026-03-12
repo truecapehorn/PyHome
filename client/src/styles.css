@@ -273,6 +273,13 @@ body {
   border-color: rgba(139, 233, 253, 0.14);
 }
 
+.scene-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .scene-chip span,
 .scene-chip small {
   display: block;

@@ -119,13 +119,11 @@ def scenes_edit(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
     devices = Device.query.order_by(Device.name.asc()).all()
     selected_device_ids = {link.device_id for link in scene.devices}
-    target_state = scene.devices[0].target_state if scene.devices else "off"
     return render_template(
         "admin/scene_edit.html",
         scene=scene,
         devices=devices,
         selected_device_ids=selected_device_ids,
-        target_state=target_state,
         **_layout_context(),
     )
 
@@ -367,7 +365,6 @@ def delete_schedule(schedule_id: int):
 @admin_bp.post("/scenes")
 def create_scene():
     name = request.form.get("name", "").strip()
-    target_state = request.form.get("target_state", "off").strip() or "off"
     device_ids = request.form.getlist("device_ids")
     if not name or not device_ids:
         flash("Scena wymaga nazwy i co najmniej jednego urządzenia.", "error")
@@ -378,7 +375,7 @@ def create_scene():
     db.session.flush()
 
     for device_id in device_ids:
-        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state=target_state))
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state="on"))
 
     db.session.commit()
     flash(f"Dodano scenę: {name}.", "success")
@@ -389,7 +386,6 @@ def create_scene():
 def update_scene(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
     name = request.form.get("name", "").strip()
-    target_state = request.form.get("target_state", "off").strip() or "off"
     device_ids = request.form.getlist("device_ids")
 
     if not name or not device_ids:
@@ -399,7 +395,7 @@ def update_scene(scene_id: int):
     scene.name = name
     SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
     for device_id in device_ids:
-        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state=target_state))
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state="on"))
 
     db.session.commit()
     flash(f"Zapisano scenę: {scene.name}.", "success")

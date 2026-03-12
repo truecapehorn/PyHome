@@ -102,8 +102,13 @@ def scenes():
 @api_bp.post("/scenes/<int:scene_id>/activate")
 def activate_scene_route(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
-    activate_scene(scene)
-    return jsonify({"status": "ok", "scene": scene.name})
+    payload = request.get_json(silent=True) or {}
+    state = payload.get("state")
+    if state is not None and state not in {"on", "off"}:
+        return jsonify({"error": "Pole state musi mieć wartość 'on' albo 'off'."}), 400
+
+    activate_scene(scene, override_state=state)
+    return jsonify({"status": "ok", "scene": scene.name, "state": state})
 
 
 @api_bp.get("/schedules")
