@@ -12,6 +12,7 @@ const sensorRefreshTimers = new Map();
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
+  shell: document.querySelector(".shell"),
   homeName: document.getElementById("home-name"),
   homeAddress: document.getElementById("home-address"),
   connectionMode: document.getElementById("connection-mode"),
@@ -23,6 +24,9 @@ const elements = {
   logsList: document.getElementById("logs-list"),
   refreshButton: document.getElementById("refresh-button"),
 };
+
+let noticeTimer = null;
+const noticeElement = createNoticeElement();
 
 elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 
@@ -38,7 +42,16 @@ async function api(path, options = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(`API ${response.status}`);
+    let errorMessage = `API ${response.status}`;
+    try {
+      const errorPayload = await response.json();
+      if (errorPayload && typeof errorPayload.error === "string" && errorPayload.error.trim()) {
+        errorMessage = errorPayload.error.trim();
+      }
+    } catch {
+      // Brak poprawnego JSON w odpowiedzi - zostaje domyślny komunikat.
+    }
+    throw new Error(errorMessage);
   }
 
   return response.json();
@@ -68,6 +81,7 @@ async function bootstrapDashboard() {
   } catch (error) {
     elements.homeName.textContent = "Błąd połączenia";
     elements.homeAddress.textContent = "Sprawdź serwer i klucz API klienta.";
+    showNotice(`Błąd połączenia z serwerem: ${error.message}`, "error");
     console.error(error);
   }
 }
@@ -178,11 +192,17 @@ function renderScenes() {
 
   elements.scenesList.querySelectorAll(".scene-chip-trigger[data-scene-id]").forEach((card) => {
     card.addEventListener("click", async () => {
-      await api(`/scenes/${card.dataset.sceneId}/activate`, {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      await bootstrapDashboard();
+      try {
+        await api(`/scenes/${card.dataset.sceneId}/activate`, {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+        showNotice("Scena została uruchomiona.", "success");
+        await bootstrapDashboard();
+      } catch (error) {
+        showNotice(`Nie udało się uruchomić sceny: ${error.message}`, "error");
+        console.error(error);
+      }
     });
   });
 }
@@ -290,6 +310,35 @@ function getSensorRefreshIntervalSeconds(device) {
   }
   // Ogranicza interwał odświeżania do bezpiecznego zakresu, aby uniknąć zbyt częstych lub zbyt rzadkich aktualizacji.
   return Math.max(5, Math.min(3600, Math.trunc(parsed)));
+}
+
+function createNoticeElement() {
+  const node = document.createElement("div");
+  node.className = "client-notice";
+  node.hidden = true;
+  if (elements.shell) {
+    elements.shell.insertBefore(node, elements.shell.firstChild);
+  }
+  return node;
+}
+
+function showNotice(message, type = "error") {
+  if (!noticeElement) {
+    return;
+  }
+
+  noticeElement.textContent = message;
+  noticeElement.classList.remove("is-error", "is-success");
+  noticeElement.classList.add(type === "success" ? "is-success" : "is-error");
+  noticeElement.hidden = false;
+
+  if (noticeTimer) {
+    clearTimeout(noticeTimer);
+  }
+
+  noticeTimer = setTimeout(() => {
+    noticeElement.hidden = true;
+  }, 5000);
 }
 
 function upsertDevice(device) {

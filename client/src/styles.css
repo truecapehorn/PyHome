@@ -33,6 +33,26 @@ body {
   padding: 24px 0 40px;
 }
 
+.client-notice {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.client-notice.is-error {
+  background: rgba(255, 123, 114, 0.2);
+  border-color: rgba(255, 123, 114, 0.55);
+  color: #ffd4cf;
+}
+
+.client-notice.is-success {
+  background: rgba(41, 199, 172, 0.2);
+  border-color: rgba(41, 199, 172, 0.55);
+  color: #d7fff6;
+}
+
 .hero {
   display: flex;
   justify-content: space-between;
