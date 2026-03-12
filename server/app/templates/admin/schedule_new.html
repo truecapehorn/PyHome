@@ -24,6 +24,7 @@
     <div>
       <span>Urządzenia</span>
       <p class="hint">Zaznacz urządzenia obsługiwane przez harmonogram.</p>
+      <p class="hint" id="schedule-visible-count"></p>
       <div class="checkbox-list" id="schedule-device-list">
         {% for device in devices %}
         <label class="check-item" data-room-id="{{ device.room_id }}"><input type="checkbox" name="device_ids" value="{{ device.id }}"> <span>{{ device.name }} • {{ device.room.name }}</span></label>
@@ -38,6 +39,7 @@
   (() => {
     const roomSelect = document.getElementById("schedule-room-id");
     const deviceItems = Array.from(document.querySelectorAll("#schedule-device-list .check-item[data-room-id]"));
+    const visibleCount = document.getElementById("schedule-visible-count");
     if (!roomSelect || !deviceItems.length) {
       return;
     }
@@ -55,6 +57,11 @@
           }
         }
       });
+
+      if (visibleCount) {
+        const visibleItems = deviceItems.filter((item) => !item.hidden).length;
+        visibleCount.textContent = `Widoczne urządzenia: ${visibleItems}`;
+      }
     };
 
     roomSelect.addEventListener("change", applyDeviceFilter);
