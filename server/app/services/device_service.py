@@ -49,9 +49,14 @@ def build_room_payload(room: Room) -> dict:
 
 
 def build_scene_payload(scene: Scene) -> dict:
+    linked_devices = [link.device for link in scene.devices]
+    switchable_devices = [device for device in linked_devices if device.type != "temperature_sensor"]
+    is_active = bool(switchable_devices) and all(device.last_state == "on" for device in switchable_devices)
+
     return {
         "id": scene.id,
         "name": scene.name,
+        "is_active": is_active,
         "devices": [
             {
                 "device_id": link.device_id,
@@ -158,6 +163,8 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
 def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> None:
     for link in scene.devices:
         target_state = override_state or link.target_state
+        if link.device.type == "temperature_sensor":
+            continue
         control_device(link.device, "set_state", target_state, source=source)
 
 

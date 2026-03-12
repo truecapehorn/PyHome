@@ -8,7 +8,7 @@
     <h2>Edytuj scenę #{{ scene.id }}</h2>
     <a class="btn-link secondary" href="{{ url_for('admin.scenes_table') }}">Wróć do Scene tabela</a>
   </div>
-  <form method="post" action="{{ url_for('admin.update_scene', scene_id=scene.id) }}" class="form-grid two-col">
+  <form method="post" action="{{ url_for('admin.update_scene', scene_id=scene.id) }}" class="form-grid one-col">
     <label><span>Nazwa sceny</span><input type="text" name="name" value="{{ scene.name }}" required></label>
     <div>
       <span>Urządzenia</span>

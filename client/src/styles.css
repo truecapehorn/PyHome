@@ -280,6 +280,15 @@ body {
   flex-wrap: wrap;
 }
 
+.scene-toggle {
+  min-width: 96px;
+}
+
+.scene-toggle.is-active {
+  background: rgba(41, 199, 172, 0.42);
+  border-color: rgba(41, 199, 172, 0.7);
+}
+
 .scene-chip span,
 .scene-chip small {
   display: block;

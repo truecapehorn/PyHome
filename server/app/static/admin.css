@@ -246,6 +246,7 @@ label span {
 .form-grid {
   display: grid;
   gap: 16px;
+  align-items: start;
 }
 
 .flash-stack,
@@ -309,6 +310,10 @@ label span {
 
 .form-grid.three-col {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-grid.one-col {
+  grid-template-columns: 1fr;
 }
 
 label {
