@@ -17,7 +17,7 @@
         <th>Start</th>
         <th>Stop</th>
         <th>Status</th>
-        <th>Akcja</th>
+        <th>Akcje</th>
       </tr>
     </thead>
     <tbody>
@@ -29,7 +29,8 @@
         <td>{{ schedule.start_time }}</td>
         <td>{{ schedule.stop_time }}</td>
         <td>{{ 'aktywny' if schedule.is_enabled else 'wyłączony' }}</td>
-        <td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.schedules_edit', schedule_id=schedule.id) }}">Edytuj</a>
           <form method="post" action="{{ url_for('admin.toggle_schedule', schedule_id=schedule.id) }}">
             <button type="submit">{{ 'Wyłącz' if schedule.is_enabled else 'Włącz' }}</button>
           </form>

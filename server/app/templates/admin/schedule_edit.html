@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj Schedule{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj harmonogram #{{ schedule.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.schedules_table') }}">Wróć do Schedule tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_schedule', schedule_id=schedule.id) }}" class="form-grid two-col">
+    <label><span>Nazwa</span><input type="text" name="name" value="{{ schedule.name }}" required></label>
+    <label>
+      <span>Pomieszczenie</span>
+      <select name="room_id">
+        <option value="">Globalny</option>
+        {% for room in rooms %}
+        <option value="{{ room.id }}" {% if schedule.room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>Dni</span><input type="text" name="week_day" value="{{ schedule.week_day }}"></label>
+    <label><span>Start</span><input type="time" name="start_time" value="{{ schedule.start_time }}"></label>
+    <label><span>Stop</span><input type="time" name="stop_time" value="{{ schedule.stop_time }}"></label>
+    <label class="checkbox-row"><input type="checkbox" name="is_enabled" {% if schedule.is_enabled %}checked{% endif %}> <span>Aktywny</span></label>
+    <label>
+      <span>Urządzenia</span>
+      <select name="device_ids" multiple size="10">
+        {% for device in devices %}
+        <option value="{{ device.id }}" {% if device.id in selected_device_ids %}selected{% endif %}>{{ device.name }} • {{ device.room.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+{% endblock %}

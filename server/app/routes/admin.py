@@ -66,6 +66,22 @@ def schedules_new():
     return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, **_layout_context())
 
 
+@admin_bp.get("/schedules/<int:schedule_id>/edit")
+def schedules_edit(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    devices = Device.query.order_by(Device.name.asc()).all()
+    selected_device_ids = {link.device_id for link in schedule.devices}
+    return render_template(
+        "admin/schedule_edit.html",
+        schedule=schedule,
+        rooms=rooms,
+        devices=devices,
+        selected_device_ids=selected_device_ids,
+        **_layout_context(),
+    )
+
+
 @admin_bp.get("/scenes")
 def scenes_table():
     scenes = Scene.query.order_by(Scene.name.asc()).all()
@@ -76,6 +92,22 @@ def scenes_table():
 def scenes_new():
     devices = Device.query.order_by(Device.name.asc()).all()
     return render_template("admin/scene_new.html", devices=devices, **_layout_context())
+
+
+@admin_bp.get("/scenes/<int:scene_id>/edit")
+def scenes_edit(scene_id: int):
+    scene = Scene.query.get_or_404(scene_id)
+    devices = Device.query.order_by(Device.name.asc()).all()
+    selected_device_ids = {link.device_id for link in scene.devices}
+    target_state = scene.devices[0].target_state if scene.devices else "off"
+    return render_template(
+        "admin/scene_edit.html",
+        scene=scene,
+        devices=devices,
+        selected_device_ids=selected_device_ids,
+        target_state=target_state,
+        **_layout_context(),
+    )
 
 
 def _layout_context() -> dict:
@@ -219,6 +251,31 @@ def toggle_schedule(schedule_id: int):
     return redirect(url_for("admin.schedules_table"))
 
 
+@admin_bp.post("/schedules/<int:schedule_id>/edit")
+def update_schedule(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+
+    name = request.form.get("name", "").strip()
+    if not name:
+        flash("Nazwa harmonogramu jest wymagana.", "error")
+        return redirect(url_for("admin.schedules_edit", schedule_id=schedule_id))
+
+    schedule.name = name
+    schedule.room_id = request.form.get("room_id", type=int)
+    schedule.week_day = request.form.get("week_day", schedule.week_day).strip() or schedule.week_day
+    schedule.start_time = request.form.get("start_time", schedule.start_time).strip() or schedule.start_time
+    schedule.stop_time = request.form.get("stop_time", schedule.stop_time).strip() or schedule.stop_time
+    schedule.is_enabled = request.form.get("is_enabled") == "on"
+
+    ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete()
+    for device_id in request.form.getlist("device_ids"):
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+
+    db.session.commit()
+    flash(f"Zapisano harmonogram: {schedule.name}.", "success")
+    return redirect(url_for("admin.schedules_table"))
+
+
 @admin_bp.post("/scenes")
 def create_scene():
     name = request.form.get("name", "").strip()
@@ -237,6 +294,27 @@ def create_scene():
 
     db.session.commit()
     flash(f"Dodano scenę: {name}.", "success")
+    return redirect(url_for("admin.scenes_table"))
+
+
+@admin_bp.post("/scenes/<int:scene_id>/edit")
+def update_scene(scene_id: int):
+    scene = Scene.query.get_or_404(scene_id)
+    name = request.form.get("name", "").strip()
+    target_state = request.form.get("target_state", "off").strip() or "off"
+    device_ids = request.form.getlist("device_ids")
+
+    if not name or not device_ids:
+        flash("Scena wymaga nazwy i co najmniej jednego urządzenia.", "error")
+        return redirect(url_for("admin.scenes_edit", scene_id=scene_id))
+
+    scene.name = name
+    SceneDevice.query.filter_by(scene_id=scene.id).delete()
+    for device_id in device_ids:
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(device_id), target_state=target_state))
+
+    db.session.commit()
+    flash(f"Zapisano scenę: {scene.name}.", "success")
     return redirect(url_for("admin.scenes_table"))
 
 

@@ -14,6 +14,7 @@
         <th>ID</th>
         <th>Nazwa</th>
         <th>Liczba urządzeń</th>
+        <th>Akcja</th>
       </tr>
     </thead>
     <tbody>
@@ -22,9 +23,10 @@
         <td>{{ scene.id }}</td>
         <td>{{ scene.name }}</td>
         <td>{{ scene.devices|length }}</td>
+        <td><a class="btn-link secondary" href="{{ url_for('admin.scenes_edit', scene_id=scene.id) }}">Edytuj</a></td>
       </tr>
       {% else %}
-      <tr><td colspan="3">Brak scen.</td></tr>
+      <tr><td colspan="4">Brak scen.</td></tr>
       {% endfor %}
     </tbody>
   </table>

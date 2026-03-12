@@ -154,6 +154,16 @@ body {
   font-weight: 700;
 }
 
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.action-row form {
+  margin: 0;
+}
+
 .hero,
 .panel,
 .stat-card,

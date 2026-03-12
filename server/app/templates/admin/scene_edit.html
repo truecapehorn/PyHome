@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj Scene{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj scenę #{{ scene.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.scenes_table') }}">Wróć do Scene tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_scene', scene_id=scene.id) }}" class="form-grid two-col">
+    <label><span>Nazwa sceny</span><input type="text" name="name" value="{{ scene.name }}" required></label>
+    <label>
+      <span>Stan docelowy</span>
+      <select name="target_state">
+        <option value="on" {% if target_state == 'on' %}selected{% endif %}>Włącz</option>
+        <option value="off" {% if target_state == 'off' %}selected{% endif %}>Wyłącz</option>
+      </select>
+    </label>
+    <label>
+      <span>Urządzenia</span>
+      <select name="device_ids" multiple size="10">
+        {% for device in devices %}
+        <option value="{{ device.id }}" {% if device.id in selected_device_ids %}selected{% endif %}>{{ device.name }} • {{ device.room.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+{% endblock %}
