@@ -1,13 +1,16 @@
 document.addEventListener("DOMContentLoaded", () => {
   const tables = document.querySelectorAll(".data-table");
   const collator = new Intl.Collator("pl", { numeric: true, sensitivity: "base" });
+  const storagePrefix = "pyhome.admin.tableSort";
 
-  tables.forEach((table) => {
+  tables.forEach((table, tableIndex) => {
     const headers = table.querySelectorAll("thead th");
     const tbody = table.querySelector("tbody");
     if (!headers.length || !tbody) {
       return;
     }
+
+    const storageKey = `${storagePrefix}:${window.location.pathname}:${table.id || tableIndex}`;
 
     headers.forEach((header) => {
       header.setAttribute("aria-sort", "none");
@@ -21,14 +24,15 @@ document.addEventListener("DOMContentLoaded", () => {
       header.classList.add("sortable");
       header.setAttribute("role", "button");
       header.setAttribute("tabindex", "0");
+      header.dataset.sortIndex = String(columnIndex);
 
-      const runSort = () => {
+      const runSort = (forcedDirection) => {
         const rows = Array.from(tbody.querySelectorAll("tr")).filter((row) => !row.querySelector("td[colspan]"));
         if (rows.length < 2) {
           return;
         }
 
-        const nextDirection = header.dataset.sortDir === "asc" ? "desc" : "asc";
+        const nextDirection = forcedDirection || (header.dataset.sortDir === "asc" ? "desc" : "asc");
 
         headers.forEach((item) => {
           item.removeAttribute("data-sort-dir");
@@ -49,6 +53,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         rows.forEach((row) => tbody.appendChild(row));
+
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            columnIndex,
+            direction: nextDirection,
+          }),
+        );
       };
 
       header.addEventListener("click", runSort);
@@ -59,8 +71,40 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
+
+    restoreSortState(headers, storageKey);
   });
 });
+
+function restoreSortState(headers, storageKey) {
+  const rawState = localStorage.getItem(storageKey);
+  if (!rawState) {
+    return;
+  }
+
+  try {
+    const state = JSON.parse(rawState);
+    const direction = state?.direction;
+    const index = Number(state?.columnIndex);
+    if (!Number.isInteger(index) || !["asc", "desc"].includes(direction)) {
+      return;
+    }
+
+    const targetHeader = Array.from(headers).find(
+      (header) => header.classList.contains("sortable") && Number(header.dataset.sortIndex) === index,
+    );
+    if (!targetHeader) {
+      return;
+    }
+
+    targetHeader.click();
+    if (targetHeader.dataset.sortDir !== direction) {
+      targetHeader.click();
+    }
+  } catch {
+    localStorage.removeItem(storageKey);
+  }
+}
 
 function getCellValue(row, columnIndex) {
   const cell = row.children[columnIndex];

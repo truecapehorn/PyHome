@@ -80,7 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
-- **[Server] Sortowanie danych w tabelach panelu konfiguracji:** dodano klikalne nagłówki kolumn na stronach tabel (`Users`, `Home`, `Room`, `Devices`, `Schedule`, `Scene`) z przełączaniem kolejności rosnąco/malejąco. Kolumny akcji zostały wyłączone z sortowania.
+- **[Server] Sortowanie danych w tabelach panelu konfiguracji:** dodano klikalne nagłówki kolumn na stronach tabel (`Users`, `Home`, `Room`, `Devices`, `Schedule`, `Scene`) z przełączaniem kolejności rosnąco/malejąco. Kolumny akcji zostały wyłączone z sortowania, a ostatnie ustawienie sortowania jest zapamiętywane po odświeżeniu strony.
 - **[Client+Server] Uproszczenie sterowania scenami i widoku edycji:** dashboard scen korzysta teraz z jednego przycisku toggle (podświetlany gdy scena aktywna), który przełącza akcję `Włącz`/`Wyłącz`. Strona edycji sceny została uproszczona: nazwa sceny jest na górze, a lista urządzeń znajduje się pod nią.
 - **[Client+Server] Sceny uruchamiane jako ON/OFF z dashboardu:** usunięto wymóg konfiguracji stałego „stanu docelowego” sceny. Na dashboardzie klienta scena jest przełączana jednym przyciskiem (toggle), a API scen przyjmuje parametr `state` (`on`/`off`) podczas aktywacji.
 - **[Server] Usuwanie rekordów i poprawiona edycja powiązań urządzeń:** dodano akcje „Usuń” w tabelach `Home`, `Room`, `Devices`, `Schedule` i `Scene`. Formularze `Scene` i `Schedule` (dodawanie i edycja) korzystają teraz z listy checkboxów urządzeń, co pozwala łatwo zmieniać powiązania bez używania `Ctrl`.
