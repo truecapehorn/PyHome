@@ -368,14 +368,18 @@ button.danger {
   background: #b54537;
   border-color: #b54537;
 }
+
 .stack-list.compact,
 .chip-list.compact {
   margin-top: 16px;
+}
+
 .hint {
   margin: 6px 0 8px;
   color: var(--muted);
   font-size: 0.9rem;
 }
+
 .checkbox-list {
   display: grid;
   gap: 8px;
@@ -386,15 +390,31 @@ button.danger {
   border-radius: 12px;
   background: #fffdfa;
 }
+
 .check-item {
   display: flex;
   gap: 10px;
   align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
 }
-.check-item input {
-  width: auto;
-  min-height: auto;
+
+.check-item span {
+  display: inline;
+  color: var(--ink);
+  line-height: 1.25;
 }
+
+.check-item input[type="checkbox"] {
+  -webkit-appearance: checkbox;
+  appearance: checkbox;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
+  margin: 0;
+  border-radius: 4px;
 }
 
 .device-form {
