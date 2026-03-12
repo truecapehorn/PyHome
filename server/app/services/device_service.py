@@ -164,12 +164,32 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
     return device
 
 
-def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> None:
+def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
+    failures = []
+    executed = 0
+
     for link in scene.devices:
         target_state = override_state or link.target_state
         if link.device.type == "temperature_sensor":
             continue
-        control_device(link.device, "set_state", target_state, source=source)
+
+        executed += 1
+        try:
+            control_device(link.device, "set_state", target_state, source=source)
+        except (RuntimeError, ValueError) as exc:
+            failures.append(
+                {
+                    "device_id": link.device.id,
+                    "device_name": link.device.name,
+                    "error": str(exc),
+                }
+            )
+
+    return {
+        "executed_devices": executed,
+        "failed_devices": failures,
+        "failed_count": len(failures),
+    }
 
 
 def emit_device_update(device: Device) -> None:

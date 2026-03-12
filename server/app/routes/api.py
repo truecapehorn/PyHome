@@ -107,12 +107,9 @@ def activate_scene_route(scene_id: int):
     if state is not None and state not in {"on", "off"}:
         return jsonify({"error": "Pole state musi mieć wartość 'on' albo 'off'."}), 400
 
-    try:
-        activate_scene(scene, override_state=state)
-    except (RuntimeError, ValueError) as exc:
-        return jsonify({"error": str(exc), "scene_id": scene.id, "scene_name": scene.name}), 502
-
-    return jsonify({"status": "ok", "scene": scene.name, "state": state})
+    result = activate_scene(scene, override_state=state)
+    status = "partial" if result["failed_count"] else "ok"
+    return jsonify({"status": status, "scene": scene.name, "state": state, **result})
 
 
 @api_bp.get("/schedules")

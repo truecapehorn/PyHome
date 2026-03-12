@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client+Server] Sceny w trybie best-effort:** uruchamianie scen nie przerywa się już na pierwszym niedostępnym urządzeniu. Serwer wykonuje wszystkie możliwe akcje i zwraca raport częściowych błędów, a klient pokazuje komunikat „uruchomiona częściowo” z listą problematycznych urządzeń.
 - **[Client] Komunikaty błędów i sukcesu dla scen:** dashboard wyświetla teraz czytelny komunikat po uruchomieniu sceny oraz przy błędzie API, zamiast pozostawiania informacji wyłącznie w konsoli przeglądarki.
 - **[Server] Stabilizacja aktywacji scen w API:** endpoint `POST /api/scenes/<id>/activate` zwraca teraz kontrolowany błąd JSON (`502`) zamiast nieobsłużonego `500`, gdy wystąpi problem wykonania sceny (np. błąd urządzenia w trybie `live`).
 - **[Server] Sceny dostępne w harmonogramach:** na formularzach dodawania i edycji `Schedule` dodano listę wyboru skonfigurowanych scen. Powiązane sceny są uruchamiane automatycznie przy starcie harmonogramu.

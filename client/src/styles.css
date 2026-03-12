@@ -53,6 +53,12 @@ body {
   color: #d7fff6;
 }
 
+.client-notice.is-warning {
+  background: rgba(255, 186, 92, 0.2);
+  border-color: rgba(255, 186, 92, 0.55);
+  color: #ffe8c3;
+}
+
 .hero {
   display: flex;
   justify-content: space-between;

@@ -193,11 +193,19 @@ function renderScenes() {
   elements.scenesList.querySelectorAll(".scene-chip-trigger[data-scene-id]").forEach((card) => {
     card.addEventListener("click", async () => {
       try {
-        await api(`/scenes/${card.dataset.sceneId}/activate`, {
+        const result = await api(`/scenes/${card.dataset.sceneId}/activate`, {
           method: "POST",
           body: JSON.stringify({}),
         });
-        showNotice("Scena została uruchomiona.", "success");
+
+        if (result.status === "partial") {
+          const failedNames = (result.failed_devices || []).map((item) => item.device_name).join(", ");
+          const details = failedNames ? ` Nie udało się: ${failedNames}.` : "";
+          showNotice(`Scena uruchomiona częściowo.${details}`, "warning");
+        } else {
+          showNotice("Scena została uruchomiona.", "success");
+        }
+
         await bootstrapDashboard();
       } catch (error) {
         showNotice(`Nie udało się uruchomić sceny: ${error.message}`, "error");
@@ -328,8 +336,14 @@ function showNotice(message, type = "error") {
   }
 
   noticeElement.textContent = message;
-  noticeElement.classList.remove("is-error", "is-success");
-  noticeElement.classList.add(type === "success" ? "is-success" : "is-error");
+  noticeElement.classList.remove("is-error", "is-success", "is-warning");
+  if (type === "success") {
+    noticeElement.classList.add("is-success");
+  } else if (type === "warning") {
+    noticeElement.classList.add("is-warning");
+  } else {
+    noticeElement.classList.add("is-error");
+  }
   noticeElement.hidden = false;
 
   if (noticeTimer) {
