@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Home{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h2>Home tabela</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Adres</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for home in homes %}
+      <tr>
+        <td>{{ home.id }}</td>
+        <td>{{ home.name }}</td>
+        <td>{{ home.address }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">Brak danych domu.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if homes %}
+  <form method="post" action="{{ url_for('admin.update_home') }}" class="form-grid two-col top-gap">
+    <label>
+      <span>Nazwa domu</span>
+      <input type="text" name="name" value="{{ homes[0].name }}" required>
+    </label>
+    <label>
+      <span>Adres</span>
+      <input type="text" name="address" value="{{ homes[0].address }}" required>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz Home</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

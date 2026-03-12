@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Devices{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Devices tabela</h2>
+    <a class="btn-link" href="{{ url_for('admin.devices_new') }}">Dodaj nowe urządzenie</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Room</th>
+        <th>Typ</th>
+        <th>IP</th>
+        <th>Kanał</th>
+        <th>Stan</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for device in devices %}
+      <tr>
+        <td>{{ device.id }}</td>
+        <td>{{ device.name }}</td>
+        <td>{{ device.room.name }}</td>
+        <td>{{ device.type }}</td>
+        <td>{{ device.ip_address }}</td>
+        <td>{{ device.address_index }}</td>
+        <td>{{ device.last_state }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">Brak urządzeń.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

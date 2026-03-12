@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Dodaj Schedule{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj nowy harmonogram</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.schedules_table') }}">Wróć do Schedule tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.create_schedule') }}" class="form-grid two-col">
+    <label><span>Nazwa</span><input type="text" name="name" required></label>
+    <label>
+      <span>Pomieszczenie</span>
+      <select name="room_id">
+        <option value="">Globalny</option>
+        {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>Dni</span><input type="text" name="week_day" value="1-7"></label>
+    <label><span>Start</span><input type="time" name="start_time" value="18:00"></label>
+    <label><span>Stop</span><input type="time" name="stop_time" value="23:00"></label>
+    <label class="checkbox-row"><input type="checkbox" name="is_enabled" checked> <span>Aktywny</span></label>
+    <label>
+      <span>Urządzenia</span>
+      <select name="device_ids" multiple size="10">
+        {% for device in devices %}<option value="{{ device.id }}">{{ device.name }} • {{ device.room.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz</button></div>
+  </form>
+</section>
+{% endblock %}

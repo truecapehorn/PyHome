@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice
+from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, User
 from ..services.device_service import build_dashboard_payload
 
 
@@ -14,26 +14,80 @@ admin_bp = Blueprint("admin", __name__)
 
 @admin_bp.get("/")
 def index():
-    home = Home.query.first()
+    return render_template("admin/index.html", **_layout_context())
+
+
+@admin_bp.get("/users")
+def users_table():
+    users = User.query.order_by(User.username.asc()).all()
+    return render_template("admin/users.html", users=users, **_layout_context())
+
+
+@admin_bp.get("/home")
+def home_table():
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/home.html", homes=homes, **_layout_context())
+
+
+@admin_bp.get("/rooms")
+def rooms_table():
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/rooms.html", rooms=rooms, **_layout_context())
+
+
+@admin_bp.get("/rooms/new")
+def rooms_new():
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/room_new.html", homes=homes, **_layout_context())
+
+
+@admin_bp.get("/devices")
+def devices_table():
+    devices = Device.query.order_by(Device.name.asc()).all()
+    return render_template("admin/devices.html", devices=devices, **_layout_context())
+
+
+@admin_bp.get("/devices/new")
+def devices_new():
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/device_new.html", rooms=rooms, **_layout_context())
+
+
+@admin_bp.get("/schedules")
+def schedules_table():
+    schedules = Schedule.query.order_by(Schedule.name.asc()).all()
+    return render_template("admin/schedules.html", schedules=schedules, **_layout_context())
+
+
+@admin_bp.get("/schedules/new")
+def schedules_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
+    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, **_layout_context())
+
+
+@admin_bp.get("/scenes")
+def scenes_table():
     scenes = Scene.query.order_by(Scene.name.asc()).all()
-    schedules = Schedule.query.order_by(Schedule.name.asc()).all()
+    return render_template("admin/scenes.html", scenes=scenes, **_layout_context())
+
+
+@admin_bp.get("/scenes/new")
+def scenes_new():
+    devices = Device.query.order_by(Device.name.asc()).all()
+    return render_template("admin/scene_new.html", devices=devices, **_layout_context())
+
+
+def _layout_context() -> dict:
     dashboard = build_dashboard_payload()
     parsed_url = urlsplit(request.host_url)
     hostname = parsed_url.hostname or "127.0.0.1"
     client_url = f"{parsed_url.scheme}://{hostname}:5001"
-    return render_template(
-        "admin/index.html",
-        home=home,
-        rooms=rooms,
-        devices=devices,
-        scenes=scenes,
-        schedules=schedules,
-        stats=dashboard["stats"],
-        connection_mode=dashboard["connection_mode"],
-        client_url=client_url,
-    )
+    return {
+        "stats": dashboard["stats"],
+        "connection_mode": dashboard["connection_mode"],
+        "client_url": client_url,
+    }
 
 
 @admin_bp.post("/home")
@@ -41,13 +95,13 @@ def update_home():
     home = Home.query.first()
     if home is None:
         flash("Nie znaleziono rekordu domu.", "error")
-        return redirect(url_for("admin.index"))
+        return redirect(url_for("admin.home_table"))
 
     home.name = request.form.get("name", home.name).strip() or home.name
     home.address = request.form.get("address", home.address).strip() or home.address
     db.session.commit()
     flash("Dane domu zostały zaktualizowane.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.home_table"))
 
 
 @admin_bp.post("/rooms")
@@ -55,18 +109,19 @@ def create_room():
     home = Home.query.first()
     if home is None:
         flash("Nie można dodać pomieszczenia bez rekordu domu.", "error")
-        return redirect(url_for("admin.index"))
+        return redirect(url_for("admin.rooms_table"))
 
     name = request.form.get("name", "").strip()
     room_type = request.form.get("type", "generic").strip() or "generic"
+    home_id = request.form.get("home_id", type=int) or home.id
     if not name:
         flash("Nazwa pomieszczenia jest wymagana.", "error")
-        return redirect(url_for("admin.index"))
+        return redirect(url_for("admin.rooms_new"))
 
-    db.session.add(Room(home_id=home.id, name=name, type=room_type))
+    db.session.add(Room(home_id=home_id, name=name, type=room_type))
     db.session.commit()
     flash(f"Dodano pomieszczenie: {name}.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.rooms_table"))
 
 
 @admin_bp.post("/devices")
@@ -76,7 +131,7 @@ def create_device():
     room_id = request.form.get("room_id", type=int)
     if not name or room_id is None:
         flash("Nazwa urządzenia i pomieszczenie są wymagane.", "error")
-        return redirect(url_for("admin.index"))
+        return redirect(url_for("admin.devices_new"))
 
     device = Device(
         room_id=room_id,
@@ -99,7 +154,7 @@ def create_device():
     db.session.add(device)
     db.session.commit()
     flash(f"Dodano urządzenie: {name}.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.devices_table"))
 
 
 @admin_bp.post("/devices/<int:device_id>")
@@ -123,7 +178,7 @@ def update_device(device_id: int):
     }
     db.session.commit()
     flash(f"Zapisano konfigurację urządzenia: {device.name}.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.devices_table"))
 
 
 @admin_bp.post("/schedules")
@@ -134,7 +189,7 @@ def create_schedule():
     stop_time = request.form.get("stop_time", "23:00").strip() or "23:00"
     if not name:
         flash("Nazwa harmonogramu jest wymagana.", "error")
-        return redirect(url_for("admin.index"))
+        return redirect(url_for("admin.schedules_new"))
 
     schedule = Schedule(
         room_id=request.form.get("room_id", type=int),
@@ -152,7 +207,7 @@ def create_schedule():
 
     db.session.commit()
     flash(f"Dodano harmonogram: {name}.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.schedules_table"))
 
 
 @admin_bp.post("/schedules/<int:schedule_id>/toggle")
@@ -161,7 +216,7 @@ def toggle_schedule(schedule_id: int):
     schedule.is_enabled = not schedule.is_enabled
     db.session.commit()
     flash(f"Zmieniono status harmonogramu: {schedule.name}.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.schedules_table"))
 
 
 @admin_bp.post("/scenes")
@@ -171,7 +226,7 @@ def create_scene():
     device_ids = request.form.getlist("device_ids")
     if not name or not device_ids:
         flash("Scena wymaga nazwy i co najmniej jednego urządzenia.", "error")
-        return redirect(url_for("admin.index"))
+        return redirect(url_for("admin.scenes_new"))
 
     scene = Scene(name=name)
     db.session.add(scene)
@@ -182,7 +237,7 @@ def create_scene():
 
     db.session.commit()
     flash(f"Dodano scenę: {name}.", "success")
-    return redirect(url_for("admin.index"))
+    return redirect(url_for("admin.scenes_table"))
 
 
 def _build_capabilities(device_type: str) -> list[str]:

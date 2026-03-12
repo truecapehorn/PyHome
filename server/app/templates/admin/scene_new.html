@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Dodaj Scene{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj nową scenę</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.scenes_table') }}">Wróć do Scene tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.create_scene') }}" class="form-grid two-col">
+    <label><span>Nazwa sceny</span><input type="text" name="name" required></label>
+    <label>
+      <span>Stan docelowy</span>
+      <select name="target_state">
+        <option value="on">Włącz</option>
+        <option value="off">Wyłącz</option>
+      </select>
+    </label>
+    <label>
+      <span>Urządzenia</span>
+      <select name="device_ids" multiple size="10">
+        {% for device in devices %}<option value="{{ device.id }}">{{ device.name }} • {{ device.room.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz</button></div>
+  </form>
+</section>
+{% endblock %}

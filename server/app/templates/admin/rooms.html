@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Rooms{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Room tabela</h2>
+    <a class="btn-link" href="{{ url_for('admin.rooms_new') }}">Dodaj pomieszczenie</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Home ID</th>
+        <th>Nazwa</th>
+        <th>Typ</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for room in rooms %}
+      <tr>
+        <td>{{ room.id }}</td>
+        <td>{{ room.home_id }}</td>
+        <td>{{ room.name }}</td>
+        <td>{{ room.type }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Brak pomieszczeń.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

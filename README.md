@@ -44,6 +44,22 @@ python client/run.py
 
 Domyślnie klient działa pod adresem `http://127.0.0.1:5001` i łączy się z serwerem pod `http://127.0.0.1:5000/api`.
 
+## Start całego systemu (Windows)
+
+Na wzór CyberTap możesz uruchomić cały system jednym skryptem:
+
+```powershell
+.\start_system.ps1
+```
+
+Skrypt:
+
+- tworzy lub naprawia `.venv`;
+- instaluje zależności z `server/requirements.txt`;
+- uruchamia serwer na porcie `5000`;
+- czeka na gotowość serwera;
+- uruchamia klienta na porcie `5001`.
+
 ## Konfiguracja
 
 - Konfiguracja serwera znajduje się w `server/.env.example`.
@@ -59,3 +75,10 @@ Domyślnie klient działa pod adresem `http://127.0.0.1:5001` i łączy się z s
 ## Ważne ograniczenie
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
+
+*Ostatnia aktualizacja: 12 marca 2026*
+
+## Ostatnie usprawnienia
+
+- **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
+- **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.

@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Users{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h2>Users tabela</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Username</th>
+        <th>Rola</th>
+        <th>Utworzono</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.id }}</td>
+        <td>{{ user.username }}</td>
+        <td>{{ user.role }}</td>
+        <td>{{ user.created_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Brak użytkowników.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

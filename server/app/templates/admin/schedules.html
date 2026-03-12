@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Schedule{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Schedule tabela</h2>
+    <a class="btn-link" href="{{ url_for('admin.schedules_new') }}">Dodaj nowy harmonogram</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Dni</th>
+        <th>Start</th>
+        <th>Stop</th>
+        <th>Status</th>
+        <th>Akcja</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for schedule in schedules %}
+      <tr>
+        <td>{{ schedule.id }}</td>
+        <td>{{ schedule.name }}</td>
+        <td>{{ schedule.week_day }}</td>
+        <td>{{ schedule.start_time }}</td>
+        <td>{{ schedule.stop_time }}</td>
+        <td>{{ 'aktywny' if schedule.is_enabled else 'wyłączony' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.toggle_schedule', schedule_id=schedule.id) }}">
+            <button type="submit">{{ 'Wyłącz' if schedule.is_enabled else 'Włącz' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">Brak harmonogramów.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

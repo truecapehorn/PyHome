@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Dodaj Device{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj nowe urządzenie</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.devices_table') }}">Wróć do Devices tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.create_device') }}" class="form-grid three-col">
+    <label><span>Nazwa</span><input type="text" name="name" required></label>
+    <label>
+      <span>Pomieszczenie</span>
+      <select name="room_id" required>
+        {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Typ</span>
+      <select name="type">
+        <option value="light">Oświetlenie</option>
+        <option value="fan">Wentylacja</option>
+        <option value="heater">CO</option>
+        <option value="temperature_sensor">Czujnik temperatury</option>
+      </select>
+    </label>
+    <label><span>Model kontrolera</span><input type="text" name="controller_model" value="switchBoxD"></label>
+    <label><span>Nazwa kontrolera</span><input type="text" name="controller_name"></label>
+    <label><span>Protokół</span><input type="text" name="protocol" value="rest_http"></label>
+    <label><span>IP</span><input type="text" name="ip_address" required></label>
+    <label><span>Port</span><input type="number" name="port" value="80"></label>
+    <label><span>Kanał</span><input type="number" name="address_index" value="0"></label>
+    <label><span>Priorytet</span><input type="number" name="priority" value="5" min="1" max="10"></label>
+    <div class="form-actions"><button type="submit">Zapisz</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Scene{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Scene tabela</h2>
+    <a class="btn-link" href="{{ url_for('admin.scenes_new') }}">Dodaj nową scenę</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Liczba urządzeń</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for scene in scenes %}
+      <tr>
+        <td>{{ scene.id }}</td>
+        <td>{{ scene.name }}</td>
+        <td>{{ scene.devices|length }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">Brak scen.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
