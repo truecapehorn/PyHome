@@ -12,7 +12,7 @@
     <label><span>Nazwa</span><input type="text" name="name" value="{{ schedule.name }}" required></label>
     <label>
       <span>Pomieszczenie</span>
-      <select name="room_id">
+      <select name="room_id" id="schedule-room-id">
         <option value="">Globalny</option>
         {% for room in rooms %}
         <option value="{{ room.id }}" {% if schedule.room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
@@ -26,13 +26,41 @@
     <div>
       <span>Urządzenia</span>
       <p class="hint">Zaznacz urządzenia powiązane z harmonogramem.</p>
-      <div class="checkbox-list">
+      <div class="checkbox-list" id="schedule-device-list">
         {% for device in devices %}
-        <label class="check-item"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
+        <label class="check-item" data-room-id="{{ device.room_id }}"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
         {% endfor %}
       </div>
     </div>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
+
+<script>
+  (() => {
+    const roomSelect = document.getElementById("schedule-room-id");
+    const deviceItems = Array.from(document.querySelectorAll("#schedule-device-list .check-item[data-room-id]"));
+    if (!roomSelect || !deviceItems.length) {
+      return;
+    }
+
+    const applyDeviceFilter = () => {
+      const selectedRoomId = roomSelect.value;
+      deviceItems.forEach((item) => {
+        const checkbox = item.querySelector('input[name="device_ids"]');
+        const visible = !selectedRoomId || item.dataset.roomId === selectedRoomId;
+        item.hidden = !visible;
+        if (checkbox) {
+          checkbox.disabled = !visible;
+          if (!visible) {
+            checkbox.checked = false;
+          }
+        }
+      });
+    };
+
+    roomSelect.addEventListener("change", applyDeviceFilter);
+    applyDeviceFilter();
+  })();
+</script>
 {% endblock %}

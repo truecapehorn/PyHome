@@ -313,12 +313,18 @@ def create_schedule():
     week_day = request.form.get("week_day", "1-7").strip() or "1-7"
     start_time = request.form.get("start_time", "18:00").strip() or "18:00"
     stop_time = request.form.get("stop_time", "23:00").strip() or "23:00"
+    room_id = request.form.get("room_id", type=int)
+    selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
     if not name:
         flash("Nazwa harmonogramu jest wymagana.", "error")
         return redirect(url_for("admin.schedules_new"))
 
+    if not _validate_schedule_room_devices(room_id, selected_device_ids):
+        flash("Wybrane urządzenia nie należą do wskazanego pomieszczenia.", "error")
+        return redirect(url_for("admin.schedules_new"))
+
     schedule = Schedule(
-        room_id=request.form.get("room_id", type=int),
+        room_id=room_id,
         name=name,
         week_day=week_day,
         start_time=start_time,
@@ -328,8 +334,8 @@ def create_schedule():
     db.session.add(schedule)
     db.session.flush()
 
-    for device_id in request.form.getlist("device_ids"):
-        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+    for device_id in selected_device_ids:
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id))
 
     db.session.commit()
     flash(f"Dodano harmonogram: {name}.", "success")
@@ -354,16 +360,22 @@ def update_schedule(schedule_id: int):
         flash("Nazwa harmonogramu jest wymagana.", "error")
         return redirect(url_for("admin.schedules_edit", schedule_id=schedule_id))
 
+    room_id = request.form.get("room_id", type=int)
+    selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
+    if not _validate_schedule_room_devices(room_id, selected_device_ids):
+        flash("Wybrane urządzenia nie należą do wskazanego pomieszczenia.", "error")
+        return redirect(url_for("admin.schedules_edit", schedule_id=schedule_id))
+
     schedule.name = name
-    schedule.room_id = request.form.get("room_id", type=int)
+    schedule.room_id = room_id
     schedule.week_day = request.form.get("week_day", schedule.week_day).strip() or schedule.week_day
     schedule.start_time = request.form.get("start_time", schedule.start_time).strip() or schedule.start_time
     schedule.stop_time = request.form.get("stop_time", schedule.stop_time).strip() or schedule.stop_time
     schedule.is_enabled = request.form.get("is_enabled") == "on"
 
     ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
-    for device_id in request.form.getlist("device_ids"):
-        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+    for device_id in selected_device_ids:
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id))
 
     db.session.commit()
     flash(f"Zapisano harmonogram: {schedule.name}.", "success")
@@ -432,6 +444,14 @@ def _build_capabilities(device_type: str) -> list[str]:
     if device_type == "temperature_sensor":
         return ["read"]
     return ["read", "toggle", "turn_on", "turn_off"]
+
+
+def _validate_schedule_room_devices(room_id: int | None, device_ids: list[int]) -> bool:
+    if room_id is None or not device_ids:
+        return True
+
+    devices = Device.query.filter(Device.id.in_(device_ids)).all()
+    return all(device.room_id == room_id for device in devices)
 
 
 def _parse_refresh_interval_seconds(raw_value: str | None, default: int = 45) -> int:
