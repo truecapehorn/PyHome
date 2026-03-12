@@ -234,6 +234,13 @@ def create_device():
 
     refresh_interval_seconds = _parse_refresh_interval_seconds(request.form.get("refresh_interval_seconds"), default=45)
 
+    meta = {
+        "channel_name": name,
+        "channel_index": request.form.get("address_index", type=int) or 0,
+    }
+    if device_type == "temperature_sensor":
+        meta["refresh_interval_seconds"] = refresh_interval_seconds
+
     device = Device(
         room_id=room_id,
         name=name,
@@ -247,11 +254,7 @@ def create_device():
         controller_model=request.form.get("controller_model", "switchBox").strip() or "switchBox",
         controller_name=request.form.get("controller_name", name).strip() or name,
         capabilities=_build_capabilities(device_type),
-        meta={
-            "channel_name": name,
-            "channel_index": request.form.get("address_index", type=int) or 0,
-            "refresh_interval_seconds": refresh_interval_seconds,
-        },
+        meta=meta,
     )
     db.session.add(device)
     db.session.commit()
@@ -279,12 +282,17 @@ def update_device(device_id: int):
         default=(device.meta or {}).get("refresh_interval_seconds", 45),
     )
 
-    device.meta = {
+    device_meta = {
         **(device.meta or {}),
         "channel_name": device.name,
         "channel_index": device.address_index,
-        "refresh_interval_seconds": refresh_interval_seconds,
     }
+    if device.type == "temperature_sensor":
+        device_meta["refresh_interval_seconds"] = refresh_interval_seconds
+    else:
+        device_meta.pop("refresh_interval_seconds", None)
+
+    device.meta = device_meta
     db.session.commit()
     flash(f"Zapisano konfigurację urządzenia: {device.name}.", "success")
     return redirect(url_for("admin.devices_table"))

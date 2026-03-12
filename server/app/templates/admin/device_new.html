@@ -32,7 +32,7 @@
     <label><span>Port</span><input type="number" name="port" value="80"></label>
     <label><span>Kanał</span><input type="number" name="address_index" value="0"></label>
     <label><span>Priorytet</span><input type="number" name="priority" value="5" min="1" max="10"></label>
-    <label>
+    <label id="refresh-interval-field">
       <span>Interwał odświeżania czujnika (sekundy)</span>
       <input type="number" name="refresh_interval_seconds" value="45" min="5" max="3600">
       <small class="hint">Zalecane dla Wi-Fi LAN: 10-60 s.</small>
@@ -40,4 +40,23 @@
     <div class="form-actions"><button type="submit">Zapisz</button></div>
   </form>
 </section>
+
+<script>
+  (() => {
+    const typeInput = document.querySelector('input[name="type"], select[name="type"]');
+    const refreshField = document.getElementById("refresh-interval-field");
+    if (!typeInput || !refreshField) {
+      return;
+    }
+
+    const updateRefreshFieldVisibility = () => {
+      const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
+      refreshField.hidden = !isSensor;
+    };
+
+    typeInput.addEventListener("input", updateRefreshFieldVisibility);
+    typeInput.addEventListener("change", updateRefreshFieldVisibility);
+    updateRefreshFieldVisibility();
+  })();
+</script>
 {% endblock %}
