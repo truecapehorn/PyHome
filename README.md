@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Server+Client] Konfigurowalny interwał odświeżania czujników temperatury:** na stronie edycji i dodawania urządzenia dodano pole `Interwał odświeżania czujnika (sekundy)`. Dashboard klienta korzysta z tej wartości i automatycznie odświeża każdy czujnik temperatury zgodnie z jego ustawieniem.
 - **[Server] Sortowanie danych w tabelach panelu konfiguracji:** dodano klikalne nagłówki kolumn na stronach tabel (`Users`, `Home`, `Room`, `Devices`, `Schedule`, `Scene`) z przełączaniem kolejności rosnąco/malejąco. Kolumny akcji zostały wyłączone z sortowania, a ostatnie ustawienie sortowania jest zapamiętywane po odświeżeniu strony.
 - **[Client+Server] Uproszczenie sterowania scenami i widoku edycji:** dashboard scen korzysta teraz z jednego przycisku toggle (podświetlany gdy scena aktywna), który przełącza akcję `Włącz`/`Wyłącz`. Strona edycji sceny została uproszczona: nazwa sceny jest na górze, a lista urządzeń znajduje się pod nią.
 - **[Client+Server] Sceny uruchamiane jako ON/OFF z dashboardu:** usunięto wymóg konfiguracji stałego „stanu docelowego” sceny. Na dashboardzie klienta scena jest przełączana jednym przyciskiem (toggle), a API scen przyjmuje parametr `state` (`on`/`off`) podczas aktywacji.

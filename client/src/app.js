@@ -6,6 +6,7 @@ const state = {
   logs: [],
   stats: {},
 };
+const sensorRefreshTimers = new Map();
 
 const elements = {
   homeName: document.getElementById("home-name"),
@@ -58,6 +59,7 @@ async function bootstrapDashboard() {
     renderScenes();
     renderSchedules();
     renderLogs();
+    syncSensorRefreshTimers();
   } catch (error) {
     elements.homeName.textContent = "Błąd połączenia";
     elements.homeAddress.textContent = "Sprawdź serwer i klucz API klienta.";
@@ -214,6 +216,59 @@ async function controlDevice(deviceId, action, value) {
   });
 
   await bootstrapDashboard();
+}
+
+async function refreshTemperatureDevice(deviceId) {
+  await api(`/device/${deviceId}/control`, {
+    method: "POST",
+    body: JSON.stringify({ action: "refresh" }),
+  });
+}
+
+function syncSensorRefreshTimers() {
+  const desiredIntervals = new Map();
+
+  state.rooms.forEach((room) => {
+    room.devices.forEach((device) => {
+      if (device.type !== "temperature_sensor") {
+        return;
+      }
+
+      const intervalSeconds = getSensorRefreshIntervalSeconds(device);
+      desiredIntervals.set(device.id, intervalSeconds * 1000);
+    });
+  });
+
+  sensorRefreshTimers.forEach((entry, deviceId) => {
+    const desiredMs = desiredIntervals.get(deviceId);
+    if (desiredMs === undefined || desiredMs !== entry.intervalMs) {
+      clearInterval(entry.timerId);
+      sensorRefreshTimers.delete(deviceId);
+    }
+  });
+
+  desiredIntervals.forEach((intervalMs, deviceId) => {
+    if (sensorRefreshTimers.has(deviceId)) {
+      return;
+    }
+
+    const timerId = setInterval(() => {
+      refreshTemperatureDevice(deviceId).catch((error) => {
+        console.error(`Błąd odświeżania czujnika ${deviceId}`, error);
+      });
+    }, intervalMs);
+
+    sensorRefreshTimers.set(deviceId, { timerId, intervalMs });
+  });
+}
+
+function getSensorRefreshIntervalSeconds(device) {
+  const metaValue = device?.meta?.refresh_interval_seconds;
+  const parsed = Number(metaValue);
+  if (!Number.isFinite(parsed)) {
+    return 45;
+  }
+  return Math.max(5, Math.min(3600, Math.trunc(parsed)));
 }
 
 function upsertDevice(device) {

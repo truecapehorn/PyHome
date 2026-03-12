@@ -232,6 +232,8 @@ def create_device():
         flash("Nazwa urządzenia i pomieszczenie są wymagane.", "error")
         return redirect(url_for("admin.devices_new"))
 
+    refresh_interval_seconds = _parse_refresh_interval_seconds(request.form.get("refresh_interval_seconds"), default=45)
+
     device = Device(
         room_id=room_id,
         name=name,
@@ -248,6 +250,7 @@ def create_device():
         meta={
             "channel_name": name,
             "channel_index": request.form.get("address_index", type=int) or 0,
+            "refresh_interval_seconds": refresh_interval_seconds,
         },
     )
     db.session.add(device)
@@ -271,10 +274,16 @@ def update_device(device_id: int):
     device.controller_model = request.form.get("controller_model", device.controller_model).strip() or device.controller_model
     device.controller_name = request.form.get("controller_name", device.controller_name).strip() or device.controller_name
     device.capabilities = _build_capabilities(device.type)
+    refresh_interval_seconds = _parse_refresh_interval_seconds(
+        request.form.get("refresh_interval_seconds"),
+        default=(device.meta or {}).get("refresh_interval_seconds", 45),
+    )
+
     device.meta = {
         **(device.meta or {}),
         "channel_name": device.name,
         "channel_index": device.address_index,
+        "refresh_interval_seconds": refresh_interval_seconds,
     }
     db.session.commit()
     flash(f"Zapisano konfigurację urządzenia: {device.name}.", "success")
@@ -415,3 +424,16 @@ def _build_capabilities(device_type: str) -> list[str]:
     if device_type == "temperature_sensor":
         return ["read"]
     return ["read", "toggle", "turn_on", "turn_off"]
+
+
+def _parse_refresh_interval_seconds(raw_value: str | None, default: int = 45) -> int:
+    try:
+        value = int(str(raw_value).strip()) if raw_value is not None else int(default)
+    except (TypeError, ValueError):
+        value = int(default)
+
+    if value < 5:
+        return 5
+    if value > 3600:
+        return 3600
+    return value
