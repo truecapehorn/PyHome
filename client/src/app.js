@@ -23,7 +23,7 @@ const elements = {
 
 elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 
-// Central helper for all authenticated requests to the backend API.
+// Wspólny helper do wszystkich uwierzytelnionych zapytań do API backendu.
 async function api(path, options = {}) {
   const response = await fetch(`${config.API_BASE_URL}${path}`, {
     ...options,
@@ -226,7 +226,7 @@ async function refreshTemperatureDevice(deviceId) {
   });
 }
 
-// Keeps one polling timer per temperature sensor and reconciles them after each dashboard refresh.
+// Utrzymuje jeden timer odpytywania na czujnik temperatury i synchronizuje je po każdym odświeżeniu dashboardu.
 function syncSensorRefreshTimers() {
   const desiredIntervals = new Map();
 
@@ -270,7 +270,7 @@ function getSensorRefreshIntervalSeconds(device) {
   if (!Number.isFinite(parsed)) {
     return 45;
   }
-  // Clamp refresh interval to a safe range to avoid too-frequent or stale updates.
+  // Ogranicza interwał odświeżania do bezpiecznego zakresu, aby uniknąć zbyt częstych lub zbyt rzadkich aktualizacji.
   return Math.max(5, Math.min(3600, Math.trunc(parsed)));
 }
 
@@ -310,7 +310,7 @@ function labelForType(type) {
 
 function connectSocket() {
   const socketOrigin = new URL(config.API_BASE_URL).origin;
-  // Real-time events keep device cards, logs and stats fresh between full bootstraps.
+  // Zdarzenia czasu rzeczywistego odświeżają kafelki urządzeń, logi i statystyki między pełnymi bootstrapami.
   const socket = window.io(socketOrigin, {
     transports: ["websocket", "polling"],
   });
