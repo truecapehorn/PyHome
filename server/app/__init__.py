@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
@@ -12,7 +14,8 @@ from .services.seed import ensure_seed_data
 
 
 def create_app() -> Flask:
-    load_dotenv()
+    env_path = Path(__file__).resolve().parents[1] / ".env"
+    load_dotenv(env_path)
     INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
     app = Flask(__name__)
