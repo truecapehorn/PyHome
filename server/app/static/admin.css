@@ -348,6 +348,10 @@ label {
   gap: 8px;
 }
 
+label[hidden] {
+  display: none !important;
+}
+
 input,
 select,
 button {
