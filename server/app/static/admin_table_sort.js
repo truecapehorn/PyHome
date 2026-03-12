@@ -1,0 +1,115 @@
+document.addEventListener("DOMContentLoaded", () => {
+  const tables = document.querySelectorAll(".data-table");
+  const collator = new Intl.Collator("pl", { numeric: true, sensitivity: "base" });
+
+  tables.forEach((table) => {
+    const headers = table.querySelectorAll("thead th");
+    const tbody = table.querySelector("tbody");
+    if (!headers.length || !tbody) {
+      return;
+    }
+
+    headers.forEach((header) => {
+      header.setAttribute("aria-sort", "none");
+    });
+
+    headers.forEach((header, columnIndex) => {
+      if (header.classList.contains("no-sort")) {
+        return;
+      }
+
+      header.classList.add("sortable");
+      header.setAttribute("role", "button");
+      header.setAttribute("tabindex", "0");
+
+      const runSort = () => {
+        const rows = Array.from(tbody.querySelectorAll("tr")).filter((row) => !row.querySelector("td[colspan]"));
+        if (rows.length < 2) {
+          return;
+        }
+
+        const nextDirection = header.dataset.sortDir === "asc" ? "desc" : "asc";
+
+        headers.forEach((item) => {
+          item.removeAttribute("data-sort-dir");
+          item.setAttribute("aria-sort", "none");
+        });
+
+        header.dataset.sortDir = nextDirection;
+        header.setAttribute("aria-sort", nextDirection === "asc" ? "ascending" : "descending");
+
+        rows.sort((leftRow, rightRow) => {
+          const leftValue = getCellValue(leftRow, columnIndex);
+          const rightValue = getCellValue(rightRow, columnIndex);
+          return compareValues(leftValue, rightValue, collator);
+        });
+
+        if (nextDirection === "desc") {
+          rows.reverse();
+        }
+
+        rows.forEach((row) => tbody.appendChild(row));
+      };
+
+      header.addEventListener("click", runSort);
+      header.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          runSort();
+        }
+      });
+    });
+  });
+});
+
+function getCellValue(row, columnIndex) {
+  const cell = row.children[columnIndex];
+  return cell ? cell.textContent.trim() : "";
+}
+
+function compareValues(leftValue, rightValue, collator) {
+  const leftNumber = toNumber(leftValue);
+  const rightNumber = toNumber(rightValue);
+  if (leftNumber != null && rightNumber != null) {
+    return leftNumber - rightNumber;
+  }
+
+  const leftTime = toTimeValue(leftValue);
+  const rightTime = toTimeValue(rightValue);
+  if (leftTime != null && rightTime != null) {
+    return leftTime - rightTime;
+  }
+
+  const leftDate = Date.parse(leftValue);
+  const rightDate = Date.parse(rightValue);
+  if (!Number.isNaN(leftDate) && !Number.isNaN(rightDate)) {
+    return leftDate - rightDate;
+  }
+
+  return collator.compare(leftValue, rightValue);
+}
+
+function toNumber(value) {
+  const normalized = value.replace(/\s+/g, "").replace(",", ".");
+  if (!normalized || !/^[-+]?\d*\.?\d+$/.test(normalized)) {
+    return null;
+  }
+
+  const parsed = Number(normalized);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function toTimeValue(value) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
+  if (!match) {
+    return null;
+  }
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) {
+    return null;
+  }
+
+  return hours * 60 + minutes;
+}
