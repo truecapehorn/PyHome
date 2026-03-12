@@ -156,6 +156,7 @@ function renderScenes() {
         <button type="button" class="scene-chip scene-chip-toggle ${scene.is_active ? "is-active" : ""}" data-scene-id="${scene.id}" data-scene-active="${scene.is_active ? "1" : "0"}">
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
+          <small class="scene-status">${scene.is_active ? "Aktywna" : "Nieaktywna"}</small>
         </button>
       `,
     )

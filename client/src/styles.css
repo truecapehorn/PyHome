@@ -295,6 +295,15 @@ body {
   color: var(--muted);
 }
 
+.scene-status {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.scene-chip.is-active .scene-status {
+  color: #dffdf6;
+}
+
 .schedule-card span,
 .log-entry span,
 .log-entry small {
