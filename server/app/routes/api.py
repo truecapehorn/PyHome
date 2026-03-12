@@ -65,10 +65,13 @@ def post_device_control(device_id: int):
     action = payload.get("action", "toggle")
     value = payload.get("value")
 
-    if action == "refresh":
-        refresh_device(device)
-    else:
-        control_device(device, action, value)
+    try:
+        if action == "refresh":
+            refresh_device(device)
+        else:
+            control_device(device, action, value)
+    except (RuntimeError, ValueError) as exc:
+        return jsonify({"error": str(exc), "device_id": device.id, "device_name": device.name}), 502
 
     return jsonify(build_device_payload(device))
 

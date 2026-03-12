@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import requests
 
 
 MODEL_STATE_PATHS = {
-    "switchBox": ["/api/switchBox/state", "/api/switch/state", "/state"],
-    "switchBoxD": ["/api/switchBox/state", "/api/switch/state", "/state"],
-    "tempSensor": ["/api/tempSensor/state", "/api/tempsensor/state", "/state"],
+    "switchBox": ["/state", "/api/switchBox/state", "/api/switch/state"],
+    "switchBoxD": ["/state", "/api/switchBox/state", "/api/switch/state"],
+    "tempSensor": ["/state", "/api/tempSensor/state", "/api/tempsensor/state"],
 }
 
 
@@ -40,21 +41,35 @@ class BleBoxClient:
             f"/s/{numeric_state}",
             f"/api/{device.controller_model}/set?channel={device.address_index}&state={numeric_state}",
         ]
+        last_error = None
         for path in candidates:
             url = self._build_url(device, path)
             try:
                 response = self.session.get(url, timeout=self.timeout)
                 response.raise_for_status()
-                return target_state
-            except requests.RequestException:
+                if self._confirm_switch_state(device, target_state):
+                    return target_state
+            except requests.RequestException as exc:
+                last_error = exc
                 continue
-        raise RuntimeError(f"Nie udało się ustawić stanu urządzenia {device.name}")
+
+        reason = f" ({last_error})" if last_error else ""
+        raise RuntimeError(f"Nie udało się ustawić stanu urządzenia {device.name}{reason}")
 
     def _build_url(self, device, path: str) -> str:
         return f"http://{device.ip_address}:{device.port}{path}"
 
     def _extract_state(self, payload: Any, device) -> str | None:
+        if getattr(device, "type", None) == "temperature_sensor":
+            return self._extract_temperature(payload)
+
         if isinstance(payload, dict):
+            relays = payload.get("relays")
+            if isinstance(relays, list) and device.address_index < len(relays):
+                relay = relays[device.address_index]
+                if isinstance(relay, dict) and "state" in relay:
+                    return self._normalize_value(relay["state"])
+
             for key in ["state", "value", "temperature", "temp", "currentState"]:
                 if key in payload:
                     return self._normalize_value(payload[key])
@@ -73,6 +88,63 @@ class BleBoxClient:
                     return parsed
 
         return None
+
+    def _extract_temperature(self, payload: Any) -> str | None:
+        if isinstance(payload, dict):
+            temp_sensor = payload.get("tempSensor")
+            if isinstance(temp_sensor, dict):
+                sensors = temp_sensor.get("sensors")
+                if isinstance(sensors, list) and sensors:
+                    first = sensors[0]
+                    if isinstance(first, dict) and "value" in first:
+                        return self._format_temperature(first["value"])
+
+            if "temperature" in payload:
+                return self._format_temperature(payload["temperature"])
+            if "temp" in payload:
+                return self._format_temperature(payload["temp"])
+            if "value" in payload and payload.get("type") == "temperature":
+                return self._format_temperature(payload["value"])
+
+            for value in payload.values():
+                parsed = self._extract_temperature(value)
+                if parsed is not None:
+                    return parsed
+
+        if isinstance(payload, list):
+            for item in payload:
+                parsed = self._extract_temperature(item)
+                if parsed is not None:
+                    return parsed
+        return None
+
+    def _format_temperature(self, raw_value: Any) -> str:
+        try:
+            value = float(raw_value)
+        except (TypeError, ValueError):
+            return str(raw_value)
+
+        if abs(value) >= 1000:
+            value = value / 100.0
+        elif abs(value) >= 200:
+            value = value / 10.0
+
+        return f"{value:.1f}"
+
+    def _confirm_switch_state(self, device, expected_state: str) -> bool:
+        state_url = self._build_url(device, "/state")
+        for _ in range(3):
+            try:
+                response = self.session.get(state_url, timeout=self.timeout)
+                response.raise_for_status()
+                payload = response.json()
+                parsed = self._extract_state(payload, device)
+                if parsed == expected_state:
+                    return True
+            except requests.RequestException:
+                pass
+            time.sleep(0.25)
+        return False
 
     def _normalize_value(self, value: Any) -> str:
         if isinstance(value, bool):
