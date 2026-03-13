@@ -96,9 +96,9 @@ Serwer pełni rolę "Mózgu" systemu. Zarządza komunikacją ze sprzętem i udos
 ### A. Struktura Bazy Danych (SQLAlchemy / SQLite)
 Proponowany schemat relacyjny zapewniający elastyczność:
 
-1.  **User**: `id`, `username`, `password_hash`, `role` (admin/user). admin ma prawa do konfiguracji wszystkiego, user moze tylko sterować z poziomu aplikacji klienckiej.
+1. **User**: `id`, `username`, `password_hash`, `role` (admin/user). admin ma prawa do konfiguracji wszystkiego, user moze tylko sterować z poziomu aplikacji klienckiej.
 
-2.  **Home**: `id`, `name` (np. "Dom pod Lasem"), `address`.
+2. **Home**: `id`, `name` (np. "Dom pod Lasem"), `address`.
 
 3.  **Room**: `id`, `home_id` (FK), `name` (np. "Salon"), `type` (kitchen, bedroom, etc.).
 
