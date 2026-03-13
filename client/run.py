@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -24,9 +24,14 @@ def create_app() -> Flask:
 
     @app.get("/src/config.js")
     def runtime_config():
+        # Pobierz hostname z żądania (np. 192.168.1.64 lub 127.0.0.1),
+        # dzięki temu tablet/laptop zewnętrzny dostanie właściwy adres serwera.
+        server_port = int(os.getenv("PYHOME_PORT", "5000"))
+        host = request.host.split(":")[0]
+        api_base_url = f"http://{host}:{server_port}/api"
         body = (
             "window.PYHOME_CONFIG = {"
-            f"API_BASE_URL: '{app.config['SERVER_URL']}/api',"
+            f"API_BASE_URL: '{api_base_url}',"
             f"API_KEY: '{app.config['API_KEY']}',"
             "};"
         )
