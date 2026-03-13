@@ -81,6 +81,7 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 
 
 ### Dodatkowe właściwości
+  
 * **Dostęp zdalny** aby zapewnić sterowanie domem, poza zasięgiem domowej sieci WIFI (najlepiej działający bez zewnetrznego IP). Ale wszystkie dane musza się znajdowac na serwerze domowym!.
 * Działanie przycisków z podrzymaniem (**bistabilne**) z podświetleniem.
 * Działanie przycisków bez potrzymania (**monostabilne**).  
