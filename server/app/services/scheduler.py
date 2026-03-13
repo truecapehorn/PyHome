@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from flask import current_app
 
-from ..extensions import socketio
+from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
 from .device_service import activate_scene, control_device
 
