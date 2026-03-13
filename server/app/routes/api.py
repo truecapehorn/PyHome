@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, jsonify, request
 
-from ..models import Device, DeviceLog, Scene, Schedule
+from ..models import Device, DeviceLog, Scene, Schedule, Temperature
 from ..services.device_service import (
     activate_scene,
     build_dashboard_payload,
@@ -74,6 +74,26 @@ def post_device_control(device_id: int):
         return jsonify({"error": str(exc), "device_id": device.id, "device_name": device.name}), 502
 
     return jsonify(build_device_payload(device))
+
+
+@api_bp.post("/device/<int:device_id>/temperature")
+def post_device_temperature(device_id: int):
+    device = Device.query.get_or_404(device_id)
+    payload = request.get_json(silent=True) or {}
+    value = payload.get("value")
+    unit = payload.get("unit", "C")
+    if value is None:
+        return jsonify({"error": "Brak wartości temperatury."}), 400
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Nieprawidłowa wartość temperatury."}), 400
+    from ..models import Temperature
+    temp = Temperature(device_id=device.id, value=value, unit=unit)
+    from ..extensions import db
+    db.session.add(temp)
+    db.session.commit()
+    return jsonify({"status": "ok", "device_id": device.id, "temperature_id": temp.id, "value": temp.value, "unit": temp.unit, "timestamp": temp.timestamp.isoformat()})
 
 
 @api_bp.get("/logs")
