@@ -1,22 +1,3 @@
-@admin_bp.route("/config", methods=["GET", "POST"])
-def config_page():
-    from ..models import Config
-    from ..extensions import db
-    sensor_log_key = "sensor_log_interval"
-    config = Config.query.filter_by(key=sensor_log_key).first()
-    if not config:
-        config = Config(key=sensor_log_key, value="5", description="Czas logowania czujników w sekundach")
-        db.session.add(config)
-        db.session.commit()
-    if request.method == "POST":
-        new_value = request.form.get("sensor_log_interval")
-        if new_value and new_value.isdigit():
-            config.value = new_value
-            db.session.commit()
-            flash("Zmieniono czas logowania czujników na {} sekund.".format(new_value), "success")
-        else:
-            flash("Podaj poprawną wartość w sekundach.", "error")
-    return render_template("admin/config.html", config=config, **_layout_context())
 from __future__ import annotations
 
 from urllib.parse import urlsplit
@@ -24,7 +5,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User
+from ..models import Config, Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User
 from ..services.device_service import build_dashboard_payload
 
 
@@ -508,3 +489,22 @@ def _parse_refresh_interval_seconds(raw_value: str | None, default: int = 45) ->
     if value > 3600:
         return 3600
     return value
+
+
+@admin_bp.route("/config", methods=["GET", "POST"])
+def config_page():
+    sensor_log_key = "sensor_log_interval"
+    config = Config.query.filter_by(key=sensor_log_key).first()
+    if not config:
+        config = Config(key=sensor_log_key, value="5", description="Czas logowania czujników w sekundach")
+        db.session.add(config)
+        db.session.commit()
+    if request.method == "POST":
+        new_value = request.form.get("sensor_log_interval", "").strip()
+        if new_value.isdigit() and int(new_value) >= 1:
+            config.value = new_value
+            db.session.commit()
+            flash("Zmieniono czas logowania czujników na {} sekund.".format(new_value), "success")
+        else:
+            flash("Podaj poprawną wartość w sekundach (liczba całkowita ≥ 1).", "error")
+    return render_template("admin/config.html", config=config, **_layout_context())
