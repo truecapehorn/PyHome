@@ -14,7 +14,8 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     API_KEY = os.getenv("PYHOME_API_KEY", "pyhome-local-key")
-    HOST = os.getenv("PYHOME_HOST", "127.0.0.1")
+    # HOST = os.getenv("PYHOME_HOST", "127.0.0.1")
+    HOST = os.getenv("PYHOME_HOST", "0.0.0.0")
     PORT = int(os.getenv("PYHOME_PORT", "5000"))
     DEVICE_BRIDGE_MODE = os.getenv("PYHOME_DEVICE_BRIDGE_MODE", "mock").strip().lower()
     BLEBOX_TIMEOUT = float(os.getenv("PYHOME_BLEBOX_TIMEOUT", "2.5"))
