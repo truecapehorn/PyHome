@@ -63,6 +63,12 @@ class Device(TimestampMixin, db.Model):
         cascade="all, delete-orphan",
         order_by="desc(DeviceLog.timestamp)",
     )
+    temperatures = db.relationship(
+        "Temperature",
+        back_populates="device",
+        cascade="all, delete-orphan",
+        order_by="desc(Temperature.timestamp)",
+    )
     schedule_links = db.relationship(
         "ScheduleDevice",
         back_populates="device",
@@ -73,6 +79,15 @@ class Device(TimestampMixin, db.Model):
         back_populates="device",
         cascade="all, delete-orphan",
     )
+
+
+class Temperature(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+    value = db.Column(db.Float, nullable=False)
+    unit = db.Column(db.String(10), default="C", nullable=False)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    device = db.relationship("Device", back_populates="temperatures")
 
 
 class Schedule(TimestampMixin, db.Model):
