@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from flask import current_app
 
 from ..extensions import socketio
-from ..models import Schedule
+from ..models import Schedule, Device, Temperature
 from .device_service import activate_scene, control_device
 
 
@@ -34,6 +34,24 @@ def process_due_schedules() -> None:
     now = datetime.now()
     weekday = now.isoweekday()
     time_label = now.strftime("%H:%M")
+
+    # --- Automatyczne logowanie temperatury ---
+    sensors = Device.query.filter_by(type="temperature_sensor").all()
+    for sensor in sensors:
+        interval = (sensor.meta or {}).get("refresh_interval_seconds", 45)
+        last_temp = sensor.temperatures[0] if sensor.temperatures else None
+        last_time = last_temp.timestamp if last_temp else None
+        if not last_time or (now - last_time).total_seconds() >= interval:
+            try:
+                # Odczytaj aktualną temperaturę z czujnika
+                value = float(sensor.last_state) if sensor.last_state not in (None, "unknown") else None
+                if value is not None:
+                    temp = Temperature(device_id=sensor.id, value=value, unit="C")
+                    db.session.add(temp)
+                    db.session.commit()
+            except Exception as e:
+                current_app.logger.warning(f"Błąd logowania temperatury dla czujnika {sensor.name}: {e}")
+    # --- Koniec logowania temperatury ---
 
     for schedule in Schedule.query.filter_by(is_enabled=True).all():
         if not weekday_matches(schedule.week_day, weekday):
