@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Konfiguracja - PyHome Server{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h2>Konfiguracja systemu</h2>
+  <form method="post">
+    <label for="sensor_log_interval">Czas logowania czujników (sekundy):</label>
+    <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ config.value }}" required>
+    <button type="submit">Zapisz</button>
+  </form>
+  <p class="desc">Aktualna wartość: <strong>{{ config.value }} sek.</strong></p>
+</section>
+{% endblock %}

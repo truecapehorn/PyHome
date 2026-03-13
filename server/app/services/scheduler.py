@@ -40,10 +40,12 @@ def _temperature_logger_loop(app) -> None:
 
 
 def _log_sensor_temperatures() -> None:
+    from ..models import Config
     now = datetime.utcnow()
     sensors = Device.query.filter_by(type="temperature_sensor").all()
+    config = Config.query.filter_by(key="sensor_log_interval").first()
+    interval = int(config.value) if config and config.value.isdigit() else 5
     for sensor in sensors:
-        interval = int((sensor.meta or {}).get("refresh_interval_seconds", 45))
         last_time = _last_temp_log.get(sensor.id)
         if last_time is not None and (now - last_time).total_seconds() < interval:
             continue

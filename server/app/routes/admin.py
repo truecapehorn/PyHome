@@ -1,3 +1,22 @@
+@admin_bp.route("/config", methods=["GET", "POST"])
+def config_page():
+    from ..models import Config
+    from ..extensions import db
+    sensor_log_key = "sensor_log_interval"
+    config = Config.query.filter_by(key=sensor_log_key).first()
+    if not config:
+        config = Config(key=sensor_log_key, value="5", description="Czas logowania czujników w sekundach")
+        db.session.add(config)
+        db.session.commit()
+    if request.method == "POST":
+        new_value = request.form.get("sensor_log_interval")
+        if new_value and new_value.isdigit():
+            config.value = new_value
+            db.session.commit()
+            flash("Zmieniono czas logowania czujników na {} sekund.".format(new_value), "success")
+        else:
+            flash("Podaj poprawną wartość w sekundach.", "error")
+    return render_template("admin/config.html", config=config, **_layout_context())
 from __future__ import annotations
 
 from urllib.parse import urlsplit
