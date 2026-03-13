@@ -11,6 +11,7 @@ from .device_service import activate_scene, control_device
 
 _started = False
 _executed = {}
+_last_temp_log: dict[int, datetime] = {}
 
 
 def start_scheduler(app) -> None:
@@ -21,6 +22,7 @@ def start_scheduler(app) -> None:
 
     _started = True
     socketio.start_background_task(_scheduler_loop, app)
+    socketio.start_background_task(_temperature_logger_loop, app)
 
 
 def _scheduler_loop(app) -> None:
@@ -30,28 +32,45 @@ def _scheduler_loop(app) -> None:
         socketio.sleep(20)
 
 
+def _temperature_logger_loop(app) -> None:
+    while True:
+        with app.app_context():
+            _log_sensor_temperatures()
+        socketio.sleep(5)
+
+
+def _log_sensor_temperatures() -> None:
+    now = datetime.utcnow()
+    sensors = Device.query.filter_by(type="temperature_sensor").all()
+    for sensor in sensors:
+        interval = int((sensor.meta or {}).get("refresh_interval_seconds", 45))
+        last_time = _last_temp_log.get(sensor.id)
+        if last_time is not None and (now - last_time).total_seconds() < interval:
+            continue
+        try:
+            value = float(sensor.last_state)
+        except (ValueError, TypeError):
+            continue
+        try:
+            temp = Temperature(device_id=sensor.id, value=value, unit="C")
+            db.session.add(temp)
+            db.session.commit()
+            _last_temp_log[sensor.id] = now
+            current_app.logger.info(
+                "Zalogowano temperaturę %.1f°C dla czujnika '%s' (interwał: %ds)",
+                value, sensor.name, interval,
+            )
+        except Exception as exc:
+            db.session.rollback()
+            current_app.logger.warning(
+                "Błąd logowania temperatury dla czujnika '%s': %s", sensor.name, exc
+            )
+
+
 def process_due_schedules() -> None:
     now = datetime.now()
     weekday = now.isoweekday()
     time_label = now.strftime("%H:%M")
-
-    # --- Automatyczne logowanie temperatury ---
-    sensors = Device.query.filter_by(type="temperature_sensor").all()
-    for sensor in sensors:
-        interval = (sensor.meta or {}).get("refresh_interval_seconds", 45)
-        last_temp = sensor.temperatures[0] if sensor.temperatures else None
-        last_time = last_temp.timestamp if last_temp else None
-        if not last_time or (now - last_time).total_seconds() >= interval:
-            try:
-                # Odczytaj aktualną temperaturę z czujnika
-                value = float(sensor.last_state) if sensor.last_state not in (None, "unknown") else None
-                if value is not None:
-                    temp = Temperature(device_id=sensor.id, value=value, unit="C")
-                    db.session.add(temp)
-                    db.session.commit()
-            except Exception as e:
-                current_app.logger.warning(f"Błąd logowania temperatury dla czujnika {sensor.name}: {e}")
-    # --- Koniec logowania temperatury ---
 
     for schedule in Schedule.query.filter_by(is_enabled=True).all():
         if not weekday_matches(schedule.week_day, weekday):
