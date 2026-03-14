@@ -14,8 +14,8 @@ const activeMomentaryButtons = new Map();
 const activeDimmers = new Map();
 const dimmerPreviewBrightness = new Map();
 const dimmerRequestTimers = new Map();
-const DEVICE_STATE_POLL_INTERVAL_MS = 2000;
-const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000;
+const DEVICE_STATE_POLL_INTERVAL_MS = 2000; // Interwał odpytywania stanów urządzeń (jeśli nie ma aktywnych interakcji).
+const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000; // Co jaki czas odświeżać cały dashboard, nawet bez zdarzeń (np. dla aktualizacji statystyk).
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
