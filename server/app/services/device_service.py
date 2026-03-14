@@ -185,6 +185,78 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
     return device
 
 
+def sync_live_device_states() -> dict:
+    """Synchronize switchable device states from real hardware in best-effort mode."""
+    mode = current_app.config["DEVICE_BRIDGE_MODE"]
+    if mode != "live":
+        return {
+            "mode": mode,
+            "polled": 0,
+            "updated": 0,
+            "updated_devices": [],
+            "failed": [],
+            "generated_at": datetime.utcnow().isoformat(),
+            "stats": build_dashboard_payload()["stats"],
+        }
+
+    devices = Device.query.filter(Device.type != "temperature_sensor").all()
+    updated_devices: list[Device] = []
+    failures: list[dict] = []
+
+    for device in devices:
+        try:
+            state_changed = False
+            meta_changed = False
+
+            if is_yeelight_device(device):
+                status = get_yeelight_client().read_status(device)
+                live_state = str(status["power"])
+                live_brightness = int(status["brightness"])
+                if live_state != device.last_state:
+                    device.last_state = live_state
+                    state_changed = True
+
+                current_brightness = _get_device_brightness(device)
+                if live_brightness != current_brightness:
+                    device.meta = {
+                        **(device.meta or {}),
+                        "brightness": live_brightness,
+                    }
+                    meta_changed = True
+            else:
+                live_state = _read_live_state(device)
+                if live_state != device.last_state:
+                    device.last_state = live_state
+                    state_changed = True
+
+            if state_changed or meta_changed:
+                updated_devices.append(device)
+        except (RuntimeError, ValueError) as exc:
+            failures.append(
+                {
+                    "device_id": device.id,
+                    "device_name": device.name,
+                    "error": str(exc),
+                }
+            )
+
+    if updated_devices:
+        db.session.commit()
+        for device in updated_devices:
+            socketio.emit("device:update", build_device_payload(device))
+        socketio.emit("dashboard:stats", build_dashboard_payload()["stats"])
+
+    return {
+        "mode": mode,
+        "polled": len(devices),
+        "updated": len(updated_devices),
+        "updated_devices": [build_device_payload(device) for device in updated_devices],
+        "failed": failures,
+        "generated_at": datetime.utcnow().isoformat(),
+        "stats": build_dashboard_payload()["stats"],
+    }
+
+
 def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
     failures = []
     executed = 0

@@ -849,7 +849,22 @@ async function pollDeviceStates() {
     return;
   }
 
-  await bootstrapDashboard();
+  const result = await api("/devices/sync-states", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+
+  const updatedDevices = Array.isArray(result?.updated_devices) ? result.updated_devices : [];
+  updatedDevices.forEach((device) => upsertDevice(device));
+
+  if (result?.stats) {
+    state.stats = result.stats;
+    renderStats();
+  }
+
+  if (result?.generated_at) {
+    elements.lastSync.textContent = formatDate(result.generated_at);
+  }
 }
 
 bootstrapDashboard();

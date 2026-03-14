@@ -11,6 +11,7 @@ from ..services.device_service import (
     build_schedule_payload,
     control_device,
     refresh_device,
+    sync_live_device_states,
 )
 
 
@@ -50,6 +51,11 @@ def rooms():
 def devices():
     records = Device.query.order_by(Device.name.asc()).all()
     return jsonify([build_device_payload(record) for record in records])
+
+
+@api_bp.post("/devices/sync-states")
+def sync_states():
+    return jsonify(sync_live_device_states())
 
 
 @api_bp.get("/device/<int:device_id>")
