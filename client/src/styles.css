@@ -336,11 +336,11 @@ body {
   overflow: hidden;
   min-height: 74px;
   padding: 0;
-  border: 1px solid rgba(184, 157, 93, 0.18);
+  border: 1px solid rgba(41, 199, 172, 0.58);
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(60, 49, 26, 0.95), rgba(40, 33, 18, 0.95));
-  box-shadow: inset 0 1px 0 rgba(255, 243, 205, 0.04);
-  color: #ffe6a7;
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
+  color: var(--text);
   cursor: ew-resize;
   touch-action: none;
 }
@@ -356,7 +356,7 @@ body {
   inset: 0 auto 0 0;
   width: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(255, 201, 87, 0.46), rgba(255, 218, 132, 0.18));
+  background: linear-gradient(90deg, rgba(41, 199, 172, 0.5), rgba(41, 199, 172, 0.18));
   transition: width 90ms linear;
 }
 
@@ -386,15 +386,7 @@ body {
   opacity: 0.92;
 }
 
-.dimmer-power {
-  justify-self: end;
-  min-width: 92px;
-}
 
-.dimmer-power.is-on {
-  background: rgba(255, 201, 87, 0.18);
-  color: #ffe6a7;
-}
 
 .small-button,
 .scene-chip {

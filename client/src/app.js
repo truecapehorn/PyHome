@@ -200,14 +200,6 @@ function renderRelayActions(device) {
             <span class="dimmer-status">${statusLabel}</span>
           </span>
         </button>
-        <button
-          type="button"
-          class="small-button ghost dimmer-power ${active ? "is-on" : ""}"
-          data-device-id="${device.id}"
-          data-control-mode="smooth"
-          data-action="toggle"
-          aria-pressed="${active ? "true" : "false"}"
-        >${active ? "Wyłącz" : "Włącz"}</button>
       </div>
     `;
   }
