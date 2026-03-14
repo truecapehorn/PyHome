@@ -210,8 +210,8 @@ function renderRelayActions(device) {
   }
 
   const pressed = buttonMode === "monostable" && isMomentaryPressed(device.id);
-  const illuminated = buttonMode === "bistable" ? device.last_state === "on" : pressed;
-  const label = buttonMode === "monostable" ? (pressed ? "Wciśnięty" : "Naciśnij") : illuminated ? "Włączone" : "Wyłączone";
+  const illuminated = device.last_state === "on";
+  const label = buttonMode === "monostable" ? (illuminated ? "Włączony" : "Wyłącz") : illuminated ? "Włączone" : "Wyłączone";
 
   return `
     <button
@@ -415,7 +415,7 @@ function renderScenes() {
   elements.scenesList.innerHTML = state.scenes
     .map(
       (scene) => `
-        <button type="button" class="scene-chip scene-chip-trigger" data-scene-id="${scene.id}">
+        <button type="button" class="device-toggle scene-chip scene-chip-trigger" data-scene-id="${scene.id}">
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
           <small class="scene-status">Uruchom</small>
