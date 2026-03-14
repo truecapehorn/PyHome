@@ -14,8 +14,9 @@ const activeMomentaryButtons = new Map();
 const activeDimmers = new Map();
 const dimmerPreviewBrightness = new Map();
 const dimmerRequestTimers = new Map();
-const DEVICE_STATE_POLL_INTERVAL_MS = 5000; // Interwał odpytywania stanów urządzeń (jeśli nie ma aktywnych interakcji).
+const DEVICE_STATE_POLL_INTERVAL_MS = 12000; // Interwał odpytywania stanów urządzeń (jeśli nie ma aktywnych interakcji).
 const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000; // Co jaki czas odświeżać cały dashboard, nawet bez zdarzeń (np. dla aktualizacji statystyk).
+const DEVICE_STATE_POLL_COOLDOWN_AFTER_CONTROL_MS = 1500;
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
@@ -34,6 +35,8 @@ const elements = {
 
 let noticeTimer = null;
 const noticeElement = createNoticeElement();
+let deviceStatePollInFlight = false;
+let lastManualControlAt = 0;
 
 window.addEventListener("pointerup", (event) => releaseMomentaryPointer(event.pointerId));
 window.addEventListener("pointercancel", (event) => releaseMomentaryPointer(event.pointerId));
@@ -478,6 +481,7 @@ function renderLogs() {
 
 async function controlDevice(deviceId, action, value, options = {}) {
   // Endpoint sterowania jest wspólny, a szczegóły akcji idą w body.
+  lastManualControlAt = Date.now();
   const { refreshDashboard = true, syncDevice = false } = options;
   const body = { action };
   if (value !== undefined) {
@@ -845,25 +849,34 @@ function hasActiveControlInteraction() {
 }
 
 async function pollDeviceStates() {
-  if (document.hidden || hasActiveControlInteraction()) {
+  if (document.hidden || hasActiveControlInteraction() || deviceStatePollInFlight) {
     return;
   }
 
-  const result = await api("/devices/sync-states", {
-    method: "POST",
-    body: JSON.stringify({}),
-  });
-
-  const updatedDevices = Array.isArray(result?.updated_devices) ? result.updated_devices : [];
-  updatedDevices.forEach((device) => upsertDevice(device));
-
-  if (result?.stats) {
-    state.stats = result.stats;
-    renderStats();
+  if (Date.now() - lastManualControlAt < DEVICE_STATE_POLL_COOLDOWN_AFTER_CONTROL_MS) {
+    return;
   }
 
-  if (result?.generated_at) {
-    elements.lastSync.textContent = formatDate(result.generated_at);
+  deviceStatePollInFlight = true;
+  try {
+    const result = await api("/devices/sync-states", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+
+    const updatedDevices = Array.isArray(result?.updated_devices) ? result.updated_devices : [];
+    updatedDevices.forEach((device) => upsertDevice(device));
+
+    if (result?.stats) {
+      state.stats = result.stats;
+      renderStats();
+    }
+
+    if (result?.generated_at) {
+      elements.lastSync.textContent = formatDate(result.generated_at);
+    }
+  } finally {
+    deviceStatePollInFlight = false;
   }
 }
 
@@ -875,7 +888,7 @@ setInterval(() => {
   });
 }, DEVICE_STATE_POLL_INTERVAL_MS);
 setInterval(() => {
-  if (!document.hidden) {
+  if (!document.hidden && !hasActiveControlInteraction() && !deviceStatePollInFlight) {
     bootstrapDashboard();
   }
 }, FULL_DASHBOARD_REFRESH_INTERVAL_MS);
