@@ -14,7 +14,7 @@ const activeMomentaryButtons = new Map();
 const activeDimmers = new Map();
 const dimmerPreviewBrightness = new Map();
 const dimmerRequestTimers = new Map();
-const DEVICE_STATE_POLL_INTERVAL_MS = 12000;
+const DEVICE_STATE_POLL_INTERVAL_MS = 2000;
 const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000;
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
