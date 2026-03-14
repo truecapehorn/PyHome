@@ -9,6 +9,8 @@ const state = {
 };
 // Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
+const deviceActionQueue = new Map();
+const activeMomentaryButtons = new Map();
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
@@ -27,6 +29,15 @@ const elements = {
 
 let noticeTimer = null;
 const noticeElement = createNoticeElement();
+
+window.addEventListener("pointerup", (event) => releaseMomentaryPointer(event.pointerId));
+window.addEventListener("pointercancel", (event) => releaseMomentaryPointer(event.pointerId));
+window.addEventListener("blur", () => releaseAllMomentaryButtons());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    releaseAllMomentaryButtons();
+  }
+});
 
 elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 
@@ -128,15 +139,7 @@ function renderRooms() {
     )
     .join("");
 
-  // Event delegation przez atrybuty data-* zapisane w przyciskach.
-  elements.roomsGrid.querySelectorAll("[data-action]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      const deviceId = button.dataset.deviceId;
-      const action = button.dataset.action;
-      const value = button.dataset.value;
-      await controlDevice(deviceId, action, value);
-    });
-  });
+  bindRoomControls();
 }
 
 function renderDevice(device) {
@@ -150,9 +153,8 @@ function renderDevice(device) {
         <strong>${device.name}</strong>
         <p>${labelForType(device.type)} • ${device.controller_name}</p>
       </div>
-      <div class="device-footer">
-        <span class="state-pill">${formatState(device)}</span>
-        ${sensor ? renderSensorActions(device) : renderRelayActions(device)}
+      <div class="device-footer ${sensor ? "has-status" : "is-control-only"}">
+        ${sensor ? `<span class="state-pill">${formatState(device)}</span>${renderSensorActions(device)}` : renderRelayActions(device)}
       </div>
     </article>
   `;
@@ -166,14 +168,173 @@ function renderSensorActions(device) {
 }
 
 function renderRelayActions(device) {
-  // Przekaźnik/światło ma przełączanie i ustawienie stanu na sztywno.
+  const buttonMode = getButtonMode(device);
+  const pressed = buttonMode === "monostable" && isMomentaryPressed(device.id);
+  const illuminated = buttonMode === "bistable" ? device.last_state === "on" : pressed;
+  const label = buttonMode === "monostable" ? (pressed ? "Wciśnięty" : "Naciśnij") : illuminated ? "Włączone" : "Wyłączone";
+
   return `
-    <div class="inline-actions">
-      <button class="small-button" data-device-id="${device.id}" data-action="toggle">Przełącz</button>
-      <button class="small-button ghost" data-device-id="${device.id}" data-action="set_state" data-value="on">ON</button>
-      <button class="small-button ghost" data-device-id="${device.id}" data-action="set_state" data-value="off">OFF</button>
-    </div>
+    <button
+      type="button"
+      class="device-toggle ${illuminated ? "is-lit" : ""} ${pressed ? "is-pressed" : ""}"
+      data-device-id="${device.id}"
+      data-control-mode="${buttonMode}"
+      data-action="toggle"
+      aria-pressed="${illuminated ? "true" : "false"}"
+    >
+      ${label}
+    </button>
   `;
+}
+
+function bindRoomControls() {
+  elements.roomsGrid.querySelectorAll("[data-control-mode], [data-action='refresh']").forEach((button) => {
+    if (button.dataset.action === "refresh") {
+      button.addEventListener("click", async () => {
+        try {
+          await controlDevice(button.dataset.deviceId, button.dataset.action, button.dataset.value);
+        } catch (error) {
+          showNotice(`Nie udało się wykonać akcji: ${error.message}`, "error");
+          console.error(error);
+        }
+      });
+      return;
+    }
+
+    if (button.dataset.controlMode === "monostable") {
+      bindMonostableButton(button);
+      return;
+    }
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await controlDevice(button.dataset.deviceId, button.dataset.action, button.dataset.value);
+      } catch (error) {
+        showNotice(`Nie udało się wykonać akcji: ${error.message}`, "error");
+        console.error(error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+}
+
+function bindMonostableButton(button) {
+  const deviceId = button.dataset.deviceId;
+
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+  });
+
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    startMomentaryPress(deviceId, { pointerId: event.pointerId });
+  });
+
+  button.addEventListener("keydown", (event) => {
+    if (event.repeat || !isActivationKey(event.key)) {
+      return;
+    }
+
+    event.preventDefault();
+    startMomentaryPress(deviceId, { pointerId: null });
+  });
+
+  button.addEventListener("keyup", (event) => {
+    if (!isActivationKey(event.key)) {
+      return;
+    }
+
+    event.preventDefault();
+    endMomentaryPress(deviceId);
+  });
+}
+
+function getButtonMode(device) {
+  return device?.meta?.button_mode === "monostable" ? "monostable" : "bistable";
+}
+
+function isMomentaryPressed(deviceId) {
+  return activeMomentaryButtons.has(String(deviceId));
+}
+
+function isActivationKey(key) {
+  return key === " " || key === "Enter";
+}
+
+function releaseMomentaryPointer(pointerId) {
+  if (pointerId === undefined || pointerId === null) {
+    return;
+  }
+
+  for (const [deviceId, entry] of activeMomentaryButtons.entries()) {
+    if (entry.pointerId === pointerId) {
+      endMomentaryPress(deviceId);
+      return;
+    }
+  }
+}
+
+function releaseAllMomentaryButtons() {
+  Array.from(activeMomentaryButtons.keys()).forEach((deviceId) => {
+    endMomentaryPress(deviceId);
+  });
+}
+
+function startMomentaryPress(deviceId, { pointerId } = {}) {
+  const key = String(deviceId);
+  if (activeMomentaryButtons.has(key)) {
+    return;
+  }
+
+  activeMomentaryButtons.set(key, { pointerId: pointerId ?? null });
+  renderRooms();
+
+  enqueueDeviceAction(key, () => controlDevice(key, "set_state", "on", { refreshDashboard: false, syncDevice: true })).catch(
+    async (error) => {
+      activeMomentaryButtons.delete(key);
+      renderRooms();
+      showNotice(`Nie udało się wcisnąć przycisku: ${error.message}`, "error");
+      console.error(error);
+      await bootstrapDashboard();
+    },
+  );
+}
+
+function endMomentaryPress(deviceId) {
+  const key = String(deviceId);
+  if (!activeMomentaryButtons.has(key)) {
+    return;
+  }
+
+  activeMomentaryButtons.delete(key);
+  renderRooms();
+
+  enqueueDeviceAction(key, () => controlDevice(key, "set_state", "off", { refreshDashboard: true })).catch(async (error) => {
+    showNotice(`Nie udało się zwolnić przycisku: ${error.message}`, "error");
+    console.error(error);
+    await bootstrapDashboard();
+  });
+}
+
+function enqueueDeviceAction(deviceId, task) {
+  const key = String(deviceId);
+  const previous = deviceActionQueue.get(key) || Promise.resolve();
+  let nextAction;
+
+  nextAction = previous.catch(() => undefined).then(task).finally(() => {
+    if (deviceActionQueue.get(key) === nextAction) {
+      deviceActionQueue.delete(key);
+    }
+  });
+
+  deviceActionQueue.set(key, nextAction);
+  return nextAction;
 }
 
 function renderScenes() {
@@ -245,20 +406,29 @@ function renderLogs() {
     .join("");
 }
 
-async function controlDevice(deviceId, action, value) {
+async function controlDevice(deviceId, action, value, options = {}) {
   // Endpoint sterowania jest wspólny, a szczegóły akcji idą w body.
+  const { refreshDashboard = true, syncDevice = false } = options;
   const body = { action };
   if (value !== undefined) {
     body.value = value;
   }
 
-  await api(`/device/${deviceId}/control`, {
+  const device = await api(`/device/${deviceId}/control`, {
     method: "POST",
     body: JSON.stringify(body),
   });
 
+  if (syncDevice) {
+    upsertDevice(device);
+  }
+
   // Po zmianie stanu pobieramy świeże dane całego dashboardu.
-  await bootstrapDashboard();
+  if (refreshDashboard) {
+    await bootstrapDashboard();
+  }
+
+  return device;
 }
 
 async function refreshTemperatureDevice(deviceId) {

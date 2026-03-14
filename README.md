@@ -76,13 +76,14 @@ Skrypt:
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
 
-*Ostatnia aktualizacja: 13 marca 2026*
+*Ostatnia aktualizacja: 14 marca 2026*
 
 ## Ostatnie usprawnienia
 
- - **[Server] Logowanie temperatury do bazy danych:** serwer zapisuje odczyty temperatury z czujników do bazy danych, umożliwiając późniejszą analizę i wizualizację historii.
- - **[Server] Rozszerzenie pola Typ urządzenia:** dodano nowe typy urządzeń oraz usprawniono obsługę istniejących, co pozwala na lepszą integrację i konfigurację sprzętu.
- - **[Client+Server] Sceny w trybie best-effort:** uruchamianie scen nie przerywa się już na pierwszym niedostępnym urządzeniu. Serwer wykonuje wszystkie możliwe akcje i zwraca raport częściowych błędów, a klient pokazuje komunikat „uruchomiona częściowo” z listą problematycznych urządzeń.
+- **[Client+Server] Pojedynczy przycisk sterowania urządzeniem:** dashboard klienta zastępuje zestaw `Przełącz`/`ON`/`OFF` jednym podświetlanym przyciskiem. W konfiguracji urządzenia można teraz wybrać tryb bistabilny lub monostabilny, a klient obsługuje oba warianty zgodnie z ich charakterem pracy.
+- **[Server] Logowanie temperatury do bazy danych:** serwer zapisuje odczyty temperatury z czujników do bazy danych, umożliwiając późniejszą analizę i wizualizację historii.
+- **[Server] Rozszerzenie pola Typ urządzenia:** dodano nowe typy urządzeń oraz usprawniono obsługę istniejących, co pozwala na lepszą integrację i konfigurację sprzętu.
+- **[Client+Server] Sceny w trybie best-effort:** uruchamianie scen nie przerywa się już na pierwszym niedostępnym urządzeniu. Serwer wykonuje wszystkie możliwe akcje i zwraca raport częściowych błędów, a klient pokazuje komunikat „uruchomiona częściowo” z listą problematycznych urządzeń.
 - **[Client] Komunikaty błędów i sukcesu dla scen:** dashboard wyświetla teraz czytelny komunikat po uruchomieniu sceny oraz przy błędzie API, zamiast pozostawiania informacji wyłącznie w konsoli przeglądarki.
 - **[Server] Stabilizacja aktywacji scen w API:** endpoint `POST /api/scenes/<id>/activate` zwraca teraz kontrolowany błąd JSON (`502`) zamiast nieobsłużonego `500`, gdy wystąpi problem wykonania sceny (np. błąd urządzenia w trybie `live`).
 - **[Server] Sceny dostępne w harmonogramach:** na formularzach dodawania i edycji `Schedule` dodano listę wyboru skonfigurowanych scen. Powiązane sceny są uruchamiane automatycznie przy starcie harmonogramu.

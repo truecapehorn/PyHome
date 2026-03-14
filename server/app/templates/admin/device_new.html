@@ -36,6 +36,13 @@
     <label><span>Port</span><input type="number" name="port" value="80"></label>
     <label><span>Kanał</span><input type="number" name="address_index" value="0"></label>
     <label><span>Priorytet</span><input type="number" name="priority" value="5" min="1" max="10"></label>
+    <label id="button-mode-field">
+      <span>Tryb przycisku</span>
+      <select name="button_mode">
+        <option value="bistable" selected>Bistabilny z podświetleniem stanu</option>
+        <option value="monostable">Monostabilny, podświetlany tylko przy wciśnięciu</option>
+      </select>
+    </label>
     <label id="refresh-interval-field">
       <span>Interwał odświeżania czujnika (sekundy)</span>
       <input type="number" name="refresh_interval_seconds" value="45" min="5" max="3600">
@@ -49,18 +56,20 @@
   (() => {
     const typeInput = document.querySelector('input[name="type"], select[name="type"]');
     const refreshField = document.getElementById("refresh-interval-field");
-    if (!typeInput || !refreshField) {
+    const buttonModeField = document.getElementById("button-mode-field");
+    if (!typeInput || !refreshField || !buttonModeField) {
       return;
     }
 
-    const updateRefreshFieldVisibility = () => {
+    const updateFieldVisibility = () => {
       const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
       refreshField.hidden = !isSensor;
+      buttonModeField.hidden = isSensor;
     };
 
-    typeInput.addEventListener("input", updateRefreshFieldVisibility);
-    typeInput.addEventListener("change", updateRefreshFieldVisibility);
-    updateRefreshFieldVisibility();
+    typeInput.addEventListener("input", updateFieldVisibility);
+    typeInput.addEventListener("change", updateFieldVisibility);
+    updateFieldVisibility();
   })();
 </script>
 {% endblock %}

@@ -11,6 +11,8 @@ from ..services.device_service import build_dashboard_payload
 
 admin_bp = Blueprint("admin", __name__)
 
+BUTTON_MODES = {"bistable", "monostable"}
+
 
 @admin_bp.get("/")
 def index():
@@ -240,13 +242,14 @@ def create_device():
         return redirect(url_for("admin.devices_new"))
 
     refresh_interval_seconds = _parse_refresh_interval_seconds(request.form.get("refresh_interval_seconds"), default=45)
-
-    meta = {
-        "channel_name": name,
-        "channel_index": request.form.get("address_index", type=int) or 0,
-    }
-    if device_type == "temperature_sensor":
-        meta["refresh_interval_seconds"] = refresh_interval_seconds
+    address_index = request.form.get("address_index", type=int) or 0
+    meta = _build_device_meta(
+        device_type=device_type,
+        name=name,
+        address_index=address_index,
+        button_mode=request.form.get("button_mode"),
+        refresh_interval_seconds=refresh_interval_seconds,
+    )
 
     device = Device(
         room_id=room_id,
@@ -255,7 +258,7 @@ def create_device():
         protocol=request.form.get("protocol", "rest_http").strip() or "rest_http",
         ip_address=request.form.get("ip_address", "127.0.0.1").strip() or "127.0.0.1",
         port=request.form.get("port", type=int) or 80,
-        address_index=request.form.get("address_index", type=int) or 0,
+        address_index=address_index,
         last_state=request.form.get("last_state", "off").strip() or "off",
         priority=request.form.get("priority", type=int) or 5,
         controller_model=request.form.get("controller_model", "switchBox").strip() or "switchBox",
@@ -289,17 +292,14 @@ def update_device(device_id: int):
         default=(device.meta or {}).get("refresh_interval_seconds", 45),
     )
 
-    device_meta = {
-        **(device.meta or {}),
-        "channel_name": device.name,
-        "channel_index": device.address_index,
-    }
-    if device.type == "temperature_sensor":
-        device_meta["refresh_interval_seconds"] = refresh_interval_seconds
-    else:
-        device_meta.pop("refresh_interval_seconds", None)
-
-    device.meta = device_meta
+    device.meta = _build_device_meta(
+        device_type=device.type,
+        name=device.name,
+        address_index=device.address_index,
+        button_mode=request.form.get("button_mode", (device.meta or {}).get("button_mode")),
+        refresh_interval_seconds=refresh_interval_seconds,
+        existing_meta=device.meta,
+    )
     db.session.commit()
     flash(f"Zapisano konfigurację urządzenia: {device.name}.", "success")
     return redirect(url_for("admin.devices_table"))
@@ -489,6 +489,38 @@ def _parse_refresh_interval_seconds(raw_value: str | None, default: int = 45) ->
     if value > 3600:
         return 3600
     return value
+
+
+def _parse_button_mode(raw_value: str | None, default: str = "bistable") -> str:
+    value = (raw_value or default).strip().lower()
+    if value not in BUTTON_MODES:
+        return default
+    return value
+
+
+def _build_device_meta(
+    *,
+    device_type: str,
+    name: str,
+    address_index: int,
+    button_mode: str | None,
+    refresh_interval_seconds: int,
+    existing_meta: dict | None = None,
+) -> dict:
+    meta = {
+        **(existing_meta or {}),
+        "channel_name": name,
+        "channel_index": address_index,
+    }
+
+    if device_type == "temperature_sensor":
+        meta["refresh_interval_seconds"] = refresh_interval_seconds
+        meta.pop("button_mode", None)
+        return meta
+
+    meta["button_mode"] = _parse_button_mode(button_mode)
+    meta.pop("refresh_interval_seconds", None)
+    return meta
 
 
 @admin_bp.route("/config", methods=["GET", "POST"])
