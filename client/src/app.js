@@ -211,7 +211,8 @@ function renderRelayActions(device) {
 
   const pressed = buttonMode === "monostable" && isMomentaryPressed(device.id);
   const illuminated = buttonMode === "monostable" ? pressed || device.last_state === "on" : device.last_state === "on";
-  const label = buttonMode === "monostable" ? (illuminated ? "Włączony" : "Wyłącz") : illuminated ? "Włączone" : "Wyłączone";
+  const label = buttonMode === "monostable" ? "" : illuminated ? "Włączone" : "Wyłączone";
+  const ariaLabel = buttonMode === "monostable" ? `Sterowanie monostabilne ${device.name}` : label;
 
   return `
     <button
@@ -221,6 +222,7 @@ function renderRelayActions(device) {
       data-control-mode="${buttonMode}"
       data-action="toggle"
       aria-pressed="${illuminated ? "true" : "false"}"
+      aria-label="${ariaLabel}"
     >
       ${label}
     </button>
@@ -320,7 +322,7 @@ function setMonostableButtonVisualState(deviceId, isPressed) {
   button.classList.toggle("is-pressed", isPressed);
   button.classList.toggle("is-lit", isPressed);
   button.setAttribute("aria-pressed", isPressed ? "true" : "false");
-  button.textContent = isPressed ? "Włączony" : "Wyłącz";
+  button.textContent = "";
 }
 
 function getButtonMode(device) {

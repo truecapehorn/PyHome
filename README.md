@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client] Monostabilny bez tekstu na przycisku:** z przycisku monostabilnego usunięto widoczne etykiety `Wyłącz` i `Włączony`, pozostawiając wyłącznie sygnalizację stanem podświetlenia.
 - **[Client] Chwilowe podświetlenie scen i lepszy feedback monostabilny:** przyciski scen nie pokazują już etykiet `Uruchom`/`Uruchomione` i podświetlają się tylko na moment kliknięcia. Dla przycisku monostabilnego poprawiono wizualne przytrzymanie: podczas trzymania jest podświetlony i pokazuje stan `Włączony`.
 - **[Client] Aktywny stan scen i stabilniejsze długie przytrzymanie monostabilne:** przyciski scen podświetlają się, gdy scena jest aktywna, a etykieta zmienia się na `Uruchomione`. Poprawiono też obsługę monostabilnego przycisku tak, aby długie przytrzymanie nie było zrywane przez odświeżenie UI.
 - **[Client] Monostabilny przycisk i sceny ze spójnym wyglądem:** w trybie monostabilnym etykieta przycisku pokazuje teraz `Wyłącz` lub `Włączony`, a podświetlenie zależy od faktycznego stanu urządzenia. Przyciski scen zostały wystylizowane tak, aby wyglądały jak przyciski sterowania urządzeniami.
