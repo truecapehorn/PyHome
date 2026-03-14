@@ -30,7 +30,7 @@ class YeelightClient:
         try:
             props = bulb.get_properties(["power", "bright"])
         except Exception as exc:
-            raise RuntimeError(f"Nie udało się odczytać stanu Yeelight: {device.name}") from exc
+            raise RuntimeError(f"Nie udało się odczytać stanu Yeelight: {device.name} ({exc})") from exc
 
         power = str(props.get("power", "")).strip().lower()
         if power not in {"on", "off"}:
@@ -60,14 +60,14 @@ class YeelightClient:
                 bulb.turn_on(duration=300)
                 bulb.set_brightness(brightness, duration=180)
             except Exception as exc:
-                raise RuntimeError(f"Nie udało się ustawić jasności Yeelight: {device.name}") from exc
+                raise RuntimeError(f"Nie udało się ustawić jasności Yeelight: {device.name} ({exc})") from exc
             return {"power": "on", "brightness": brightness}
 
         if normalized == "on":
             try:
                 bulb.turn_on(duration=300)
             except Exception as exc:
-                raise RuntimeError(f"Nie udało się włączyć Yeelight: {device.name}") from exc
+                raise RuntimeError(f"Nie udało się włączyć Yeelight: {device.name} ({exc})") from exc
             return {
                 "power": "on",
                 "brightness": self._parse_brightness((device.meta or {}).get("brightness"), default=50),
@@ -77,7 +77,7 @@ class YeelightClient:
             try:
                 bulb.turn_off(duration=300)
             except Exception as exc:
-                raise RuntimeError(f"Nie udało się wyłączyć Yeelight: {device.name}") from exc
+                raise RuntimeError(f"Nie udało się wyłączyć Yeelight: {device.name} ({exc})") from exc
             return {
                 "power": "off",
                 "brightness": self._parse_brightness((device.meta or {}).get("brightness"), default=50),
