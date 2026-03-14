@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client] Częstsze odświeżanie stanów urządzeń ON/OFF:** dashboard cyklicznie sprawdza stany urządzeń, aby szybciej wykrywać zmiany wykonane poza PyHome (np. z innej aplikacji lub przyciskiem ściennym). Podczas aktywnego sterowania (np. przeciąganie dimmera) polling jest chwilowo wstrzymany, żeby nie zakłócać interakcji.
 - **[Client+Server] Yeelight z osobnym serwisem i suwakiem gestów:** obsługa `Yeelight LED Bulb 1S` została wydzielona do osobnego serwisu backendu, niezależnego od integracji BleBox. Dashboard klienta ma teraz szeroki dimmer gestów: kliknięcie przełącza `ON/OFF`, a przesuwanie palcem lub myszką płynnie ustawia jasność.
 - **[Server] Rozdzielenie adresowania BleBox i Modbus w formularzach urządzeń:** dla `rest_http` dostępne jest pole `Kanał (BleBox)`, a dla `Modbus TCP` osobne pole `Adres rejestru (Modbus)` wraz z wyborem obszaru rejestrów. Eliminuje to konflikt między numerem kanału BleBox i adresem rejestru Modbus.
 - **[Client+Server] Pojedynczy przycisk sterowania urządzeniem:** dashboard klienta zastępuje zestaw `Przełącz`/`ON`/`OFF` jednym podświetlanym przyciskiem. W konfiguracji urządzenia można teraz wybrać tryb bistabilny lub monostabilny, a klient obsługuje oba warianty zgodnie z ich charakterem pracy.
@@ -143,3 +144,4 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisac wartość.
 - [x] Dodać możliwośc sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
+- [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome. 

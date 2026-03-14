@@ -14,6 +14,8 @@ const activeMomentaryButtons = new Map();
 const activeDimmers = new Map();
 const dimmerPreviewBrightness = new Map();
 const dimmerRequestTimers = new Map();
+const DEVICE_STATE_POLL_INTERVAL_MS = 12000;
+const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000;
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
@@ -838,6 +840,27 @@ function connectSocket() {
   });
 }
 
+function hasActiveControlInteraction() {
+  return activeMomentaryButtons.size > 0 || activeDimmers.size > 0 || dimmerRequestTimers.size > 0;
+}
+
+async function pollDeviceStates() {
+  if (document.hidden || hasActiveControlInteraction()) {
+    return;
+  }
+
+  await bootstrapDashboard();
+}
+
 bootstrapDashboard();
 connectSocket();
-setInterval(bootstrapDashboard, 45000); 
+setInterval(() => {
+  pollDeviceStates().catch((error) => {
+    console.error("Nie udało się odświeżyć stanów urządzeń", error);
+  });
+}, DEVICE_STATE_POLL_INTERVAL_MS);
+setInterval(() => {
+  if (!document.hidden) {
+    bootstrapDashboard();
+  }
+}, FULL_DASHBOARD_REFRESH_INTERVAL_MS);
