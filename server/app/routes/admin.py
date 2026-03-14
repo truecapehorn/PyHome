@@ -11,7 +11,7 @@ from ..services.device_service import build_dashboard_payload
 
 admin_bp = Blueprint("admin", __name__)
 
-BUTTON_MODES = {"bistable", "monostable"}
+BUTTON_MODES = {"bistable", "monostable", "smooth"}
 SUPPORTED_PROTOCOLS = {"rest_http", "modbus_tcp"}
 MODBUS_AREAS = {"coil", "discrete_input", "input_register", "holding_register"}
 CONTROLLER_MODELS = [

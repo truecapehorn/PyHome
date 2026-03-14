@@ -169,6 +169,42 @@ function renderSensorActions(device) {
 
 function renderRelayActions(device) {
   const buttonMode = getButtonMode(device);
+  if (buttonMode === "smooth") {
+    const brightness = getDeviceBrightness(device);
+    const active = device.last_state === "on";
+    return `
+      <div class="smooth-controls">
+        <button
+          type="button"
+          class="small-button ghost smooth-step"
+          data-device-id="${device.id}"
+          data-action="dim_down"
+          data-value="10"
+          data-control-mode="smooth"
+          aria-label="Ściemnij ${device.name}"
+        >−</button>
+        <button
+          type="button"
+          class="device-toggle ${active ? "is-lit" : ""}"
+          data-device-id="${device.id}"
+          data-control-mode="smooth"
+          data-action="toggle"
+          aria-pressed="${active ? "true" : "false"}"
+        >${active ? "Włączone" : "Wyłączone"}</button>
+        <button
+          type="button"
+          class="small-button ghost smooth-step"
+          data-device-id="${device.id}"
+          data-action="dim_up"
+          data-value="10"
+          data-control-mode="smooth"
+          aria-label="Rozjaśnij ${device.name}"
+        >+</button>
+        <span class="smooth-value">Jasność ${brightness}%</span>
+      </div>
+    `;
+  }
+
   const pressed = buttonMode === "monostable" && isMomentaryPressed(device.id);
   const illuminated = buttonMode === "bistable" ? device.last_state === "on" : pressed;
   const label = buttonMode === "monostable" ? (pressed ? "Wciśnięty" : "Naciśnij") : illuminated ? "Włączone" : "Wyłączone";
@@ -188,7 +224,7 @@ function renderRelayActions(device) {
 }
 
 function bindRoomControls() {
-  elements.roomsGrid.querySelectorAll("[data-control-mode], [data-action='refresh']").forEach((button) => {
+  elements.roomsGrid.querySelectorAll("[data-action]").forEach((button) => {
     if (button.dataset.action === "refresh") {
       button.addEventListener("click", async () => {
         try {
@@ -209,7 +245,12 @@ function bindRoomControls() {
     button.addEventListener("click", async () => {
       button.disabled = true;
       try {
-        await controlDevice(button.dataset.deviceId, button.dataset.action, button.dataset.value);
+        const action = button.dataset.action;
+        const liveSyncAction = action === "dim_up" || action === "dim_down" || action === "set_brightness";
+        await controlDevice(button.dataset.deviceId, action, button.dataset.value, {
+          refreshDashboard: !liveSyncAction,
+          syncDevice: liveSyncAction,
+        });
       } catch (error) {
         showNotice(`Nie udało się wykonać akcji: ${error.message}`, "error");
         console.error(error);
@@ -256,7 +297,22 @@ function bindMonostableButton(button) {
 }
 
 function getButtonMode(device) {
-  return device?.meta?.button_mode === "monostable" ? "monostable" : "bistable";
+  const rawMode = String(device?.meta?.button_mode || "bistable").trim().toLowerCase();
+  if (rawMode === "monostable") {
+    return "monostable";
+  }
+  if (rawMode === "smooth") {
+    return "smooth";
+  }
+  return "bistable";
+}
+
+function getDeviceBrightness(device) {
+  const parsed = Number(device?.meta?.brightness);
+  if (!Number.isFinite(parsed)) {
+    return 50;
+  }
+  return Math.max(1, Math.min(100, Math.trunc(parsed)));
 }
 
 function isMomentaryPressed(deviceId) {

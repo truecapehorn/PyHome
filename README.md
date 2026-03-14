@@ -80,7 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
-- **[Server] Edycja urządzenia z wpisywanym pomieszczeniem i wsparciem Yeelight:** formularze urządzeń mają nową kolejność pól dla `rest_http` i `Modbus TCP`, a pole `Pomieszczenie` pozwala wpisać własną nazwę (z podpowiedziami i automatycznym tworzeniem nowego pokoju). Dodano też model `Yeelight LED Bulb 1S` z obsługą LAN (TCP `55443`) dla odczytu i zmiany stanu żarówki.
+- **[Client+Server] Yeelight z płynną regulacją jasności:** dodano tryb przycisku `Płynna regulacja` z akcjami `ściemnianie/rozjaśnianie` (+/-) oraz sterowaniem `ON/OFF`. Integracja modelu `Yeelight LED Bulb 1S` korzysta teraz z biblioteki `yeelight` (z fallbackiem do surowego protokołu LAN TCP `55443`) dla stabilniejszej komunikacji.
 - **[Server] Rozdzielenie adresowania BleBox i Modbus w formularzach urządzeń:** dla `rest_http` dostępne jest pole `Kanał (BleBox)`, a dla `Modbus TCP` osobne pole `Adres rejestru (Modbus)` wraz z wyborem obszaru rejestrów. Eliminuje to konflikt między numerem kanału BleBox i adresem rejestru Modbus.
 - **[Client+Server] Pojedynczy przycisk sterowania urządzeniem:** dashboard klienta zastępuje zestaw `Przełącz`/`ON`/`OFF` jednym podświetlanym przyciskiem. W konfiguracji urządzenia można teraz wybrać tryb bistabilny lub monostabilny, a klient obsługuje oba warianty zgodnie z ich charakterem pracy.
 - **[Server] Logowanie temperatury do bazy danych:** serwer zapisuje odczyty temperatury z czujników do bazy danych, umożliwiając późniejszą analizę i wizualizację historii.
@@ -143,3 +143,19 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisac wartość.
 - [x] Dodać możliwośc sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
+  
+  from yeelight import Bulb
+
+  bulb = Bulb("192.168.1.210") # Wpisz tu IP swojej żarówki
+  bulb.turn_on()   # Włącza żarówkę
+  bulb.turn_off()  # Wyłącza żarówkę
+  bulb.toggle()    # Przełącza stan (jeśli była włączona -> wyłączy, i na odwrót)
+  # Ustawienie konkretnej jasności
+  bulb.set_brightness(10)  # Bardzo ciemno
+  bulb.set_brightness(100) # Maksymalna jasność
+
+  # Jeśli chcesz płynne przejście (np. w ciągu 2 sekund):
+  bulb.set_brightness(50, duration=2000) 
+
+
+

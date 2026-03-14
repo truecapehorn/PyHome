@@ -145,12 +145,21 @@ def create_device_log(device: Device, value: str, source: str = "system") -> Dev
 def control_device(device: Device, action: str, value: str | None = None, source: str = "client") -> Device:
     target_state = resolve_target_state(device, action, value)
     mode = current_app.config["DEVICE_BRIDGE_MODE"]
+    target_brightness = _extract_target_brightness(target_state)
 
     if mode == "live" and device.type != "temperature_sensor":
         target_state = _write_live_state(device, target_state)
 
-    device.last_state = target_state
-    create_device_log(device, target_state, source=source)
+    if target_brightness is not None:
+        device.last_state = "on"
+        device.meta = {
+            **(device.meta or {}),
+            "brightness": target_brightness,
+        }
+        create_device_log(device, f"brightness:{target_brightness}", source=source)
+    else:
+        device.last_state = target_state
+        create_device_log(device, target_state, source=source)
     db.session.commit()
     emit_device_update(device)
     return device
@@ -207,6 +216,31 @@ def resolve_target_state(device: Device, action: str, value: str | None) -> str:
     if device.type == "temperature_sensor" and action != "refresh":
         raise ValueError("Czujnik temperatury nie obsługuje sterowania")
 
+    if action in {"set_brightness", "dim_up", "dim_down"}:
+        current_brightness = _get_device_brightness(device)
+        if action == "set_brightness":
+            if value is None:
+                raise ValueError("Akcja set_brightness wymaga wartości")
+            try:
+                requested = int(str(value).strip())
+            except ValueError as exc:
+                raise ValueError("Nieprawidłowa wartość jasności") from exc
+            brightness = max(1, min(100, requested))
+            return f"brightness:{brightness}"
+
+        step = 10
+        if value is not None:
+            try:
+                step = max(1, min(100, int(str(value).strip())))
+            except ValueError:
+                step = 10
+
+        if action == "dim_up":
+            brightness = min(100, current_brightness + step)
+        else:
+            brightness = max(1, current_brightness - step)
+        return f"brightness:{brightness}"
+
     if action == "toggle":
         return "off" if device.last_state == "on" else "on"
     if action in {"turn_on", "on"}:
@@ -244,3 +278,23 @@ def _write_live_state(device: Device, target_state: str) -> str:
 
 def _normalize_protocol(raw_value: str | None) -> str:
     return (raw_value or "rest_http").strip().lower().replace(" ", "_")
+
+
+def _extract_target_brightness(target_state: str) -> int | None:
+    value = str(target_state).strip().lower()
+    if not value.startswith("brightness:"):
+        return None
+    try:
+        brightness = int(value.split(":", 1)[1])
+    except (IndexError, ValueError):
+        return None
+    return max(1, min(100, brightness))
+
+
+def _get_device_brightness(device: Device) -> int:
+    meta_value = (device.meta or {}).get("brightness")
+    try:
+        parsed = int(str(meta_value).strip())
+    except (TypeError, ValueError):
+        return 50
+    return max(1, min(100, parsed))

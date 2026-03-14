@@ -23,6 +23,7 @@
       <select name="button_mode">
         <option value="bistable" {% if button_mode == 'bistable' %}selected{% endif %}>Bistabilny z podświetleniem stanu</option>
         <option value="monostable" {% if button_mode == 'monostable' %}selected{% endif %}>Monostabilny, podświetlany tylko przy wciśnięciu</option>
+        <option value="smooth" {% if button_mode == 'smooth' %}selected{% endif %}>Płynna regulacja</option>
       </select>
     </label>
     <label>
