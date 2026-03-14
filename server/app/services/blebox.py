@@ -1,28 +1,15 @@
 from __future__ import annotations
 
-import importlib
-import json
-import socket
 import time
 from typing import Any
 
 import requests
-
-try:
-    _yeelight_module = importlib.import_module("yeelight")
-    Bulb = getattr(_yeelight_module, "Bulb", None)
-except Exception:  # pragma: no cover - optional dependency fallback
-    Bulb = None
 
 
 MODEL_STATE_PATHS = {
     "switchBox": ["/state", "/api/switchBox/state", "/api/switch/state"],
     "switchBoxD": ["/state", "/api/switchBox/state", "/api/switch/state"],
     "tempSensor": ["/state", "/api/tempSensor/state", "/api/tempsensor/state"],
-}
-
-YEELIGHT_MODELS = {
-    "Yeelight LED Bulb 1S",
 }
 
 
@@ -32,9 +19,6 @@ class BleBoxClient:
         self.session = requests.Session()
 
     def read_state(self, device) -> str:
-        if device.controller_model in YEELIGHT_MODELS:
-            return self._read_yeelight_state(device)
-
         for path in MODEL_STATE_PATHS.get(device.controller_model, ["/state"]):
             url = self._build_url(device, path)
             try:
@@ -51,9 +35,6 @@ class BleBoxClient:
         raise RuntimeError(f"Nie udało się odczytać stanu urządzenia {device.name}")
 
     def write_state(self, device, target_state: str) -> str:
-        if device.controller_model in YEELIGHT_MODELS:
-            return self._write_yeelight_state(device, target_state)
-
         numeric_state = 1 if target_state == "on" else 0
         candidates = [
             f"/s/{device.address_index}/{numeric_state}",
@@ -173,111 +154,3 @@ class BleBoxClient:
                 return "on" if value == 1 else "off"
             return f"{value}"
         return str(value)
-
-    def _write_yeelight_state(self, device, target_state: str) -> str:
-        normalized = str(target_state).strip().lower()
-        if normalized.startswith("brightness:"):
-            try:
-                brightness_value = int(normalized.split(":", 1)[1])
-            except ValueError as exc:
-                raise RuntimeError(f"Nieobsługiwana wartość jasności dla Yeelight: {target_state}") from exc
-
-            brightness = max(1, min(100, brightness_value))
-            if self._write_yeelight_with_library(device, brightness=brightness):
-                return "on"
-
-            self._send_yeelight_command(device, "set_power", ["on", "smooth", 300])
-            self._send_yeelight_command(device, "set_bright", [brightness, "smooth", 300])
-            return "on"
-
-        if normalized in {"on", "off"}:
-            if self._write_yeelight_with_library(device, power=normalized):
-                return normalized
-            self._send_yeelight_command(device, "set_power", [normalized, "smooth", 300])
-            return normalized
-
-        try:
-            brightness = int(normalized)
-        except ValueError as exc:
-            raise RuntimeError(f"Nieobsługiwana wartość stanu dla Yeelight: {target_state}") from exc
-
-        brightness = max(1, min(100, brightness))
-        if self._write_yeelight_with_library(device, brightness=brightness):
-            return "on"
-        self._send_yeelight_command(device, "set_power", ["on", "smooth", 300])
-        self._send_yeelight_command(device, "set_bright", [brightness, "smooth", 300])
-        return "on"
-
-    def _read_yeelight_state(self, device) -> str:
-        if Bulb is not None:
-            try:
-                bulb = self._create_yeelight_bulb(device)
-                power = str(bulb.get_properties(["power"]).get("power", "")).strip().lower()
-                if power in {"on", "off"}:
-                    return power
-            except Exception:
-                pass
-
-        response = self._send_yeelight_command(device, "get_prop", ["power", "bright"])
-        result = response.get("result")
-        if isinstance(result, list) and result:
-            power = str(result[0]).strip().lower()
-            if power in {"on", "off"}:
-                return power
-        raise RuntimeError(f"Nie udało się odczytać stanu Yeelight: {device.name}")
-
-    def _write_yeelight_with_library(self, device, *, power: str | None = None, brightness: int | None = None) -> bool:
-        if Bulb is None:
-            return False
-
-        try:
-            bulb = self._create_yeelight_bulb(device)
-            if power in {"on", "off"}:
-                if power == "on":
-                    bulb.turn_on(duration=300)
-                else:
-                    bulb.turn_off(duration=300)
-
-            if brightness is not None:
-                bulb.turn_on(duration=300)
-                bulb.set_brightness(brightness, duration=300)
-            return True
-        except Exception:
-            return False
-
-    def _create_yeelight_bulb(self, device):
-        if Bulb is None:
-            raise RuntimeError("Biblioteka yeelight nie jest dostępna")
-        port = int(getattr(device, "port", 55443) or 55443)
-        return Bulb(device.ip_address, port=port, effect="smooth", duration=300, auto_on=True)
-
-    def _send_yeelight_command(self, device, method: str, params: list[Any]) -> dict[str, Any]:
-        command = {"id": 1, "method": method, "params": params}
-        encoded = (json.dumps(command, separators=(",", ":")) + "\r\n").encode("utf-8")
-        port = int(getattr(device, "port", 55443) or 55443)
-
-        with socket.create_connection((device.ip_address, port), timeout=self.timeout) as sock:
-            sock.settimeout(self.timeout)
-            sock.sendall(encoded)
-            chunks: list[bytes] = []
-            while True:
-                data = sock.recv(4096)
-                if not data:
-                    break
-                chunks.append(data)
-                if b"\n" in data:
-                    break
-
-        raw_response = b"".join(chunks).decode("utf-8", errors="ignore").strip()
-        if not raw_response:
-            raise RuntimeError(f"Brak odpowiedzi z Yeelight: {device.name}")
-
-        first_line = raw_response.splitlines()[0].strip()
-        try:
-            payload = json.loads(first_line)
-        except json.JSONDecodeError as exc:
-            raise RuntimeError(f"Nieprawidłowa odpowiedź z Yeelight: {first_line}") from exc
-
-        if "error" in payload:
-            raise RuntimeError(f"Yeelight zwrócił błąd: {payload['error']}")
-        return payload

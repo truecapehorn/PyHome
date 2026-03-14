@@ -11,6 +11,9 @@ const state = {
 const sensorRefreshTimers = new Map();
 const deviceActionQueue = new Map();
 const activeMomentaryButtons = new Map();
+const activeDimmers = new Map();
+const dimmerPreviewBrightness = new Map();
+const dimmerRequestTimers = new Map();
 
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
@@ -170,37 +173,41 @@ function renderSensorActions(device) {
 function renderRelayActions(device) {
   const buttonMode = getButtonMode(device);
   if (buttonMode === "smooth") {
-    const brightness = getDeviceBrightness(device);
+    const brightness = getRenderedBrightness(device);
     const active = device.last_state === "on";
+    const fillWidth = active ? brightness : 0;
+    const statusLabel = active ? `Wł. • ${brightness}%` : `Wył. • ${brightness}%`;
+
     return `
-      <div class="smooth-controls">
+      <div class="dimmer-shell">
         <button
           type="button"
-          class="small-button ghost smooth-step"
+          class="dimmer-surface ${active ? "is-on" : "is-off"}"
           data-device-id="${device.id}"
-          data-action="dim_down"
-          data-value="10"
+          data-brightness="${brightness}"
+          data-state="${device.last_state}"
           data-control-mode="smooth"
-          aria-label="Ściemnij ${device.name}"
-        >−</button>
+          data-action="dimmer"
+          aria-pressed="${active ? "true" : "false"}"
+          aria-label="Regulacja jasności ${device.name}"
+          aria-valuemin="1"
+          aria-valuemax="100"
+          aria-valuenow="${brightness}"
+        >
+          <span class="dimmer-fill" style="width: ${fillWidth}%;"></span>
+          <span class="dimmer-content">
+            <span class="dimmer-device">${device.controller_name}</span>
+            <span class="dimmer-status">${statusLabel}</span>
+          </span>
+        </button>
         <button
           type="button"
-          class="device-toggle ${active ? "is-lit" : ""}"
+          class="small-button ghost dimmer-power ${active ? "is-on" : ""}"
           data-device-id="${device.id}"
           data-control-mode="smooth"
           data-action="toggle"
           aria-pressed="${active ? "true" : "false"}"
-        >${active ? "Włączone" : "Wyłączone"}</button>
-        <button
-          type="button"
-          class="small-button ghost smooth-step"
-          data-device-id="${device.id}"
-          data-action="dim_up"
-          data-value="10"
-          data-control-mode="smooth"
-          aria-label="Rozjaśnij ${device.name}"
-        >+</button>
-        <span class="smooth-value">Jasność ${brightness}%</span>
+        >${active ? "Wyłącz" : "Włącz"}</button>
       </div>
     `;
   }
@@ -239,6 +246,11 @@ function bindRoomControls() {
 
     if (button.dataset.controlMode === "monostable") {
       bindMonostableButton(button);
+      return;
+    }
+
+    if (button.dataset.controlMode === "smooth" && button.dataset.action === "dimmer") {
+      bindSmoothDimmer(button);
       return;
     }
 
@@ -313,6 +325,14 @@ function getDeviceBrightness(device) {
     return 50;
   }
   return Math.max(1, Math.min(100, Math.trunc(parsed)));
+}
+
+function getRenderedBrightness(device) {
+  const preview = dimmerPreviewBrightness.get(String(device.id));
+  if (preview != null) {
+    return preview;
+  }
+  return getDeviceBrightness(device);
 }
 
 function isMomentaryPressed(deviceId) {
@@ -579,6 +599,197 @@ function showNotice(message, type = "error") {
   noticeTimer = setTimeout(() => {
     noticeElement.hidden = true;
   }, 5000);
+}
+
+function bindSmoothDimmer(button) {
+  const deviceId = String(button.dataset.deviceId);
+
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    const brightness = getClampedBrightnessFromPoint(button, event.clientX);
+    activeDimmers.set(deviceId, {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dragged: false,
+    });
+    applyDimmerPreview(deviceId, button, brightness);
+  });
+
+  button.addEventListener("pointermove", (event) => {
+    const interaction = activeDimmers.get(deviceId);
+    if (!interaction || interaction.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const deltaX = Math.abs(event.clientX - interaction.startX);
+    const deltaY = Math.abs(event.clientY - interaction.startY);
+    if (deltaX > 6 || deltaY > 6) {
+      interaction.dragged = true;
+    }
+
+    const brightness = getClampedBrightnessFromPoint(button, event.clientX);
+    applyDimmerPreview(deviceId, button, brightness);
+    if (interaction.dragged) {
+      scheduleDimmerSend(deviceId, brightness);
+    }
+  });
+
+  const finishInteraction = async (event) => {
+    const interaction = activeDimmers.get(deviceId);
+    if (!interaction || interaction.pointerId !== event.pointerId) {
+      return;
+    }
+
+    activeDimmers.delete(deviceId);
+    const brightness = getClampedBrightnessFromPoint(button, event.clientX);
+    applyDimmerPreview(deviceId, button, brightness);
+
+    if (!interaction.dragged) {
+      dimmerPreviewBrightness.delete(deviceId);
+      await triggerDimmerToggle(deviceId);
+      return;
+    }
+
+    await flushDimmerSend(deviceId, brightness, { refreshDashboard: true });
+    dimmerPreviewBrightness.delete(deviceId);
+  };
+
+  button.addEventListener("pointerup", (event) => {
+    finishInteraction(event).catch((error) => {
+      dimmerPreviewBrightness.delete(deviceId);
+      showNotice(`Nie udało się ustawić jasności: ${error.message}`, "error");
+      console.error(error);
+      bootstrapDashboard();
+    });
+  });
+
+  button.addEventListener("pointercancel", () => {
+    activeDimmers.delete(deviceId);
+    dimmerPreviewBrightness.delete(deviceId);
+    renderRooms();
+  });
+
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      event.preventDefault();
+      nudgeDimmer(deviceId, -5);
+      return;
+    }
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      event.preventDefault();
+      nudgeDimmer(deviceId, 5);
+      return;
+    }
+    if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      triggerDimmerToggle(deviceId);
+    }
+  });
+}
+
+function getClampedBrightnessFromPoint(button, clientX) {
+  const rect = button.getBoundingClientRect();
+  const ratio = (clientX - rect.left) / rect.width;
+  return Math.max(1, Math.min(100, Math.round(ratio * 100)));
+}
+
+function applyDimmerPreview(deviceId, button, brightness) {
+  const normalized = Math.max(1, Math.min(100, Math.trunc(brightness)));
+  const key = String(deviceId);
+  dimmerPreviewBrightness.set(key, normalized);
+
+  const fill = button.querySelector(".dimmer-fill");
+  const status = button.querySelector(".dimmer-status");
+  const isOn = String(button.dataset.state || "off") === "on" || activeDimmers.has(key);
+  if (fill) {
+    fill.style.width = `${isOn ? normalized : 0}%`;
+  }
+  if (status) {
+    status.textContent = `${isOn ? "Wł." : "Wył."} • ${normalized}%`;
+  }
+  button.dataset.state = isOn ? "on" : button.dataset.state || "off";
+  button.setAttribute("aria-valuenow", String(normalized));
+}
+
+function scheduleDimmerSend(deviceId, brightness) {
+  const key = String(deviceId);
+  const existingTimer = dimmerRequestTimers.get(key);
+  if (existingTimer) {
+    clearTimeout(existingTimer.timerId);
+  }
+
+  const timerId = setTimeout(() => {
+    dimmerRequestTimers.delete(key);
+    enqueueDeviceAction(key, () =>
+      controlDevice(key, "set_brightness", String(brightness), {
+        refreshDashboard: false,
+        syncDevice: false,
+      }),
+    ).catch((error) => {
+      showNotice(`Nie udało się ustawić jasności: ${error.message}`, "error");
+      console.error(error);
+    });
+  }, 90);
+
+  dimmerRequestTimers.set(key, { timerId, brightness });
+}
+
+async function flushDimmerSend(deviceId, brightness, options = {}) {
+  const key = String(deviceId);
+  const pending = dimmerRequestTimers.get(key);
+  if (pending) {
+    clearTimeout(pending.timerId);
+    dimmerRequestTimers.delete(key);
+  }
+
+  await enqueueDeviceAction(key, () =>
+    controlDevice(key, "set_brightness", String(brightness), {
+      refreshDashboard: options.refreshDashboard ?? true,
+      syncDevice: false,
+    }),
+  );
+}
+
+async function triggerDimmerToggle(deviceId) {
+  await enqueueDeviceAction(String(deviceId), () =>
+    controlDevice(String(deviceId), "toggle", undefined, {
+      refreshDashboard: true,
+      syncDevice: false,
+    }),
+  );
+}
+
+function nudgeDimmer(deviceId, delta) {
+  const key = String(deviceId);
+  const device = findDeviceById(key);
+  if (!device) {
+    return;
+  }
+
+  const nextBrightness = Math.max(1, Math.min(100, getRenderedBrightness(device) + delta));
+  dimmerPreviewBrightness.set(key, nextBrightness);
+  renderRooms();
+  flushDimmerSend(key, nextBrightness, { refreshDashboard: true }).catch((error) => {
+    showNotice(`Nie udało się ustawić jasności: ${error.message}`, "error");
+    console.error(error);
+    bootstrapDashboard();
+  });
+}
+
+function findDeviceById(deviceId) {
+  for (const room of state.rooms) {
+    const device = room.devices.find((entry) => String(entry.id) === String(deviceId));
+    if (device) {
+      return device;
+    }
+  }
+  return null;
 }
 
 function upsertDevice(device) {

@@ -324,28 +324,76 @@ body {
   opacity: 0.72;
 }
 
-.smooth-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.dimmer-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: min(100%, 240px);
 }
 
-.smooth-step {
-  min-width: 42px;
-  min-height: 42px;
+.dimmer-surface {
+  position: relative;
+  overflow: hidden;
+  min-height: 74px;
   padding: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1;
+  border: 1px solid rgba(184, 157, 93, 0.18);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(60, 49, 26, 0.95), rgba(40, 33, 18, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 243, 205, 0.04);
+  color: #ffe6a7;
+  cursor: ew-resize;
+  touch-action: none;
 }
 
-.smooth-value {
-  min-width: 104px;
-  text-align: right;
-  font-size: 0.85rem;
-  color: var(--muted);
+.dimmer-surface.is-off {
+  border-color: rgba(120, 164, 186, 0.16);
+  background: linear-gradient(180deg, rgba(28, 39, 48, 0.92), rgba(21, 29, 36, 0.96));
+  color: rgba(232, 238, 245, 0.92);
+}
+
+.dimmer-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 201, 87, 0.46), rgba(255, 218, 132, 0.18));
+  transition: width 90ms linear;
+}
+
+.dimmer-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 74px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 22px;
+  text-align: left;
+}
+
+.dimmer-device {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dimmer-status {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+.dimmer-power {
+  justify-self: end;
+  min-width: 92px;
+}
+
+.dimmer-power.is-on {
+  background: rgba(255, 201, 87, 0.18);
+  color: #ffe6a7;
 }
 
 .small-button,

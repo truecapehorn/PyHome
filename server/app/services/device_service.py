@@ -8,6 +8,7 @@ from ..extensions import db, socketio
 from ..models import Device, DeviceLog, Home, Room, Scene, Schedule
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
+from .yeelight import YeelightClient, is_yeelight_device
 
 
 def get_blebox_client() -> BleBoxClient:
@@ -16,6 +17,10 @@ def get_blebox_client() -> BleBoxClient:
 
 def get_modbus_client() -> ModbusTcpClient:
     return ModbusTcpClient(timeout=current_app.config["MODBUS_TIMEOUT"])
+
+
+def get_yeelight_client() -> YeelightClient:
+    return YeelightClient(timeout=current_app.config["BLEBOX_TIMEOUT"])
 
 
 def build_home_payload(home: Home | None) -> dict:
@@ -149,6 +154,7 @@ def control_device(device: Device, action: str, value: str | None = None, source
 
     if mode == "live" and device.type != "temperature_sensor":
         target_state = _write_live_state(device, target_state)
+        _sync_live_device_meta(device)
 
     if target_brightness is not None:
         device.last_state = "on"
@@ -172,6 +178,7 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
         return device
 
     device.last_state = _read_live_state(device)
+    _sync_live_device_meta(device)
     create_device_log(device, device.last_state, source=source)
     db.session.commit()
     emit_device_update(device)
@@ -263,6 +270,9 @@ def _is_float(value: str) -> bool:
 
 
 def _read_live_state(device: Device) -> str:
+    if is_yeelight_device(device):
+        return get_yeelight_client().read_state(device)
+
     protocol = _normalize_protocol(device.protocol)
     if protocol == "modbus_tcp":
         return get_modbus_client().read_state(device)
@@ -270,6 +280,9 @@ def _read_live_state(device: Device) -> str:
 
 
 def _write_live_state(device: Device, target_state: str) -> str:
+    if is_yeelight_device(device):
+        return get_yeelight_client().write_state(device, target_state)
+
     protocol = _normalize_protocol(device.protocol)
     if protocol == "modbus_tcp":
         return get_modbus_client().write_state(device, target_state)
@@ -278,6 +291,18 @@ def _write_live_state(device: Device, target_state: str) -> str:
 
 def _normalize_protocol(raw_value: str | None) -> str:
     return (raw_value or "rest_http").strip().lower().replace(" ", "_")
+
+
+def _sync_live_device_meta(device: Device) -> None:
+    if not is_yeelight_device(device):
+        return
+
+    status = get_yeelight_client().read_status(device)
+    device.last_state = str(status["power"])
+    device.meta = {
+        **(device.meta or {}),
+        "brightness": int(status["brightness"]),
+    }
 
 
 def _extract_target_brightness(target_state: str) -> int | None:
