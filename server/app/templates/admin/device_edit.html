@@ -55,7 +55,10 @@
     </label>
     <label><span>IP</span><input type="text" name="ip_address" value="{{ device.ip_address }}"></label>
     <label><span>Port</span><input type="number" name="port" value="{{ device.port }}"></label>
-    <label><span>Kanał</span><input type="number" name="address_index" value="{{ device.address_index }}"></label>
+    {% set channel_index = (device.meta or {}).get('channel_index', device.address_index) %}
+    {% set modbus_register_address = (device.meta or {}).get('modbus_register_address', device.address_index) %}
+    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
+    <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="{{ modbus_register_address }}" min="0"></label>
     {% set modbus_area = (device.meta or {}).get('modbus_area', 'coil') %}
     <label id="modbus-area-field">
       <span>Obszar Modbus</span>
@@ -89,8 +92,10 @@
     const protocolInput = document.querySelector('select[name="protocol"]');
     const refreshField = document.getElementById("refresh-interval-field");
     const buttonModeField = document.getElementById("button-mode-field");
+    const channelIndexField = document.getElementById("channel-index-field");
+    const modbusRegisterField = document.getElementById("modbus-register-field");
     const modbusAreaField = document.getElementById("modbus-area-field");
-    if (!typeInput || !protocolInput || !refreshField || !buttonModeField || !modbusAreaField) {
+    if (!typeInput || !protocolInput || !refreshField || !buttonModeField || !channelIndexField || !modbusRegisterField || !modbusAreaField) {
       return;
     }
 
@@ -99,6 +104,8 @@
       const isModbus = String(protocolInput.value || "").trim().toLowerCase() === "modbus_tcp";
       refreshField.hidden = !isSensor;
       buttonModeField.hidden = isSensor;
+      channelIndexField.hidden = isModbus;
+      modbusRegisterField.hidden = !isModbus;
       modbusAreaField.hidden = !isModbus;
     };
 

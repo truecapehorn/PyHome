@@ -288,7 +288,7 @@ def create_device():
     protocol = _parse_protocol(request.form.get("protocol"), default="rest_http")
     controller_model = request.form.get("controller_model", "switchBox").strip() or "switchBox"
     refresh_interval_seconds = _parse_refresh_interval_seconds(request.form.get("refresh_interval_seconds"), default=45)
-    address_index = request.form.get("address_index", type=int) or 0
+    address_index = _resolve_device_address_index(request.form, protocol=protocol, default=0)
     meta = _build_device_meta(
         device_type=device_type,
         protocol=protocol,
@@ -333,7 +333,11 @@ def update_device(device_id: int):
     )
     device.ip_address = request.form.get("ip_address", device.ip_address).strip() or device.ip_address
     device.port = request.form.get("port", type=int) or device.port
-    device.address_index = request.form.get("address_index", type=int) or device.address_index
+    device.address_index = _resolve_device_address_index(
+        request.form,
+        protocol=device.protocol,
+        default=device.address_index,
+    )
     device.priority = request.form.get("priority", type=int) or device.priority
     device.controller_model = request.form.get("controller_model", device.controller_model).strip() or device.controller_model
     device.controller_name = request.form.get("controller_name", device.controller_name).strip() or device.controller_name
@@ -579,14 +583,17 @@ def _build_device_meta(
     meta = {
         **(existing_meta or {}),
         "channel_name": name,
-        "channel_index": address_index,
     }
 
     if protocol == "modbus_tcp":
         default_area = "input_register" if device_type == "temperature_sensor" else "coil"
         meta["modbus_area"] = _parse_modbus_area(modbus_area, default=default_area)
+        meta["modbus_register_address"] = address_index
+        meta.pop("channel_index", None)
     else:
         meta.pop("modbus_area", None)
+        meta.pop("modbus_register_address", None)
+        meta["channel_index"] = address_index
 
     if device_type == "temperature_sensor":
         meta["refresh_interval_seconds"] = refresh_interval_seconds
@@ -596,6 +603,14 @@ def _build_device_meta(
     meta["button_mode"] = _parse_button_mode(button_mode)
     meta.pop("refresh_interval_seconds", None)
     return meta
+
+
+def _resolve_device_address_index(form, *, protocol: str, default: int) -> int:
+    field_name = "modbus_register_address" if protocol == "modbus_tcp" else "channel_index"
+    parsed_value = form.get(field_name, type=int)
+    if parsed_value is None:
+        return int(default)
+    return int(parsed_value)
 
 
 def _protocol_options() -> list[dict[str, str]]:

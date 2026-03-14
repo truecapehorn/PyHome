@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Server] Rozdzielenie adresowania BleBox i Modbus w formularzach urządzeń:** dla `rest_http` dostępne jest pole `Kanał (BleBox)`, a dla `Modbus TCP` osobne pole `Adres rejestru (Modbus)` wraz z wyborem obszaru rejestrów. Eliminuje to konflikt między numerem kanału BleBox i adresem rejestru Modbus.
 - **[Client+Server] Pojedynczy przycisk sterowania urządzeniem:** dashboard klienta zastępuje zestaw `Przełącz`/`ON`/`OFF` jednym podświetlanym przyciskiem. W konfiguracji urządzenia można teraz wybrać tryb bistabilny lub monostabilny, a klient obsługuje oba warianty zgodnie z ich charakterem pracy.
 - **[Server] Logowanie temperatury do bazy danych:** serwer zapisuje odczyty temperatury z czujników do bazy danych, umożliwiając późniejszą analizę i wizualizację historii.
 - **[Server] Rozszerzenie pola Typ urządzenia:** dodano nowe typy urządzeń oraz usprawniono obsługę istniejących, co pozwala na lepszą integrację i konfigurację sprzętu.
