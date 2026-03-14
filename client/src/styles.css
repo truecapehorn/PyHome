@@ -443,6 +443,10 @@ body {
   letter-spacing: 0.02em;
 }
 
+.scene-chip-trigger.is-lit .scene-status {
+  color: var(--text);
+}
+
 .schedule-card span,
 .log-entry span,
 .log-entry small {

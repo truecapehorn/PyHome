@@ -366,9 +366,8 @@ function startMomentaryPress(deviceId, { pointerId } = {}) {
   }
 
   activeMomentaryButtons.set(key, { pointerId: pointerId ?? null });
-  renderRooms();
 
-  enqueueDeviceAction(key, () => controlDevice(key, "set_state", "on", { refreshDashboard: false, syncDevice: true })).catch(
+  enqueueDeviceAction(key, () => controlDevice(key, "set_state", "on", { refreshDashboard: false, syncDevice: false })).catch(
     async (error) => {
       activeMomentaryButtons.delete(key);
       renderRooms();
@@ -386,7 +385,6 @@ function endMomentaryPress(deviceId) {
   }
 
   activeMomentaryButtons.delete(key);
-  renderRooms();
 
   enqueueDeviceAction(key, () => controlDevice(key, "set_state", "off", { refreshDashboard: true })).catch(async (error) => {
     showNotice(`Nie udało się zwolnić przycisku: ${error.message}`, "error");
@@ -414,13 +412,21 @@ function renderScenes() {
   // Scena działa jako akcja chwilowa: uruchamia zapisane stany docelowe urządzeń.
   elements.scenesList.innerHTML = state.scenes
     .map(
-      (scene) => `
-        <button type="button" class="device-toggle scene-chip scene-chip-trigger" data-scene-id="${scene.id}">
+      (scene) => {
+        const active = Boolean(scene.is_active);
+        return `
+        <button
+          type="button"
+          class="device-toggle scene-chip scene-chip-trigger ${active ? "is-lit" : ""}"
+          data-scene-id="${scene.id}"
+          aria-pressed="${active ? "true" : "false"}"
+        >
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
-          <small class="scene-status">Uruchom</small>
+          <small class="scene-status">${active ? "Uruchomione" : "Uruchom"}</small>
         </button>
-      `,
+      `;
+      },
     )
     .join("");
 
@@ -836,7 +842,14 @@ function connectSocket() {
   });
 
   // Gdy backend wyśle zdarzenie, aktualizujemy tylko potrzebny fragment UI.
-  socket.on("device:update", (device) => upsertDevice(device));
+  socket.on("device:update", (device) => {
+    // Nie podmieniaj kafelka podczas aktywnego przytrzymania monostabilnego,
+    // bo re-render może wywołać pointercancel i przedwcześnie zwolnić przycisk.
+    if (isMomentaryPressed(device.id)) {
+      return;
+    }
+    upsertDevice(device);
+  });
   socket.on("log:created", (log) => prependLog(log));
   socket.on("dashboard:stats", (stats) => {
     state.stats = stats;
