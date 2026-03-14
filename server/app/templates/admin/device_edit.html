@@ -29,12 +29,42 @@
         <option value="temperature_sensor" {% if device.type == 'temperature_sensor' %}selected{% endif %}>Czujnik temperatury</option>
       </select>
     </label>
-    <label><span>Model kontrolera</span><input type="text" name="controller_model" value="{{ device.controller_model }}"></label>
+    <label>
+      <span>Model kontrolera</span>
+      <select name="controller_model">
+        {% if device.controller_model not in controller_model_options %}
+        <option value="{{ device.controller_model }}" selected>{{ device.controller_model }}</option>
+        {% endif %}
+        {% for model in controller_model_options %}
+        <option value="{{ model }}" {% if model == device.controller_model %}selected{% endif %}>{{ model }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label><span>Nazwa kontrolera</span><input type="text" name="controller_name" value="{{ device.controller_name }}"></label>
-    <label><span>Protokół</span><input type="text" name="protocol" value="{{ device.protocol }}"></label>
+    <label>
+      <span>Protokół</span>
+      {% set protocol_value = (device.protocol or 'rest_http')|lower|replace(' ', '_') %}
+      <select name="protocol" id="protocol-select">
+        {% if protocol_value not in ['rest_http', 'modbus_tcp'] %}
+        <option value="{{ protocol_value }}" selected>{{ device.protocol }}</option>
+        {% endif %}
+        {% for protocol in protocol_options %}
+        <option value="{{ protocol.value }}" {% if protocol.value == protocol_value %}selected{% endif %}>{{ protocol.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label><span>IP</span><input type="text" name="ip_address" value="{{ device.ip_address }}"></label>
     <label><span>Port</span><input type="number" name="port" value="{{ device.port }}"></label>
     <label><span>Kanał</span><input type="number" name="address_index" value="{{ device.address_index }}"></label>
+    {% set modbus_area = (device.meta or {}).get('modbus_area', 'coil') %}
+    <label id="modbus-area-field">
+      <span>Obszar Modbus</span>
+      <select name="modbus_area">
+        {% for area in modbus_area_options %}
+        <option value="{{ area.value }}" {% if area.value == modbus_area %}selected{% endif %}>{{ area.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label><span>Priorytet</span><input type="number" name="priority" value="{{ device.priority }}" min="1" max="10"></label>
     <label id="button-mode-field">
       <span>Tryb przycisku</span>
@@ -56,20 +86,26 @@
 <script>
   (() => {
     const typeInput = document.querySelector('input[name="type"], select[name="type"]');
+    const protocolInput = document.querySelector('select[name="protocol"]');
     const refreshField = document.getElementById("refresh-interval-field");
     const buttonModeField = document.getElementById("button-mode-field");
-    if (!typeInput || !refreshField || !buttonModeField) {
+    const modbusAreaField = document.getElementById("modbus-area-field");
+    if (!typeInput || !protocolInput || !refreshField || !buttonModeField || !modbusAreaField) {
       return;
     }
 
     const updateFieldVisibility = () => {
       const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
+      const isModbus = String(protocolInput.value || "").trim().toLowerCase() === "modbus_tcp";
       refreshField.hidden = !isSensor;
       buttonModeField.hidden = isSensor;
+      modbusAreaField.hidden = !isModbus;
     };
 
     typeInput.addEventListener("input", updateFieldVisibility);
     typeInput.addEventListener("change", updateFieldVisibility);
+    protocolInput.addEventListener("input", updateFieldVisibility);
+    protocolInput.addEventListener("change", updateFieldVisibility);
     updateFieldVisibility();
   })();
 </script>

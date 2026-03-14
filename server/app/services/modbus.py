@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+from typing import Any
+
+try:
+    from pyModbusTCP.client import ModbusClient
+except ImportError:  # pragma: no cover - handled at runtime in live mode only
+    ModbusClient = None  # type: ignore[assignment]
+
+
+AREA_RANGES = {
+    "coil": (1, 9999),
+    "discrete_input": (10001, 19999),
+    "input_register": (30001, 39999),
+    "holding_register": (40001, 49999),
+}
+
+
+class ModbusTcpClient:
+    def __init__(self, timeout: float = 2.5) -> None:
+        self.timeout = timeout
+
+    def read_state(self, device) -> str:
+        client = self._create_client(device)
+        if not client.open():
+            raise RuntimeError(f"Nie udało się połączyć z urządzeniem Modbus {device.name}")
+
+        try:
+            area, offset = self._resolve_area_and_offset(device)
+            if area == "coil":
+                payload = client.read_coils(offset, 1)
+                return self._normalize_binary(payload, device)
+            if area == "discrete_input":
+                payload = client.read_discrete_inputs(offset, 1)
+                return self._normalize_binary(payload, device)
+            if area == "input_register":
+                payload = client.read_input_registers(offset, 1)
+                return self._normalize_register(payload, device)
+            if area == "holding_register":
+                payload = client.read_holding_registers(offset, 1)
+                return self._normalize_register(payload, device)
+
+            raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
+        finally:
+            client.close()
+
+    def write_state(self, device, target_state: str) -> str:
+        client = self._create_client(device)
+        if not client.open():
+            raise RuntimeError(f"Nie udało się połączyć z urządzeniem Modbus {device.name}")
+
+        try:
+            area, offset = self._resolve_area_and_offset(device)
+
+            if area == "discrete_input":
+                raise ValueError("Discrete Inputs (10001-19999) obsługują tylko odczyt")
+            if area == "input_register":
+                raise ValueError("Input Registers (30001-39999) obsługują tylko odczyt")
+
+            if area == "coil":
+                value = self._target_to_binary(target_state)
+                result = client.write_single_coil(offset, value == 1)
+                if not result:
+                    raise RuntimeError(f"Błąd zapisu Coils dla urządzenia {device.name}")
+                return "on" if value == 1 else "off"
+
+            if area == "holding_register":
+                register_value = self._target_to_register(target_state)
+                result = client.write_single_register(offset, register_value)
+                if not result:
+                    raise RuntimeError(f"Błąd zapisu Holding Registers dla urządzenia {device.name}")
+                if register_value in (0, 1) and device.type != "temperature_sensor":
+                    return "on" if register_value == 1 else "off"
+                return str(register_value)
+
+            raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
+        finally:
+            client.close()
+
+    def _create_client(self, device) -> Any:
+        if ModbusClient is None:
+            raise RuntimeError("Brak pakietu pyModbusTCP. Zainstaluj zależności z server/requirements.txt")
+
+        return ModbusClient(
+            host=device.ip_address,
+            port=int(device.port or 502),
+            unit_id=self._read_unit_id(device),
+            auto_open=False,
+            auto_close=False,
+            timeout=self.timeout,
+        )
+
+    def _resolve_area_and_offset(self, device) -> tuple[str, int]:
+        address = int(device.address_index or 0)
+        meta = device.meta or {}
+
+        area = str(meta.get("modbus_area") or "").strip().lower()
+        if area in AREA_RANGES:
+            offset = self._address_to_offset(address, area)
+            return area, offset
+
+        inferred = self._infer_area_from_address(address)
+        if inferred is not None:
+            return inferred, self._address_to_offset(address, inferred)
+
+        default_area = "input_register" if device.type == "temperature_sensor" else "coil"
+        return default_area, max(address, 0)
+
+    def _address_to_offset(self, address: int, area: str) -> int:
+        start, end = AREA_RANGES[area]
+        if start <= address <= end:
+            return address - start
+        if address < 0:
+            raise ValueError(f"Nieprawidłowy adres Modbus: {address}")
+        return address
+
+    def _infer_area_from_address(self, address: int) -> str | None:
+        for area, (start, end) in AREA_RANGES.items():
+            if start <= address <= end:
+                return area
+        return None
+
+    def _normalize_binary(self, payload: list[Any] | None, device) -> str:
+        if not payload:
+            raise RuntimeError(f"Brak danych binarnych z urządzenia {device.name}")
+        return "on" if bool(payload[0]) else "off"
+
+    def _normalize_register(self, payload: list[Any] | None, device) -> str:
+        if not payload:
+            raise RuntimeError(f"Brak danych rejestru z urządzenia {device.name}")
+
+        raw_value = int(payload[0])
+        if raw_value in (0, 1) and device.type != "temperature_sensor":
+            return "on" if raw_value == 1 else "off"
+
+        meta = device.meta or {}
+        scale_default = 0.1 if device.type == "temperature_sensor" else 1.0
+        scale = self._to_float(meta.get("modbus_scale"), default=scale_default)
+        offset = self._to_float(meta.get("modbus_offset"), default=0.0)
+        value = (raw_value * scale) + offset
+
+        if device.type == "temperature_sensor":
+            return f"{value:.1f}"
+
+        if float(value).is_integer():
+            return str(int(value))
+        return f"{value:.3f}".rstrip("0").rstrip(".")
+
+    def _target_to_binary(self, target_state: str) -> int:
+        normalized = str(target_state).strip().lower()
+        if normalized in {"on", "1", "true"}:
+            return 1
+        if normalized in {"off", "0", "false"}:
+            return 0
+        raise ValueError(f"Nieprawidłowy stan dla wyjścia binarnego: {target_state}")
+
+    def _target_to_register(self, target_state: str) -> int:
+        normalized = str(target_state).strip().lower()
+        if normalized in {"on", "off", "true", "false"}:
+            return 1 if normalized in {"on", "true"} else 0
+
+        try:
+            value = int(float(str(target_state).strip()))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Nieprawidłowa wartość rejestru: {target_state}") from exc
+
+        if value < 0 or value > 65535:
+            raise ValueError("Wartość rejestru Holding musi być w zakresie 0-65535")
+        return value
+
+    def _read_unit_id(self, device) -> int:
+        meta = device.meta or {}
+        unit_id = meta.get("modbus_unit_id", 1)
+        try:
+            parsed = int(unit_id)
+        except (TypeError, ValueError):
+            return 1
+        return max(1, min(247, parsed))
+
+    def _to_float(self, value: Any, default: float) -> float:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return default

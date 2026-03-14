@@ -7,10 +7,15 @@ from flask import current_app
 from ..extensions import db, socketio
 from ..models import Device, DeviceLog, Home, Room, Scene, Schedule
 from .blebox import BleBoxClient
+from .modbus import ModbusTcpClient
 
 
 def get_blebox_client() -> BleBoxClient:
     return BleBoxClient(timeout=current_app.config["BLEBOX_TIMEOUT"])
+
+
+def get_modbus_client() -> ModbusTcpClient:
+    return ModbusTcpClient(timeout=current_app.config["MODBUS_TIMEOUT"])
 
 
 def build_home_payload(home: Home | None) -> dict:
@@ -142,7 +147,7 @@ def control_device(device: Device, action: str, value: str | None = None, source
     mode = current_app.config["DEVICE_BRIDGE_MODE"]
 
     if mode == "live" and device.type != "temperature_sensor":
-        target_state = get_blebox_client().write_state(device, target_state)
+        target_state = _write_live_state(device, target_state)
 
     device.last_state = target_state
     create_device_log(device, target_state, source=source)
@@ -157,7 +162,7 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
             return device
         return device
 
-    device.last_state = get_blebox_client().read_state(device)
+    device.last_state = _read_live_state(device)
     create_device_log(device, device.last_state, source=source)
     db.session.commit()
     emit_device_update(device)
@@ -221,3 +226,21 @@ def _is_float(value: str) -> bool:
     except (TypeError, ValueError):
         return False
     return True
+
+
+def _read_live_state(device: Device) -> str:
+    protocol = _normalize_protocol(device.protocol)
+    if protocol == "modbus_tcp":
+        return get_modbus_client().read_state(device)
+    return get_blebox_client().read_state(device)
+
+
+def _write_live_state(device: Device, target_state: str) -> str:
+    protocol = _normalize_protocol(device.protocol)
+    if protocol == "modbus_tcp":
+        return get_modbus_client().write_state(device, target_state)
+    return get_blebox_client().write_state(device, target_state)
+
+
+def _normalize_protocol(raw_value: str | None) -> str:
+    return (raw_value or "rest_http").strip().lower().replace(" ", "_")

@@ -19,4 +19,5 @@ class Config:
     PORT = int(os.getenv("PYHOME_PORT", "5000"))
     DEVICE_BRIDGE_MODE = os.getenv("PYHOME_DEVICE_BRIDGE_MODE", "mock").strip().lower()
     BLEBOX_TIMEOUT = float(os.getenv("PYHOME_BLEBOX_TIMEOUT", "2.5"))
+    MODBUS_TIMEOUT = float(os.getenv("PYHOME_MODBUS_TIMEOUT", "2.5"))
     CORS_ORIGINS = os.getenv("PYHOME_CORS_ORIGINS", "*")

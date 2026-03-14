@@ -12,6 +12,35 @@ from ..services.device_service import build_dashboard_payload
 admin_bp = Blueprint("admin", __name__)
 
 BUTTON_MODES = {"bistable", "monostable"}
+SUPPORTED_PROTOCOLS = {"rest_http", "modbus_tcp"}
+MODBUS_AREAS = {"coil", "discrete_input", "input_register", "holding_register"}
+CONTROLLER_MODELS = [
+    "Fatek PLC",
+    "wLightBox",
+    "wLightBoxS",
+    "dimmerBox",
+    "switchBox",
+    "switchBoxD",
+    "switchBox Light",
+    "shutterBox",
+    "shutterBoxDC",
+    "gateBox",
+    "gateBoxPro",
+    "doorBox",
+    "airSensor",
+    "tempSensor",
+    "humiditySensor",
+    "rainSensor",
+    "windSensor",
+    "proximitySensor",
+    "openSensor",
+    "inputSensor",
+    "inBox",
+    "actionBox",
+    "uRemote",
+    "sRemote",
+    "µWiFi",
+]
 
 
 @admin_bp.get("/")
@@ -65,14 +94,29 @@ def devices_table():
 @admin_bp.get("/devices/new")
 def devices_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
-    return render_template("admin/device_new.html", rooms=rooms, **_layout_context())
+    return render_template(
+        "admin/device_new.html",
+        rooms=rooms,
+        protocol_options=_protocol_options(),
+        controller_model_options=CONTROLLER_MODELS,
+        modbus_area_options=_modbus_area_options(),
+        **_layout_context(),
+    )
 
 
 @admin_bp.get("/devices/<int:device_id>/edit")
 def devices_edit(device_id: int):
     device = Device.query.get_or_404(device_id)
     rooms = Room.query.order_by(Room.name.asc()).all()
-    return render_template("admin/device_edit.html", device=device, rooms=rooms, **_layout_context())
+    return render_template(
+        "admin/device_edit.html",
+        device=device,
+        rooms=rooms,
+        protocol_options=_protocol_options(),
+        controller_model_options=CONTROLLER_MODELS,
+        modbus_area_options=_modbus_area_options(),
+        **_layout_context(),
+    )
 
 
 @admin_bp.get("/schedules")
@@ -241,13 +285,17 @@ def create_device():
         flash("Nazwa urządzenia i pomieszczenie są wymagane.", "error")
         return redirect(url_for("admin.devices_new"))
 
+    protocol = _parse_protocol(request.form.get("protocol"), default="rest_http")
+    controller_model = request.form.get("controller_model", "switchBox").strip() or "switchBox"
     refresh_interval_seconds = _parse_refresh_interval_seconds(request.form.get("refresh_interval_seconds"), default=45)
     address_index = request.form.get("address_index", type=int) or 0
     meta = _build_device_meta(
         device_type=device_type,
+        protocol=protocol,
         name=name,
         address_index=address_index,
         button_mode=request.form.get("button_mode"),
+        modbus_area=request.form.get("modbus_area"),
         refresh_interval_seconds=refresh_interval_seconds,
     )
 
@@ -255,13 +303,13 @@ def create_device():
         room_id=room_id,
         name=name,
         type=device_type,
-        protocol=request.form.get("protocol", "rest_http").strip() or "rest_http",
+        protocol=protocol,
         ip_address=request.form.get("ip_address", "127.0.0.1").strip() or "127.0.0.1",
         port=request.form.get("port", type=int) or 80,
         address_index=address_index,
         last_state=request.form.get("last_state", "off").strip() or "off",
         priority=request.form.get("priority", type=int) or 5,
-        controller_model=request.form.get("controller_model", "switchBox").strip() or "switchBox",
+        controller_model=controller_model,
         controller_name=request.form.get("controller_name", name).strip() or name,
         capabilities=_build_capabilities(device_type),
         meta=meta,
@@ -279,7 +327,10 @@ def update_device(device_id: int):
     device.name = request.form.get("name", device.name).strip() or device.name
     device.type = request.form.get("type", device.type).strip() or device.type
     device.room_id = request.form.get("room_id", type=int) or device.room_id
-    device.protocol = request.form.get("protocol", device.protocol).strip() or device.protocol
+    device.protocol = _parse_protocol(
+        request.form.get("protocol", device.protocol),
+        default=_parse_protocol(device.protocol, default="rest_http"),
+    )
     device.ip_address = request.form.get("ip_address", device.ip_address).strip() or device.ip_address
     device.port = request.form.get("port", type=int) or device.port
     device.address_index = request.form.get("address_index", type=int) or device.address_index
@@ -294,9 +345,11 @@ def update_device(device_id: int):
 
     device.meta = _build_device_meta(
         device_type=device.type,
+        protocol=device.protocol,
         name=device.name,
         address_index=device.address_index,
         button_mode=request.form.get("button_mode", (device.meta or {}).get("button_mode")),
+        modbus_area=request.form.get("modbus_area", (device.meta or {}).get("modbus_area")),
         refresh_interval_seconds=refresh_interval_seconds,
         existing_meta=device.meta,
     )
@@ -498,12 +551,28 @@ def _parse_button_mode(raw_value: str | None, default: str = "bistable") -> str:
     return value
 
 
+def _parse_protocol(raw_value: str | None, default: str = "rest_http") -> str:
+    value = (raw_value or default).strip().lower().replace(" ", "_")
+    if value not in SUPPORTED_PROTOCOLS:
+        return default
+    return value
+
+
+def _parse_modbus_area(raw_value: str | None, default: str) -> str:
+    value = (raw_value or default).strip().lower()
+    if value not in MODBUS_AREAS:
+        return default
+    return value
+
+
 def _build_device_meta(
     *,
     device_type: str,
+    protocol: str,
     name: str,
     address_index: int,
     button_mode: str | None,
+    modbus_area: str | None,
     refresh_interval_seconds: int,
     existing_meta: dict | None = None,
 ) -> dict:
@@ -513,6 +582,12 @@ def _build_device_meta(
         "channel_index": address_index,
     }
 
+    if protocol == "modbus_tcp":
+        default_area = "input_register" if device_type == "temperature_sensor" else "coil"
+        meta["modbus_area"] = _parse_modbus_area(modbus_area, default=default_area)
+    else:
+        meta.pop("modbus_area", None)
+
     if device_type == "temperature_sensor":
         meta["refresh_interval_seconds"] = refresh_interval_seconds
         meta.pop("button_mode", None)
@@ -521,6 +596,22 @@ def _build_device_meta(
     meta["button_mode"] = _parse_button_mode(button_mode)
     meta.pop("refresh_interval_seconds", None)
     return meta
+
+
+def _protocol_options() -> list[dict[str, str]]:
+    return [
+        {"value": "rest_http", "label": "rest_http"},
+        {"value": "modbus_tcp", "label": "Modbus TCP"},
+    ]
+
+
+def _modbus_area_options() -> list[dict[str, str]]:
+    return [
+        {"value": "coil", "label": "Coils (00001-09999)"},
+        {"value": "discrete_input", "label": "Discrete Inputs (10001-19999)"},
+        {"value": "input_register", "label": "Input Registers (30001-39999)"},
+        {"value": "holding_register", "label": "Holding Registers (40001-49999)"},
+    ]
 
 
 @admin_bp.route("/config", methods=["GET", "POST"])
