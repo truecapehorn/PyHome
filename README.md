@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Server] Edycja urządzenia z wpisywanym pomieszczeniem i wsparciem Yeelight:** formularze urządzeń mają nową kolejność pól dla `rest_http` i `Modbus TCP`, a pole `Pomieszczenie` pozwala wpisać własną nazwę (z podpowiedziami i automatycznym tworzeniem nowego pokoju). Dodano też model `Yeelight LED Bulb 1S` z obsługą LAN (TCP `55443`) dla odczytu i zmiany stanu żarówki.
 - **[Server] Rozdzielenie adresowania BleBox i Modbus w formularzach urządzeń:** dla `rest_http` dostępne jest pole `Kanał (BleBox)`, a dla `Modbus TCP` osobne pole `Adres rejestru (Modbus)` wraz z wyborem obszaru rejestrów. Eliminuje to konflikt między numerem kanału BleBox i adresem rejestru Modbus.
 - **[Client+Server] Pojedynczy przycisk sterowania urządzeniem:** dashboard klienta zastępuje zestaw `Przełącz`/`ON`/`OFF` jednym podświetlanym przyciskiem. W konfiguracji urządzenia można teraz wybrać tryb bistabilny lub monostabilny, a klient obsługuje oba warianty zgodnie z ich charakterem pracy.
 - **[Server] Logowanie temperatury do bazy danych:** serwer zapisuje odczyty temperatury z czujników do bazy danych, umożliwiając późniejszą analizę i wizualizację historii.
@@ -136,9 +137,9 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 - [x] Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
   - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
 
-- [ ] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
+- [x] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
   - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokól,Ip, Port , Obszar Modbus, Adres Rejetru (Modbus), Priorytet. 
   - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokól,Ip, Port , Kanał, Priorytet. 
 
-- [ ] Dodac nowe pola wyboru dla Pola pomieszczen. ....
-- [ ] 
+- [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisac wartość.
+- [x] Dodać możliwośc sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.

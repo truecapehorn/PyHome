@@ -40,6 +40,7 @@ CONTROLLER_MODELS = [
     "uRemote",
     "sRemote",
     "µWiFi",
+    "Yeelight LED Bulb 1S",
 ]
 
 
@@ -280,7 +281,7 @@ def delete_room(room_id: int):
 def create_device():
     name = request.form.get("name", "").strip()
     device_type = request.form.get("type", "light").strip() or "light"
-    room_id = request.form.get("room_id", type=int)
+    room_id = _resolve_room_id_from_form(request.form)
     if not name or room_id is None:
         flash("Nazwa urządzenia i pomieszczenie są wymagane.", "error")
         return redirect(url_for("admin.devices_new"))
@@ -326,7 +327,11 @@ def update_device(device_id: int):
     device = Device.query.get_or_404(device_id)
     device.name = request.form.get("name", device.name).strip() or device.name
     device.type = request.form.get("type", device.type).strip() or device.type
-    device.room_id = request.form.get("room_id", type=int) or device.room_id
+    resolved_room_id = _resolve_room_id_from_form(request.form, default=device.room_id)
+    if resolved_room_id is None:
+        flash("Pomieszczenie jest wymagane.", "error")
+        return redirect(url_for("admin.devices_edit", device_id=device_id))
+    device.room_id = resolved_room_id
     device.protocol = _parse_protocol(
         request.form.get("protocol", device.protocol),
         default=_parse_protocol(device.protocol, default="rest_http"),
@@ -611,6 +616,28 @@ def _resolve_device_address_index(form, *, protocol: str, default: int) -> int:
     if parsed_value is None:
         return int(default)
     return int(parsed_value)
+
+
+def _resolve_room_id_from_form(form, *, default: int | None = None) -> int | None:
+    room_name = (form.get("room_name") or "").strip()
+    if room_name:
+        room = Room.query.filter_by(name=room_name).first()
+        if room is not None:
+            return room.id
+
+        home = Home.query.order_by(Home.id.asc()).first()
+        if home is None:
+            return default
+
+        room = Room(home_id=home.id, name=room_name, type="generic")
+        db.session.add(room)
+        db.session.flush()
+        return room.id
+
+    room_id = form.get("room_id", type=int)
+    if room_id is not None:
+        return room_id
+    return default
 
 
 def _protocol_options() -> list[dict[str, str]]:

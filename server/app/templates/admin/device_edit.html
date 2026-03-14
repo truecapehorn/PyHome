@@ -12,21 +12,17 @@
     <label><span>Nazwa</span><input type="text" name="name" value="{{ device.name }}" required></label>
     <label>
       <span>Pomieszczenie</span>
-      <select name="room_id" required>
-        {% for room in rooms %}<option value="{{ room.id }}" {% if room.id == device.room_id %}selected{% endif %}>{{ room.name }}</option>{% endfor %}
-      </select>
+      <input type="text" name="room_name" list="rooms-list" value="{{ device.room.name if device.room else '' }}" required>
+      <datalist id="rooms-list">
+        {% for room in rooms %}<option value="{{ room.name }}"></option>{% endfor %}
+      </datalist>
     </label>
-    <label>
-      <span>Typ</span>
-      <select name="type">
-        <option value="light" {% if device.type == 'light' %}selected{% endif %}>Żarówka</option>
-        <option value="fan" {% if device.type == 'fan' %}selected{% endif %}>Wentylator</option>
-        <option value="socket" {% if device.type == 'socket' %}selected{% endif %}>Gniazdko</option>
-        <option value="ac" {% if device.type == 'ac' %}selected{% endif %}>Klimatyzator</option>
-        <option value="boiler" {% if device.type == 'boiler' %}selected{% endif %}>Piec</option>
-        <option value="heater" {% if device.type == 'heater' %}selected{% endif %}>Grzejnik</option>
-        <option value="kettle" {% if device.type == 'kettle' %}selected{% endif %}>Czajnik</option>
-        <option value="temperature_sensor" {% if device.type == 'temperature_sensor' %}selected{% endif %}>Czujnik temperatury</option>
+    <label id="button-mode-field">
+      <span>Tryb przycisku</span>
+      {% set button_mode = (device.meta or {}).get('button_mode', 'bistable') %}
+      <select name="button_mode">
+        <option value="bistable" {% if button_mode == 'bistable' %}selected{% endif %}>Bistabilny z podświetleniem stanu</option>
+        <option value="monostable" {% if button_mode == 'monostable' %}selected{% endif %}>Monostabilny, podświetlany tylko przy wciśnięciu</option>
       </select>
     </label>
     <label>
@@ -55,10 +51,6 @@
     </label>
     <label><span>IP</span><input type="text" name="ip_address" value="{{ device.ip_address }}"></label>
     <label><span>Port</span><input type="number" name="port" value="{{ device.port }}"></label>
-    {% set channel_index = (device.meta or {}).get('channel_index', device.address_index) %}
-    {% set modbus_register_address = (device.meta or {}).get('modbus_register_address', device.address_index) %}
-    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
-    <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="{{ modbus_register_address }}" min="0"></label>
     {% set modbus_area = (device.meta or {}).get('modbus_area', 'coil') %}
     <label id="modbus-area-field">
       <span>Obszar Modbus</span>
@@ -68,13 +60,22 @@
         {% endfor %}
       </select>
     </label>
+    {% set channel_index = (device.meta or {}).get('channel_index', device.address_index) %}
+    {% set modbus_register_address = (device.meta or {}).get('modbus_register_address', device.address_index) %}
+    <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="{{ modbus_register_address }}" min="0"></label>
+    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
     <label><span>Priorytet</span><input type="number" name="priority" value="{{ device.priority }}" min="1" max="10"></label>
-    <label id="button-mode-field">
-      <span>Tryb przycisku</span>
-      {% set button_mode = (device.meta or {}).get('button_mode', 'bistable') %}
-      <select name="button_mode">
-        <option value="bistable" {% if button_mode == 'bistable' %}selected{% endif %}>Bistabilny z podświetleniem stanu</option>
-        <option value="monostable" {% if button_mode == 'monostable' %}selected{% endif %}>Monostabilny, podświetlany tylko przy wciśnięciu</option>
+    <label>
+      <span>Typ</span>
+      <select name="type">
+        <option value="light" {% if device.type == 'light' %}selected{% endif %}>Żarówka</option>
+        <option value="fan" {% if device.type == 'fan' %}selected{% endif %}>Wentylator</option>
+        <option value="socket" {% if device.type == 'socket' %}selected{% endif %}>Gniazdko</option>
+        <option value="ac" {% if device.type == 'ac' %}selected{% endif %}>Klimatyzator</option>
+        <option value="boiler" {% if device.type == 'boiler' %}selected{% endif %}>Piec</option>
+        <option value="heater" {% if device.type == 'heater' %}selected{% endif %}>Grzejnik</option>
+        <option value="kettle" {% if device.type == 'kettle' %}selected{% endif %}>Czajnik</option>
+        <option value="temperature_sensor" {% if device.type == 'temperature_sensor' %}selected{% endif %}>Czujnik temperatury</option>
       </select>
     </label>
     <label id="refresh-interval-field">

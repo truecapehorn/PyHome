@@ -12,21 +12,16 @@
     <label><span>Nazwa</span><input type="text" name="name" required></label>
     <label>
       <span>Pomieszczenie</span>
-      <select name="room_id" required>
-        {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
-      </select>
+      <input type="text" name="room_name" list="rooms-list" required>
+      <datalist id="rooms-list">
+        {% for room in rooms %}<option value="{{ room.name }}"></option>{% endfor %}
+      </datalist>
     </label>
-    <label>
-      <span>Typ</span>
-      <select name="type">
-        <option value="light">Żarówka</option>
-        <option value="fan">Wentylator</option>
-        <option value="socket">Gniazdko</option>
-        <option value="ac">Klimatyzator</option>
-        <option value="boiler">Piec</option>
-        <option value="heater">Grzejnik</option>
-        <option value="kettle">Czajnik</option>
-        <option value="temperature_sensor">Czujnik temperatury</option>
+    <label id="button-mode-field">
+      <span>Tryb przycisku</span>
+      <select name="button_mode">
+        <option value="bistable" selected>Bistabilny z podświetleniem stanu</option>
+        <option value="monostable">Monostabilny, podświetlany tylko przy wciśnięciu</option>
       </select>
     </label>
     <label>
@@ -48,8 +43,6 @@
     </label>
     <label><span>IP</span><input type="text" name="ip_address" required></label>
     <label><span>Port</span><input type="number" name="port" value="80"></label>
-    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="0" min="0"></label>
-    <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="1" min="0"></label>
     <label id="modbus-area-field">
       <span>Obszar Modbus</span>
       <select name="modbus_area">
@@ -58,12 +51,20 @@
         {% endfor %}
       </select>
     </label>
+    <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="1" min="0"></label>
+    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="0" min="0"></label>
     <label><span>Priorytet</span><input type="number" name="priority" value="5" min="1" max="10"></label>
-    <label id="button-mode-field">
-      <span>Tryb przycisku</span>
-      <select name="button_mode">
-        <option value="bistable" selected>Bistabilny z podświetleniem stanu</option>
-        <option value="monostable">Monostabilny, podświetlany tylko przy wciśnięciu</option>
+    <label>
+      <span>Typ</span>
+      <select name="type">
+        <option value="light">Żarówka</option>
+        <option value="fan">Wentylator</option>
+        <option value="socket">Gniazdko</option>
+        <option value="ac">Klimatyzator</option>
+        <option value="boiler">Piec</option>
+        <option value="heater">Grzejnik</option>
+        <option value="kettle">Czajnik</option>
+        <option value="temperature_sensor">Czujnik temperatury</option>
       </select>
     </label>
     <label id="refresh-interval-field">
