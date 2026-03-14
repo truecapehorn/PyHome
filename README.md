@@ -136,6 +136,9 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 - [x] Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
   - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
 
-- [ ] ....
+- [ ] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
+  - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokól,Ip, Port , Obszar Modbus, Adres Rejetru (Modbus), Priorytet. 
+  - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokól,Ip, Port , Kanał, Priorytet. 
 
-- [ ] .....
+- [ ] Dodac nowe pola wyboru dla Pola pomieszczen. ....
+- [ ] 
