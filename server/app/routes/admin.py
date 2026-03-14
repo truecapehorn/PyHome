@@ -15,7 +15,7 @@ BUTTON_MODES = {"bistable", "monostable"}
 SUPPORTED_PROTOCOLS = {"rest_http", "modbus_tcp"}
 MODBUS_AREAS = {"coil", "discrete_input", "input_register", "holding_register"}
 CONTROLLER_MODELS = [
-    "Fatek PLC",
+    "Sterownik PLC",
     "wLightBox",
     "wLightBoxS",
     "dimmerBox",

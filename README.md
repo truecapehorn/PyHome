@@ -104,11 +104,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 # TODO:
 
-- Dostosowanie aplikacji pod kątem dodanie obsługi urządzeń przez Modbus TCP. (Coils (00001-09999), Discrete Inputs (10001-19999), Input Registers (30001-39999), Holding Registers (40001-49999).)
--  Trzeba też pole wyboru "Protokół" na stronie edycji urzadzen zrobić wybieralne
-  - (rest_http, Modbus TCP). 
-- Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
-  - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.). 
+- [x] Dostosowanie aplikacji pod kątem dodanie obsługi urządzeń przez Modbus TCP. (Coils (00001-09999), Discrete Inputs (10001-19999), Input Registers (30001-39999), Holding Registers (40001-49999).)
 
   1. Coils (Cewki / Wyjścia binarne)
      - Typ danych: 1-bitowy (0 lub 1).
@@ -134,4 +130,12 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
      - Dostęp: Odczyt i Zapis (R/W).
      - Zastosowanie: Najbardziej uniwersalne rejestry. Służą do przechowywania parametrów konfiguracyjnych, nastaw (setpointów) oraz danych roboczych, które użytkownik może zmieniać.
      - Adresowanie: Zazwyczaj zakres 40001–49999
-- 
+
+- [x] Trzeba też pole wyboru "Protokół" na stronie edycji urzadzen zrobić wybieralne
+  - (rest_http, Modbus TCP). 
+- [x] Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
+  - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
+
+- [ ] ....
+
+- [ ] .....
