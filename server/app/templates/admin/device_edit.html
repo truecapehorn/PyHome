@@ -12,10 +12,11 @@
     <label><span>Nazwa</span><input type="text" name="name" value="{{ device.name }}" required></label>
     <label>
       <span>Pomieszczenie</span>
-      <input type="text" name="room_name" list="rooms-list" value="{{ device.room.name if device.room else '' }}" required>
-      <datalist id="rooms-list">
-        {% for room in rooms %}<option value="{{ room.name }}"></option>{% endfor %}
-      </datalist>
+      <select name="room_name" required>
+        {% for room in rooms %}
+        <option value="{{ room.name }}" {% if device.room and room.name == device.room.name %}selected{% endif %}>{{ room.name }}</option>
+        {% endfor %}
+      </select>
     </label>
     <label id="button-mode-field">
       <span>Tryb przycisku</span>
