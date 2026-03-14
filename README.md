@@ -143,19 +143,3 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisac wartość.
 - [x] Dodać możliwośc sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
-  
-  from yeelight import Bulb
-
-  bulb = Bulb("192.168.1.210") # Wpisz tu IP swojej żarówki
-  bulb.turn_on()   # Włącza żarówkę
-  bulb.turn_off()  # Wyłącza żarówkę
-  bulb.toggle()    # Przełącza stan (jeśli była włączona -> wyłączy, i na odwrót)
-  # Ustawienie konkretnej jasności
-  bulb.set_brightness(10)  # Bardzo ciemno
-  bulb.set_brightness(100) # Maksymalna jasność
-
-  # Jeśli chcesz płynne przejście (np. w ciągu 2 sekund):
-  bulb.set_brightness(50, duration=2000) 
-
-
-
