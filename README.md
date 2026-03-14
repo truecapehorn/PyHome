@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client] Chwilowe podświetlenie scen i lepszy feedback monostabilny:** przyciski scen nie pokazują już etykiet `Uruchom`/`Uruchomione` i podświetlają się tylko na moment kliknięcia. Dla przycisku monostabilnego poprawiono wizualne przytrzymanie: podczas trzymania jest podświetlony i pokazuje stan `Włączony`.
 - **[Client] Aktywny stan scen i stabilniejsze długie przytrzymanie monostabilne:** przyciski scen podświetlają się, gdy scena jest aktywna, a etykieta zmienia się na `Uruchomione`. Poprawiono też obsługę monostabilnego przycisku tak, aby długie przytrzymanie nie było zrywane przez odświeżenie UI.
 - **[Client] Monostabilny przycisk i sceny ze spójnym wyglądem:** w trybie monostabilnym etykieta przycisku pokazuje teraz `Wyłącz` lub `Włączony`, a podświetlenie zależy od faktycznego stanu urządzenia. Przyciski scen zostały wystylizowane tak, aby wyglądały jak przyciski sterowania urządzeniami.
 - **[Client+Server] Live-sync stanów ON/OFF urządzeń:** dashboard cyklicznie wywołuje synchronizację live, a backend odczytuje bieżące stany urządzeń z integracji sprzętowych i aktualizuje tylko te, które faktycznie się zmieniły (np. po zmianie z innej aplikacji lub przyciskiem ściennym). Dodatkowo klient nie nakłada równoległych odpytań, ma krótki cooldown po ręcznym kliknięciu i wstrzymuje polling podczas aktywnego sterowania (np. przeciąganie dimmera), żeby zachować płynność.

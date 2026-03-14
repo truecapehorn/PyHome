@@ -210,7 +210,7 @@ function renderRelayActions(device) {
   }
 
   const pressed = buttonMode === "monostable" && isMomentaryPressed(device.id);
-  const illuminated = device.last_state === "on";
+  const illuminated = buttonMode === "monostable" ? pressed || device.last_state === "on" : device.last_state === "on";
   const label = buttonMode === "monostable" ? (illuminated ? "Włączony" : "Wyłącz") : illuminated ? "Włączone" : "Wyłączone";
 
   return `
@@ -283,6 +283,7 @@ function bindMonostableButton(button) {
     }
 
     event.preventDefault();
+    setMonostableButtonVisualState(deviceId, true);
     startMomentaryPress(deviceId, { pointerId: event.pointerId });
   });
 
@@ -292,6 +293,7 @@ function bindMonostableButton(button) {
     }
 
     event.preventDefault();
+    setMonostableButtonVisualState(deviceId, true);
     startMomentaryPress(deviceId, { pointerId: null });
   });
 
@@ -301,8 +303,24 @@ function bindMonostableButton(button) {
     }
 
     event.preventDefault();
+    setMonostableButtonVisualState(deviceId, false);
     endMomentaryPress(deviceId);
   });
+}
+
+function setMonostableButtonVisualState(deviceId, isPressed) {
+  const key = String(deviceId);
+  const button = elements.roomsGrid?.querySelector(
+    `.device-toggle[data-control-mode="monostable"][data-device-id="${key}"]`,
+  );
+  if (!button) {
+    return;
+  }
+
+  button.classList.toggle("is-pressed", isPressed);
+  button.classList.toggle("is-lit", isPressed);
+  button.setAttribute("aria-pressed", isPressed ? "true" : "false");
+  button.textContent = isPressed ? "Włączony" : "Wyłącz";
 }
 
 function getButtonMode(device) {
@@ -370,6 +388,7 @@ function startMomentaryPress(deviceId, { pointerId } = {}) {
   enqueueDeviceAction(key, () => controlDevice(key, "set_state", "on", { refreshDashboard: false, syncDevice: false })).catch(
     async (error) => {
       activeMomentaryButtons.delete(key);
+      setMonostableButtonVisualState(key, false);
       renderRooms();
       showNotice(`Nie udało się wcisnąć przycisku: ${error.message}`, "error");
       console.error(error);
@@ -385,6 +404,7 @@ function endMomentaryPress(deviceId) {
   }
 
   activeMomentaryButtons.delete(key);
+  setMonostableButtonVisualState(key, false);
 
   enqueueDeviceAction(key, () => controlDevice(key, "set_state", "off", { refreshDashboard: true })).catch(async (error) => {
     showNotice(`Nie udało się zwolnić przycisku: ${error.message}`, "error");
@@ -413,17 +433,15 @@ function renderScenes() {
   elements.scenesList.innerHTML = state.scenes
     .map(
       (scene) => {
-        const active = Boolean(scene.is_active);
         return `
         <button
           type="button"
-          class="device-toggle scene-chip scene-chip-trigger ${active ? "is-lit" : ""}"
+          class="device-toggle scene-chip scene-chip-trigger"
           data-scene-id="${scene.id}"
-          aria-pressed="${active ? "true" : "false"}"
+          aria-pressed="false"
         >
           <span>${scene.name}</span>
           <small>${scene.devices.length} urządzeń</small>
-          <small class="scene-status">${active ? "Uruchomione" : "Uruchom"}</small>
         </button>
       `;
       },
@@ -432,6 +450,9 @@ function renderScenes() {
 
   elements.scenesList.querySelectorAll(".scene-chip-trigger[data-scene-id]").forEach((card) => {
     card.addEventListener("click", async () => {
+      card.disabled = true;
+      card.classList.add("is-triggered", "is-pressed");
+      card.setAttribute("aria-pressed", "true");
       try {
         const result = await api(`/scenes/${card.dataset.sceneId}/activate`, {
           method: "POST",
@@ -450,6 +471,12 @@ function renderScenes() {
       } catch (error) {
         showNotice(`Nie udało się uruchomić sceny: ${error.message}`, "error");
         console.error(error);
+      } finally {
+        card.disabled = false;
+        setTimeout(() => {
+          card.classList.remove("is-triggered", "is-pressed");
+          card.setAttribute("aria-pressed", "false");
+        }, 220);
       }
     });
   });

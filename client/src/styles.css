@@ -438,13 +438,10 @@ body {
   color: var(--muted);
 }
 
-.scene-status {
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.scene-chip-trigger.is-lit .scene-status {
-  color: var(--text);
+.scene-chip-trigger.is-triggered {
+  border-color: rgba(41, 199, 172, 0.58);
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
 }
 
 .schedule-card span,
