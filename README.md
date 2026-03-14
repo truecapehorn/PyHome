@@ -99,3 +99,37 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 - **[Server] Edycja zapisanych scen i harmonogramów:** dodano osobne strony edycji dla istniejących rekordów `Scene` i `Schedule` wraz z możliwością zmiany przypisanych urządzeń oraz parametrów czasu/aktywności. Tabele `Scene` i `Schedule` zawierają teraz akcję „Edytuj”.
 - **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.
+
+# TODO:
+
+- Dostosowanie aplikacji pod kątem dodanie obsługi urządzeń przez Modbus TCP. (Coils (00001-09999), Discrete Inputs (10001-19999), Input Registers (30001-39999), Holding Registers (40001-49999).)
+-  Trzeba też pole wyboru "Protokół" na stronie edycji urzadzen zrobić wybieralne
+  - (rest_http, Modbus TCP). 
+- Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
+  - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.). 
+
+  1. Coils (Cewki / Wyjścia binarne)
+     - Typ danych: 1-bitowy (0 lub 1).
+     - Dostęp: Odczyt i Zapis (R/W).
+     - Zastosowanie: Sterowanie wyjściami cyfrowymi, np. włączanie/- wyłączanie przekaźnika, silnika czy lampki.
+     - Adresowanie: Zazwyczaj zakres 00001–09999. 
+
+  2. Discrete Inputs (Wejścia dyskretne)
+
+     - Typ danych: 1-bitowy (0 lub 1).
+     - Dostęp: Tylko Odczyt (RO).
+     - Zastosowanie: Monitorowanie stanu wejść cyfrowych, np. czujników krańcowych, przycisków lub stanów alarmowych.
+     - Adresowanie: Zazwyczaj zakres 10001–19999. 
+
+  3. Input Registers (Rejestry wejściowe)
+     - Typ danych: 16-bitowy (liczba całkowita).
+     - Dostęp: Tylko Odczyt (RO).
+     - Zastosowanie: Przechowywanie danych pomiarowych z zewnątrz, np. aktualna temperatura, ciśnienie czy natężenie prądu odczytane z przetwornika analogowego.
+     - Adresowanie: Zazwyczaj zakres 30001–39999. 
+
+  4. Holding Registers (Rejestry przechowywania)
+     - Typ danych: 16-bitowy (liczba całkowita).
+     - Dostęp: Odczyt i Zapis (R/W).
+     - Zastosowanie: Najbardziej uniwersalne rejestry. Służą do przechowywania parametrów konfiguracyjnych, nastaw (setpointów) oraz danych roboczych, które użytkownik może zmieniać.
+     - Adresowanie: Zazwyczaj zakres 40001–49999
+- 
