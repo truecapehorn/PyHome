@@ -57,7 +57,7 @@ if (-not (Test-VenvValid)) {
     Write-Host "[INFO] Tworze srodowisko wirtualne przez: $SYS_PYTHON" -ForegroundColor Yellow
     & $SYS_PYTHON -m venv $VENV_DIR
     if (-not (Test-Path $VENV_PY)) {
-        Write-Host "[ERROR] Nie udalo sie utworzyc .venv" -ForegroundColor Red
+        Write-Host "[ERROR] Nie udało sie utworzyc .venv" -ForegroundColor Red
         exit 1
     }
 }
@@ -66,7 +66,7 @@ Write-Host "[INFO] Aktualizuje pip i instaluje zaleznosci..." -ForegroundColor Y
 & $PIP_EXE install --upgrade pip -q
 & $PIP_EXE install -r "$BASE_DIR\server\requirements.txt" -q
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[ERROR] Instalacja zaleznosci nie powiodla sie." -ForegroundColor Red
+    Write-Host "[ERROR] Instalacja zaleznosci nie powiodła sie." -ForegroundColor Red
     exit 1
 }
 Write-Host "[OK] Zaleznosci gotowe." -ForegroundColor Green
@@ -105,7 +105,7 @@ while ($elapsed -lt $timeout) {
 }
 
 if (-not $ready) {
-    Write-Host "[ERROR] Server nie uruchomil sie w ciagu ${timeout}s. Sprawdz okno 'PyHome SERVER'." -ForegroundColor Red
+    Write-Host "[ERROR] Server nie uruchomił sie w ciagu ${timeout}s. Sprawdz okno 'PyHome SERVER'." -ForegroundColor Red
     exit 1
 }
 Write-Host "[OK] Server gotowy." -ForegroundColor Green

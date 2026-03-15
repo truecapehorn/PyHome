@@ -6,10 +6,21 @@
     "checkboxów",
     "dashboardu",
     "Fatek",
+    "Flaskiem",
+    "Flasku",
+    "Fotowoltaiki",
+    "HVAC",
+    "linuxowy",
+    "Optoizolowane",
     "PyHome",
+    "pyvenv",
+    "responsywny",
     "setpointów",
+    "Supla",
+    "Tuya",
     "venv",
-    "Yeelight"
+    "Yeelight",
+    "Zamel"
   ],
   "ignorePaths": [
     ".git",

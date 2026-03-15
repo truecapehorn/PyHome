@@ -68,10 +68,10 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 	* Logowanie zdarzeń jak alarmy, powiadomienia, stany urządzeń, wskazania czujników.
 
 
-* **Aplikacja kilencka** komunikująca się z serwerem. Ma ona za zadanie wyświetlanie i sterowanie:
+* **Aplikacja kliencka** komunikująca się z serwerem. Ma ona za zadanie wyświetlanie i sterowanie:
 	* Wizualizacja (CSS Grid)
 	* Sterowanie oświetleniem.
-	* Sterowanie grzejnikowymi siłownikami termolektrycznymi.
+	* Sterowanie grzejnikowymi siłownikami termoelektrycznymi.
 	* Odbieranie danych z czujników temperatury.
 	* Sterowanie bramami garazowymi.
 	* Sterowanie urządzeniami według harmonogramu, zarządzanie harmonogramem.
@@ -83,7 +83,7 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 ### Dodatkowe właściwości
   
 * **Dostęp zdalny** aby zapewnić sterowanie domem, poza zasięgiem domowej sieci WIFI (najlepiej działający bez zewnetrznego IP). Ale wszystkie dane musza się znajdowac na serwerze domowym!.
-* Działanie przycisków z podrzymaniem (**bistabilne**) z podświetleniem.
+* Działanie przycisków z podtrzymaniem (**bistabilne**) z podświetleniem.
 * Działanie przycisków bez potrzymania (**monostabilne**).  
 * Komunikacja z urządzeniami poprzez protokóły **http rest**, **Modbus TCP**, **MQTT**,.
 
@@ -133,7 +133,7 @@ Proponowany schemat relacyjny zapewniający elastyczność:
 9. **DeviceLog**: `id`, `device_id` (FK), `value`, `timestamp` 	(historia zmian stanów urządzeń i odczytów z czujników temperatury)
 10. **Settings**: `APIKEY` (Klucz po który bedzie uwierzytelniał komunikacje miedzy klientem a serwerem)
 
-#### Przykład wdrożenia tabeli pośredniczączej ScheduleDevices w kodzie SQLAlchemy
+#### Przykład wdrożenia tabeli pośredniczącej ScheduleDevices w kodzie SQLAlchemy
 
 	from flask_sqlalchemy import SQLAlchemy
 
@@ -265,7 +265,7 @@ Aby interfejs na tablecie (Kiosk) był płynny i nowoczesny, używamy dwóch uzu
 Interfejs zaprojektowany specjalnie pod tablet zamontowany na ścianie (tryb Kiosk).
 
 ### Technologie:
-*   **Frontend:** HTML5, CSS3 (z wykorzystaniem **CSS Grid** dla responsywnego układu kaflowego).
+*   **Frontend:** HTML5, CSS3 (z wykorzystaniem **CSS Grid** dla responsywny układu kaflowego).
 *   **Interakcja:** JavaScript (Hybryda: **Fetch API** do akcji + **Socket.IO** do nasłuchu zmian).
 *   **Jinja2:** Serwer Flask dynamicznie generuje szkielet strony na podstawie bazy danych.
 
@@ -315,3 +315,73 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 
 ---
 *Opracowano dla projektu PyHome - v2.0 (Wersja Kompletna)*
+
+# TODO:
+
+- [x] Dostosowanie aplikacji pod kątem dodanie obsługi urządzeń przez Modbus TCP. (Coils (00001-09999), Discrete Inputs (10001-19999), Input Registers (30001-39999), Holding Registers (40001-49999).)
+
+  1. Coils (Cewki / Wyjścia binarne)
+     - Typ danych: 1-bitowy (0 lub 1).
+     - Dostęp: Odczyt i Zapis (R/W).
+     - Zastosowanie: Sterowanie wyjściami cyfrowymi, np. włączanie/- wyłączanie przekaźnika, silnika czy lampki.
+     - Adresowanie: Zazwyczaj zakres 00001–09999. 
+
+  2. Discrete Inputs (Wejścia dyskretne)
+
+     - Typ danych: 1-bitowy (0 lub 1).
+     - Dostęp: Tylko Odczyt (RO).
+     - Zastosowanie: Monitorowanie stanu wejść cyfrowych, np. czujników krańcowych, przycisków lub stanów alarmowych.
+     - Adresowanie: Zazwyczaj zakres 10001–19999. 
+
+  3. Input Registers (Rejestry wejściowe)
+     - Typ danych: 16-bitowy (liczba całkowita).
+     - Dostęp: Tylko Odczyt (RO).
+     - Zastosowanie: Przechowywanie danych pomiarowych z zewnątrz, np. aktualna temperatura, ciśnienie czy natężenie prądu odczytane z przetwornika analogowego.
+     - Adresowanie: Zazwyczaj zakres 30001–39999. 
+
+  4. Holding Registers (Rejestry przechowywania)
+     - Typ danych: 16-bitowy (liczba całkowita).
+     - Dostęp: Odczyt i Zapis (R/W).
+     - Zastosowanie: Najbardziej uniwersalne rejestry. Służą do przechowywania parametrów konfiguracyjnych, nastaw (setpointów) oraz danych roboczych, które użytkownik może zmieniać.
+     - Adresowanie: Zazwyczaj zakres 40001–49999
+
+- [x] Trzeba też pole wyboru "Protokół" na stronie edycji urzadzen zrobić wybieralne
+  - (rest_http, Modbus TCP). 
+- [x] Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
+  - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
+
+- [x] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
+  - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Obszar Modbus, Adres Rejestru (Modbus), Priorytet. 
+  - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Kanał, Priorytet. 
+
+- [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisać wartość. (Zrealizowano: pole jest teraz edytowalne, użytkownik może wpisać dowolną nazwę pomieszczenia)
+- [x] Dodać możliwość sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
+- [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome.
+- [x] Po stronie klienta. 
+  - Przeniesc Harmonogramy do innego okna.
+  - Przenieść Ostanie zdarzenia do innego okna
+  - Dodac odnośniki na głównej stronie
+  - Zrobic tak aby Harmonogramy były edytowalne z poziomu clienta. Dodawanie, edycja, kasowanie .UI takie same jak na kliencie
+  - Zrobić aby Scen y tez można było edytowac, kasować, dodawać. UI takie same jak na kliencie
+  - Zrobić tak, że jak klikne na pole czujnika temperatury , to chce aby otwierało sie okno z wykresem temperatury. Chce aby można było wybierać zakres czasowy wykresu. 
+- [x] Na kliencie. Przenieść sceny na górę pod linki gdzie są harmonogramy i zdarzenia.
+- [x] Zrobic funkcjonalność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
+- [ ] Dodac obsługe urządzeń Tuya. Dodac nowy plik w services do ich obsługi i obsługe urzadzen w Devices tabela.
+  - Tuya Smart Inc.:,192.168.1.211
+  - Tuya Smart Inc.:,192.168.1.84
+  - Tuya Smart Inc.:,192.168.1.69
+
+    - Tuya Device ID — ID urządzenia z aplikacji Tuya / Smart Life
+    - Tuya Local Key — klucz lokalny z portalu Tuya IoT Platform
+    - Wersja protokołu Tuya — 3.1 / 3.3 / 3.4 / 3.5 (domyślnie 3.3)
+    - Pole DPS Index (wcześniej "Kanał BleBox") pokazuje się dla Tuya i zmienia etykietę na DPS Index (Tuya) — dla switcha wpisz 1
+
+    Jak zdobyć Device ID i Local Key: Wejdź na iot.tuya.com → Cloud → swój projekt → urządzenia — tam znajdziesz Device ID i Local Key dla każdego urządzenia.
+  - [ ] Usunac narazie z pól wyboru urządzenia Tuya. 
+  - [x] Dodać sterowanie grupowe. Czyli sterowanie grupą urządzeń on/off 
+    - Przycisk na kliencie jak w scenach tylko ze bistabilny z sygnalizacją on/off.
+    - Pozycja na samym dole ekranu klienta
+    - Możliwość dodawania i edycji i usunięcia scen grupowych z poziomu serwera i klienta.
+    - Osobne okno na serwerze do zarządzania tymi scenami.
+  
+  - [ ] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
