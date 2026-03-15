@@ -671,6 +671,7 @@ def _protocol_options() -> list[dict[str, str]]:
     return [
         {"value": "rest_http", "label": "rest_http"},
         {"value": "modbus_tcp", "label": "Modbus TCP"},
+        {"value": "tuya", "label": "Tuya (lokalny)"},
     ]
 
 
