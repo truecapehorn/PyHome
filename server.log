@@ -1,0 +1,195 @@
+Werkzeug appears to be used in a production deployment. Consider switching to a production web server instead.
+ * Serving Flask app 'app'
+ * Debug mode: on
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.1.101:5000
+[33mPress CTRL+C to quit[0m
+ * Restarting with stat
+[2026-03-15 11:19:16,302] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:19:16,355] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+Werkzeug appears to be used in a production deployment. Consider switching to a production web server instead.
+ * Debugger is active!
+ * Debugger PIN: 237-149-711
+[2026-03-15 11:19:22,455] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:19:22,504] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+192.168.1.64 - - [15/Mar/2026 11:20:21] "GET / HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:21] "GET /static/admin_table_sort.js HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:21] "GET /static/admin.css HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:22] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+192.168.1.64 - - [15/Mar/2026 11:20:23] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:24] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:25] "[35m[1mGET /socket.io/?EIO=4&transport=websocket HTTP/1.1[0m" 500 -
+Error on request:
+Traceback (most recent call last):
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 370, in run_wsgi
+    execute(self.server.app)
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 336, in execute
+    write(b"")
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 261, in write
+    assert status_set is not None, "write() before start_response"
+AssertionError: write() before start_response
+192.168.1.64 - - [15/Mar/2026 11:20:25] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:25] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:36] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:37] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:46] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:48] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:56] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:20:59] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:06] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:07] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:16] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:18] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:26] "OPTIONS /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:26] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:28] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:28] "POST /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:36] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:21:37] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:22:00] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:22:02] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:22:26] "OPTIONS /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:22:27] "POST /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:23:00] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:23:02] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:23:26] "OPTIONS /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:23:28] "POST /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:00] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:01] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:26] "OPTIONS /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:28] "POST /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:37] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:37] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:39] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:39] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:39] "[35m[1mGET /socket.io/?EIO=4&transport=websocket HTTP/1.1[0m" 500 -
+Error on request:
+Traceback (most recent call last):
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 370, in run_wsgi
+    execute(self.server.app)
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 336, in execute
+    write(b"")
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 261, in write
+    assert status_set is not None, "write() before start_response"
+AssertionError: write() before start_response
+192.168.1.64 - - [15/Mar/2026 11:24:39] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:40] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:50] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:50] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:51] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:24:52] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:00] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:02] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:03] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:04] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:10] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:10] "[35m[1mGET /socket.io/?EIO=4&transport=websocket HTTP/1.1[0m" 500 -
+Error on request:
+Traceback (most recent call last):
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 370, in run_wsgi
+    execute(self.server.app)
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 336, in execute
+    write(b"")
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 261, in write
+    assert status_set is not None, "write() before start_response"
+AssertionError: write() before start_response
+192.168.1.64 - - [15/Mar/2026 11:25:10] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:10] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:11] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:21] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:22] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:22] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:23] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:31] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:33] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:34] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:35] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:41] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:41] "OPTIONS /api/device/1/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:44] "POST /api/device/1/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:44] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:44] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:44] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:46] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:47] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:51] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:52] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:55] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:56] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:58] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:25:59] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:01] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:01] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:02] "[35m[1mGET /socket.io/?EIO=4&transport=websocket HTTP/1.1[0m" 500 -
+Error on request:
+Traceback (most recent call last):
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 370, in run_wsgi
+    execute(self.server.app)
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 336, in execute
+    write(b"")
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 261, in write
+    assert status_set is not None, "write() before start_response"
+AssertionError: write() before start_response
+192.168.1.64 - - [15/Mar/2026 11:26:02] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:03] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:06] "GET / HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:06] "[36mGET /static/admin_table_sort.js HTTP/1.1[0m" 304 -
+192.168.1.64 - - [15/Mar/2026 11:26:06] "[36mGET /static/admin.css HTTP/1.1[0m" 304 -
+192.168.1.64 - - [15/Mar/2026 11:26:13] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:15] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:15] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:15] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:23] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:24] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:27] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:27] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:33] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:33] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:39] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:39] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:43] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:44] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:48] "OPTIONS /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:48] "GET /api/bootstrap HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:50] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:51] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:53] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:26:55] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:03] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:03] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:03] "OPTIONS /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:04] "POST /api/device/10/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:04] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:04] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:13] "OPTIONS /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:14] "POST /api/device/14/control HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:14] "OPTIONS /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:15] "POST /api/devices/sync-states HTTP/1.1" 200 -
+192.168.1.64 - - [15/Mar/2026 11:27:22] "[35m[1mGET /socket.io/?EIO=4&transport=websocket HTTP/1.1[0m" 500 -
+Error on request:
+Traceback (most recent call last):
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 370, in run_wsgi
+    execute(self.server.app)
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 336, in execute
+    write(b"")
+  File "/home/pi/python_scripts/PyHome/.venv/lib/python3.10/site-packages/werkzeug/serving.py", line 261, in write
+    assert status_set is not None, "write() before start_response"
+AssertionError: write() before start_response
+[2026-03-15 11:29:20,363] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:29:20,411] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:29:25,669] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:29:26,904] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:39:23,154] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:39:23,203] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:39:30,484] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:39:30,546] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:49:25,430] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:49:25,515] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:49:34,014] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:49:34,073] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:59:27,731] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:59:27,779] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+[2026-03-15 11:59:36,451] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
+[2026-03-15 11:59:37,698] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)

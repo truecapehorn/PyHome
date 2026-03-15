@@ -76,9 +76,13 @@ Skrypt:
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
 
-*Ostatnia aktualizacja: 14 marca 2026*
+*Ostatnia aktualizacja: 15 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Client+Server] Pełne zarządzanie Scenami i Harmonogramami z poziomu klienta:** Sceny i Harmonogramy można teraz dodawać, edytować i usuwać bezpośrednio z pulpitu klienta — formularze otwierają się w modalach z spójnym ciemnym interfejsem. Serwer udostępnia nowe endpointy REST: `POST/PUT/DELETE /api/scenes`, `POST/PUT/DELETE /api/schedules`.
+- **[Client] Harmonogramy i Ostatnie zdarzenia przeniesione do osobnych okien modalnych:** Główna strona klienta ma teraz przyciski szybkiej nawigacji otwierające modalne okna dla Harmonogramów (z CRUD) i Ostatnich zdarzeń.
+- **[Client] Wykres temperatury z wyborem zakresu czasowego:** Kliknięcie na przycisk 📈 przy czujniku temperatury otwiera okno modalne z wykresem (Chart.js) i wyborem zakresu: 1 godz., 24 godz., 7 dni, 30 dni.
 
 - **[Client] Monostabilny bez tekstu na przycisku:** z przycisku monostabilnego usunięto widoczne etykiety `Wyłącz` i `Włączony`, pozostawiając wyłącznie sygnalizację stanem podświetlenia.
 - **[Client] Chwilowe podświetlenie scen i lepszy feedback monostabilny:** przyciski scen nie pokazują już etykiet `Uruchom`/`Uruchomione` i podświetlają się tylko na moment kliknięcia. Dla przycisku monostabilnego poprawiono wizualne przytrzymanie: podczas trzymania jest podświetlony i pokazuje stan `Włączony`.
@@ -148,4 +152,13 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisac wartość.
 - [x] Dodać możliwość sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
-- [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome. 
+- [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome.
+- [x] Po stronie klienta. 
+  - Przeniesc Harmonogramy do innego okna.
+  - Przenieśc Ostanie zdarzenia do innego okna
+  - Dodac odnośniki na głonej stronie
+  - Zrobic tak aby Harmonogramy były edytowalne z poziomu clienta. Dodawanie, edycja, kasowanie .UI takie same jak na kliencie
+  - Zrobić aby Sceny tez można było edytowac, kasować, dodawać. UI takie same jak na kliencie
+  - Zrobić tak, że jak klinkne na pole czujnika temperatury , to chce aby otwierało sie okno z wykresen temperatury. Chce aby można było wybierać zakres czasowy wykresu. 
+- [ ] Na kliencie. Przenieść sceny na górę pod linki gdze są harmonogramy i zdarzenia.
+- [ ] 

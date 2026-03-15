@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from flask import Blueprint, abort, current_app, jsonify, request
 
-from ..models import Device, DeviceLog, Scene, Schedule, Temperature
+from ..models import Device, DeviceLog, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, Temperature
+from ..extensions import db
 from ..services.device_service import (
     activate_scene,
     build_dashboard_payload,
     build_device_payload,
     build_log_payload,
+    build_scene_payload,
     build_schedule_payload,
     control_device,
     refresh_device,
@@ -120,11 +122,6 @@ def sensors_history():
     return jsonify([build_log_payload(record) for record in records])
 
 
-@api_bp.get("/scenes")
-def scenes():
-    return jsonify(build_dashboard_payload()["scenes"])
-
-
 @api_bp.post("/scenes/<int:scene_id>/activate")
 def activate_scene_route(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
@@ -142,3 +139,176 @@ def activate_scene_route(scene_id: int):
 def schedules():
     records = Schedule.query.order_by(Schedule.name.asc()).all()
     return jsonify([build_schedule_payload(record) for record in records])
+
+
+@api_bp.get("/schedules/<int:schedule_id>")
+def get_schedule(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+    return jsonify(build_schedule_payload(schedule))
+
+
+@api_bp.post("/schedules")
+def create_schedule():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Nazwa jest wymagana."}), 400
+
+    schedule = Schedule(
+        name=name,
+        room_id=data.get("room_id") or None,
+        week_day=data.get("week_day") or "1-7",
+        start_time=data.get("start_time") or "18:00",
+        stop_time=data.get("stop_time") or "23:00",
+        is_enabled=bool(data.get("is_enabled", True)),
+    )
+    db.session.add(schedule)
+    db.session.flush()
+
+    for device_id in (data.get("device_ids") or []):
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+    for scene_id in (data.get("scene_ids") or []):
+        db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=int(scene_id)))
+
+    db.session.commit()
+    return jsonify(build_schedule_payload(schedule)), 201
+
+
+@api_bp.put("/schedules/<int:schedule_id>")
+def update_schedule(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Nazwa jest wymagana."}), 400
+
+    schedule.name = name
+    schedule.room_id = data.get("room_id") or None
+    schedule.week_day = data.get("week_day") or schedule.week_day
+    schedule.start_time = data.get("start_time") or schedule.start_time
+    schedule.stop_time = data.get("stop_time") or schedule.stop_time
+    schedule.is_enabled = bool(data.get("is_enabled", schedule.is_enabled))
+
+    ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for device_id in (data.get("device_ids") or []):
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+
+    ScheduleScene.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for scene_id in (data.get("scene_ids") or []):
+        db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=int(scene_id)))
+
+    db.session.commit()
+    return jsonify(build_schedule_payload(schedule))
+
+
+@api_bp.delete("/schedules/<int:schedule_id>")
+def delete_schedule(schedule_id: int):
+    schedule = Schedule.query.get_or_404(schedule_id)
+    db.session.delete(schedule)
+    db.session.commit()
+    return jsonify({"status": "ok"})
+
+
+@api_bp.get("/scenes")
+def scenes():
+    return jsonify(build_dashboard_payload()["scenes"])
+
+
+@api_bp.get("/scenes/<int:scene_id>")
+def get_scene(scene_id: int):
+    scene = Scene.query.get_or_404(scene_id)
+    return jsonify(build_scene_payload(scene))
+
+
+@api_bp.post("/scenes")
+def create_scene():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    devices = data.get("devices") or []
+    if not name or not devices:
+        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urządzenia."}), 400
+
+    scene = Scene(name=name)
+    db.session.add(scene)
+    db.session.flush()
+
+    for item in devices:
+        target_state = item.get("target_state", "on")
+        if target_state not in {"on", "off"}:
+            target_state = "on"
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(item["device_id"]), target_state=target_state))
+
+    db.session.commit()
+    return jsonify(build_scene_payload(scene)), 201
+
+
+@api_bp.put("/scenes/<int:scene_id>")
+def update_scene(scene_id: int):
+    scene = Scene.query.get_or_404(scene_id)
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    devices = data.get("devices") or []
+    if not name or not devices:
+        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urządzenia."}), 400
+
+    scene.name = name
+    SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
+    for item in devices:
+        target_state = item.get("target_state", "on")
+        if target_state not in {"on", "off"}:
+            target_state = "on"
+        db.session.add(SceneDevice(scene_id=scene.id, device_id=int(item["device_id"]), target_state=target_state))
+
+    db.session.commit()
+    return jsonify(build_scene_payload(scene))
+
+
+@api_bp.delete("/scenes/<int:scene_id>")
+def delete_scene_route(scene_id: int):
+    scene = Scene.query.get_or_404(scene_id)
+    db.session.delete(scene)
+    db.session.commit()
+    return jsonify({"status": "ok"})
+
+
+@api_bp.get("/device/<int:device_id>/temperature/history")
+def temperature_history(device_id: int):
+    from datetime import timedelta
+    device = Device.query.get_or_404(device_id)
+    range_param = request.args.get("range", "24h")
+    ranges = {
+        "1h": timedelta(hours=1),
+        "24h": timedelta(hours=24),
+        "7d": timedelta(days=7),
+        "30d": timedelta(days=30),
+    }
+    from datetime import datetime as dt
+    delta = ranges.get(range_param, timedelta(hours=24))
+    cutoff = dt.utcnow() - delta
+    records = (
+        Temperature.query
+        .filter(Temperature.device_id == device_id, Temperature.timestamp >= cutoff)
+        .order_by(Temperature.timestamp.asc())
+        .all()
+    )
+    return jsonify({
+        "device_id": device_id,
+        "device_name": device.name,
+        "range": range_param,
+        "records": [
+            {"timestamp": r.timestamp.isoformat(), "value": r.value, "unit": r.unit}
+            for r in records
+        ],
+    })
+
+
+@api_bp.get("/rooms-list")
+def rooms_list():
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return jsonify([{"id": r.id, "name": r.name} for r in rooms])
+
+
+@api_bp.get("/devices-list")
+def devices_list():
+    devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
+    return jsonify([{"id": d.id, "name": d.name, "room_id": d.room_id} for d in devices])
