@@ -6,7 +6,7 @@ from flask import current_app
 
 from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
-from .device_service import activate_scene, control_device
+from .device_service import activate_scene, control_device, sync_live_device_states
 
 
 _started = False
@@ -23,6 +23,7 @@ def start_scheduler(app) -> None:
     _started = True
     socketio.start_background_task(_scheduler_loop, app)
     socketio.start_background_task(_temperature_logger_loop, app)
+    socketio.start_background_task(_device_state_poller_loop, app)
 
 
 def _scheduler_loop(app) -> None:
@@ -30,6 +31,38 @@ def _scheduler_loop(app) -> None:
         with app.app_context():
             process_due_schedules()
         socketio.sleep(20)
+
+
+def _device_state_poller_loop(app) -> None:
+    """Pętla w tle: cyklicznie odpytuje sprzęt w trybie live i pushuje zmiany przez Socket.IO."""
+    with app.app_context():
+        interval = app.config["DEVICE_STATE_POLL_INTERVAL"]
+        mode = app.config["DEVICE_BRIDGE_MODE"]
+
+    if mode != "live":
+        # W trybie mock poller nie ma sensu — nie startujemy pętli.
+        return
+
+    while True:
+        try:
+            with app.app_context():
+                result = sync_live_device_states()
+                if result["updated"] > 0:
+                    import logging
+                    logging.getLogger(__name__).debug(
+                        "[Poller] Zaktualizowano %d/%d urządzeń.",
+                        result["updated"], result["polled"],
+                    )
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("[Poller] Błąd odpytywania stanów: %s", exc)
+            try:
+                with app.app_context():
+                    from ..extensions import db
+                    db.session.rollback()
+            except Exception:
+                pass
+        socketio.sleep(interval)
 
 
 def _temperature_logger_loop(app) -> None:

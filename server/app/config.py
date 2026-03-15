@@ -21,3 +21,5 @@ class Config:
     BLEBOX_TIMEOUT = float(os.getenv("PYHOME_BLEBOX_TIMEOUT", "2.5"))
     MODBUS_TIMEOUT = float(os.getenv("PYHOME_MODBUS_TIMEOUT", "2.5"))
     CORS_ORIGINS = os.getenv("PYHOME_CORS_ORIGINS", "*")
+    # Jak często (w sekundach) serwer odpytuje sprzęt w trybie live i pushuje zmiany przez Socket.IO.
+    DEVICE_STATE_POLL_INTERVAL = int(os.getenv("PYHOME_DEVICE_STATE_POLL_INTERVAL", "10"))
