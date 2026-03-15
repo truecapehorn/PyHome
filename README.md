@@ -143,9 +143,9 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
   - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
 
 - [x] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
-  - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokól,Ip, Port , Obszar Modbus, Adres Rejetru (Modbus), Priorytet. 
-  - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokól,Ip, Port , Kanał, Priorytet. 
+  - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Obszar Modbus, Adres Rejestru (Modbus), Priorytet. 
+  - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Kanał, Priorytet. 
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisac wartość.
-- [x] Dodać możliwośc sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
+- [x] Dodać możliwość sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
 - [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome. 

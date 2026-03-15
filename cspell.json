@@ -2,7 +2,13 @@
   "version": "0.2",
   "language": "en,pl",
   "words": [
+    "Bulp",
+    "checkboxów",
+    "dashboardu",
+    "Fatek",
     "PyHome",
+    "setpointów",
+    "venv",
     "Yeelight"
   ],
   "ignorePaths": [
