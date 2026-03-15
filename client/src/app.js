@@ -329,9 +329,10 @@ function bindRoomControls() {
       try {
         const action = button.dataset.action;
         const liveSyncAction = action === "dim_up" || action === "dim_down" || action === "set_brightness";
+        // syncDevice=true zapewnia natychmiastową aktualizację kafelka bez czekania na bootstrap.
         await controlDevice(button.dataset.deviceId, action, button.dataset.value, {
           refreshDashboard: !liveSyncAction,
-          syncDevice: liveSyncAction,
+          syncDevice: true,
         });
       } catch (error) {
         showNotice(`Nie udało się wykonać akcji: ${error.message}`, "error");
@@ -1464,13 +1465,47 @@ function findDeviceById(deviceId) {
   return null;
 }
 
+function findDeviceInState(deviceId) {
+  for (const room of state.rooms) {
+    const found = room.devices.find((d) => d.id === deviceId);
+    if (found) return found;
+  }
+  return null;
+}
+
 function upsertDevice(device) {
   // Niemutowalna aktualizacja: podmieniamy tylko urządzenie o pasującym id.
   state.rooms = state.rooms.map((room) => ({
     ...room,
     devices: room.devices.map((entry) => (entry.id === device.id ? device : entry)),
   }));
+
+  // Recompute group is_on based on actual device states in state.rooms.
+  state.groups = state.groups.map((group) => {
+    if (!group.devices || group.devices.length === 0) return group;
+    const isOn = group.devices.every((m) => {
+      const d = findDeviceInState(m.device_id);
+      return d && d.type !== "temperature_sensor" && d.last_state === "on";
+    });
+    return { ...group, is_on: isOn };
+  });
+
+  // Recompute scene is_active based on actual device states in state.rooms.
+  state.scenes = state.scenes.map((scene) => {
+    const switchable = (scene.devices || []).filter((link) => {
+      const d = findDeviceInState(link.device_id);
+      return d && d.type !== "temperature_sensor";
+    });
+    const isActive = switchable.length > 0 && switchable.every((link) => {
+      const d = findDeviceInState(link.device_id);
+      return d && d.last_state === (link.target_state || "on");
+    });
+    return { ...scene, is_active: isActive };
+  });
+
   renderRooms();
+  renderGroups();
+  renderScenes();
 }
 
 function prependLog(log) {
