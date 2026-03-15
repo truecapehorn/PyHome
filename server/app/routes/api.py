@@ -26,7 +26,7 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 def validate_api_key():
     if request.method == "OPTIONS":
         return None
-    if request.endpoint == "api.health":
+    if request.endpoint in {"api.health", "api.export_devices", "api.import_devices"}:
         return None
 
     received_key = request.headers.get("X-API-Key")
