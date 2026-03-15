@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, jsonify, request
+import io
+
+from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
 from ..models import Device, DeviceLog, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, Temperature
 from ..extensions import db
@@ -312,3 +314,178 @@ def rooms_list():
 def devices_list():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     return jsonify([{"id": d.id, "name": d.name, "room_id": d.room_id} for d in devices])
+
+
+# ============================================================
+# Eksport / Import urządzeń (Excel)
+# ============================================================
+
+EXCEL_COLUMNS = [
+    "id", "name", "room_name", "type", "protocol", "ip_address", "port",
+    "address_index", "priority", "controller_model", "controller_name",
+    "last_state", "capabilities", "meta",
+]
+
+
+@api_bp.get("/devices/export")
+def export_devices():
+    """Eksportuje wszystkie urządzenia do pliku Excel."""
+    try:
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Alignment
+    except ImportError:
+        return jsonify({"error": "Biblioteka openpyxl nie jest zainstalowana."}), 500
+
+    devices = Device.query.order_by(Device.room_id.asc(), Device.name.asc()).all()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Urządzenia"
+
+    header_fill = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+
+    for col_idx, col_name in enumerate(EXCEL_COLUMNS, start=1):
+        cell = ws.cell(row=1, column=col_idx, value=col_name)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+
+    for row_idx, device in enumerate(devices, start=2):
+        room_name = device.room.name if device.room else ""
+        import json
+        row = [
+            device.id, device.name, room_name, device.type, device.protocol,
+            device.ip_address, device.port, device.address_index, device.priority,
+            device.controller_model, device.controller_name, device.last_state,
+            json.dumps(device.capabilities, ensure_ascii=False) if device.capabilities else "",
+            json.dumps(device.meta, ensure_ascii=False) if device.meta else "",
+        ]
+        for col_idx, value in enumerate(row, start=1):
+            ws.cell(row=row_idx, column=col_idx, value=value)
+
+    for col in ws.columns:
+        max_len = max((len(str(cell.value or "")) for cell in col), default=10)
+        ws.column_dimensions[col[0].column_letter].width = min(max_len + 4, 40)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(
+        buf,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name="urzadzenia.xlsx",
+    )
+
+
+@api_bp.post("/devices/import")
+def import_devices():
+    """Importuje urządzenia z pliku Excel. Dopasowuje po nazwie — aktualizuje istniejące, dodaje nowe."""
+    try:
+        import openpyxl
+    except ImportError:
+        return jsonify({"error": "Biblioteka openpyxl nie jest zainstalowana."}), 500
+
+    if "file" not in request.files:
+        return jsonify({"error": "Brak pliku w żądaniu."}), 400
+
+    file = request.files["file"]
+    if not file.filename.lower().endswith((".xlsx", ".xls")):
+        return jsonify({"error": "Plik musi być w formacie .xlsx lub .xls"}), 400
+
+    try:
+        wb = openpyxl.load_workbook(file.stream, read_only=True, data_only=True)
+    except Exception as exc:
+        return jsonify({"error": f"Nie można wczytać pliku Excel: {exc}"}), 400
+
+    ws = wb.active
+    rows = list(ws.iter_rows(values_only=True))
+    if not rows:
+        return jsonify({"error": "Plik jest pusty."}), 400
+
+    header = [str(h).strip().lower() if h else "" for h in rows[0]]
+
+    def col(row, name):
+        try:
+            return row[header.index(name)]
+        except (ValueError, IndexError):
+            return None
+
+    import json as _json
+    rooms_by_name = {r.name.lower(): r for r in Room.query.all()}
+    created, updated, skipped = 0, 0, 0
+    errors = []
+
+    for row_num, row in enumerate(rows[1:], start=2):
+        name = str(col(row, "name") or "").strip()
+        if not name:
+            skipped += 1
+            continue
+
+        room_name = str(col(row, "room_name") or "").strip()
+        room = rooms_by_name.get(room_name.lower())
+        if room is None:
+            errors.append(f"Wiersz {row_num}: nie znaleziono pomieszczenia '{room_name}' — pominięto.")
+            skipped += 1
+            continue
+
+        def _safe_int(v, default=0):
+            try:
+                return int(v) if v is not None else default
+            except (TypeError, ValueError):
+                return default
+
+        def _safe_json(v):
+            if not v:
+                return None
+            if isinstance(v, (dict, list)):
+                return v
+            try:
+                return _json.loads(str(v))
+            except Exception:
+                return None
+
+        device = Device.query.filter_by(name=name, room_id=room.id).first()
+        if device is None:
+            device = Device(
+                name=name,
+                room_id=room.id,
+                type=str(col(row, "type") or "light"),
+                protocol=str(col(row, "protocol") or "rest_http"),
+                ip_address=str(col(row, "ip_address") or "0.0.0.0"),
+                port=_safe_int(col(row, "port"), 80),
+                address_index=_safe_int(col(row, "address_index"), 0),
+                priority=_safe_int(col(row, "priority"), 5),
+                controller_model=str(col(row, "controller_model") or ""),
+                controller_name=str(col(row, "controller_name") or ""),
+                last_state="unknown",
+                capabilities=_safe_json(col(row, "capabilities")) or [],
+                meta=_safe_json(col(row, "meta")) or {},
+            )
+            db.session.add(device)
+            created += 1
+        else:
+            device.type = str(col(row, "type") or device.type)
+            device.protocol = str(col(row, "protocol") or device.protocol)
+            device.ip_address = str(col(row, "ip_address") or device.ip_address)
+            device.port = _safe_int(col(row, "port"), device.port)
+            device.address_index = _safe_int(col(row, "address_index"), device.address_index)
+            device.priority = _safe_int(col(row, "priority"), device.priority)
+            device.controller_model = str(col(row, "controller_model") or device.controller_model)
+            device.controller_name = str(col(row, "controller_name") or device.controller_name)
+            caps = _safe_json(col(row, "capabilities"))
+            if caps is not None:
+                device.capabilities = caps
+            meta = _safe_json(col(row, "meta"))
+            if meta is not None:
+                device.meta = meta
+            updated += 1
+
+    db.session.commit()
+    return jsonify({
+        "status": "ok",
+        "created": created,
+        "updated": updated,
+        "skipped": skipped,
+        "errors": errors,
+    })

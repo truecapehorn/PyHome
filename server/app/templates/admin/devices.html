@@ -6,8 +6,14 @@
 <section class="panel">
   <div class="toolbar">
     <h2>Devices tabela</h2>
-    <a class="btn-link" href="{{ url_for('admin.devices_new') }}">Dodaj nowe urządzenie</a>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <a class="btn-link" href="{{ url_for('admin.devices_new') }}">Dodaj nowe urządzenie</a>
+      <a class="btn-link secondary" href="/api/devices/export" target="_blank" id="btn-export-excel">&#8595; Eksportuj Excel</a>
+      <label class="btn-link secondary" style="cursor:pointer;margin:0;" for="import-excel-input">&#8593; Importuj Excel</label>
+      <input type="file" id="import-excel-input" accept=".xlsx,.xls" style="display:none;">
+    </div>
   </div>
+  <div id="import-result" style="display:none;margin:10px 0;padding:10px 14px;border-radius:10px;"></div>
   <table class="data-table">
     <thead>
       <tr>
@@ -44,4 +50,38 @@
     </tbody>
   </table>
 </section>
+
+<script>
+document.getElementById('import-excel-input').addEventListener('change', function () {
+  var file = this.files[0];
+  if (!file) return;
+  var formData = new FormData();
+  formData.append('file', file);
+  var result = document.getElementById('import-result');
+  result.style.display = 'none';
+  fetch('/api/devices/import', { method: 'POST', body: formData })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data.error) {
+        result.style.background = '#fdd';
+        result.innerHTML = '<strong>Błąd:</strong> ' + data.error;
+      } else {
+        result.style.background = '#dfd';
+        result.innerHTML = '<strong>Import zakończony:</strong> '
+          + 'Utworzono: <b>' + data.created + '</b>, '
+          + 'Zaktualizowano: <b>' + data.updated + '</b>, '
+          + 'Pominięto: <b>' + data.skipped + '</b>'
+          + (data.errors && data.errors.length ? '<br><span style="color:red">Błędy: ' + data.errors.join('; ') + '</span>' : '');
+      }
+      result.style.display = 'block';
+      if (!data.error) setTimeout(function () { location.reload(); }, 1800);
+    })
+    .catch(function (e) {
+      result.style.background = '#fdd';
+      result.innerHTML = '<strong>Błąd sieci:</strong> ' + e.message;
+      result.style.display = 'block';
+    });
+  this.value = '';
+});
+</script>
 {% endblock %}

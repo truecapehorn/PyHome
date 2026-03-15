@@ -76,9 +76,12 @@ Skrypt:
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
 
-*Ostatnia aktualizacja: 15 marca 2026*
+*Ostatnia aktualizacja: 17 lipca 2025*
 
 ## Ostatnie usprawnienia
+
+- **[Server] Eksport i import urządzeń do/z Excel:** panel admina (/admin/devices) zawiera teraz przyciski "Eksportuj Excel" i "Importuj Excel". Eksport pobiera plik `.xlsx` z pełną listą urządzeń (14 kolumn). Import dopasowuje urządzenia po nazwie i pomieszczeniu — tworzy nowe lub aktualizuje istniejące; wynik importu (utworzone/zaktualizowane/pominięte) pokazywany jest na stronie.
+- **[Server] Obsługa urządzeń Tuya Smart (protokół lokalny):** dodano nowy serwis `tuya.py` (tinytuya) oraz integrację w `device_service.py`. Protokół `tuya` jest teraz dostępny przy tworzeniu/edycji urządzeń, a w liście modeli pojawiły się: Tuya Smart Switch, Dimmer, RGB, Plug i Sensor.
 
 - **[Client] Sceny przeniesione nad sekcję Pomieszczeń:** panel Scen wyświetlany jest teraz jako pełna pozioma siatka bezpośrednio pod przyciskami Harmonogramów i Ostatnich zdarzeń. Układ jest w pełni responsywny na laptopie i tablecie.
 - **[Client+Server] Pełne zarządzanie Scenami i Harmonogramami z poziomu klienta:** Sceny i Harmonogramy można teraz dodawać, edytować i usuwać bezpośrednio z pulpitu klienta — formularze otwierają się w modalach z spójnym ciemnym interfejsem. Serwer udostępnia nowe endpointy REST: `POST/PUT/DELETE /api/scenes`, `POST/PUT/DELETE /api/schedules`.
@@ -161,5 +164,10 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
   - Zrobic tak aby Harmonogramy były edytowalne z poziomu clienta. Dodawanie, edycja, kasowanie .UI takie same jak na kliencie
   - Zrobić aby Sceny tez można było edytowac, kasować, dodawać. UI takie same jak na kliencie
   - Zrobić tak, że jak klinkne na pole czujnika temperatury , to chce aby otwierało sie okno z wykresen temperatury. Chce aby można było wybierać zakres czasowy wykresu. 
-- [ ] Na kliencie. Przenieść sceny na górę pod linki gdze są harmonogramy i zdarzenia.
-- [ ] 
+- [x] Na kliencie. Przenieść sceny na górę pod linki gdze są harmonogramy i zdarzenia.
+- [ ] Zrobic funkcionaloność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
+- [ ] Dodac obsługe urządzeń Tuay. Dodac nowy plik w services do ich obsługi i obsługe urzadzen w Devices tabela.
+  - Tuya Smart Inc.:,192.168.1.211
+  - Tuya Smart Inc.:,192.168.1.84
+  - Tuya Smart Inc.:,192.168.1.69
+

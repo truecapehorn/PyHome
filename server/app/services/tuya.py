@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+
+TUYA_MODELS = {
+    "Tuya Smart Switch",
+    "Tuya Smart Dimmer",
+    "Tuya Smart RGB",
+    "Tuya Smart Plug",
+    "Tuya Smart Sensor",
+}
+
+try:
+    _tinytuya = importlib.import_module("tinytuya")
+    OutletDevice = getattr(_tinytuya, "OutletDevice", None)
+    BulbDevice = getattr(_tinytuya, "BulbDevice", None)
+except Exception:
+    OutletDevice = None
+    BulbDevice = None
+
+
+def is_tuya_device(device) -> bool:
+    return getattr(device, "protocol", None) == "tuya"
+
+
+class TuyaClient:
+    """Klient do sterowania urządzeniami Tuya przez protokół lokalny (tinytuya)."""
+
+    def __init__(self, timeout: float = 3.0) -> None:
+        self.timeout = timeout
+
+    def read_state(self, device) -> str:
+        if OutletDevice is None:
+            raise RuntimeError("Biblioteka tinytuya nie jest zainstalowana.")
+        meta = device.meta or {}
+        dev_id = meta.get("tuya_device_id", "")
+        local_key = meta.get("tuya_local_key", "")
+        version = meta.get("tuya_version", "3.3")
+        if not dev_id or not local_key:
+            raise RuntimeError(
+                f"Urządzenie Tuya '{device.name}' nie ma skonfigurowanego "
+                "tuya_device_id lub tuya_local_key w polu meta."
+            )
+        try:
+            d = OutletDevice(dev_id=dev_id, address=device.ip_address, local_key=local_key, version=version)
+            d.set_socketTimeout(self.timeout)
+            status = d.status()
+            dps = status.get("dps", {})
+            # DPS 1 to standardowy klucz ON/OFF dla większości urządzeń Tuya
+            dp_index = str(device.address_index or 1)
+            value = dps.get(dp_index, dps.get("1", False))
+            return "on" if value else "off"
+        except Exception as exc:
+            raise RuntimeError(f"Błąd odczytu Tuya '{device.name}': {exc}") from exc
+
+    def write_state(self, device, target_state: str) -> str:
+        if OutletDevice is None:
+            raise RuntimeError("Biblioteka tinytuya nie jest zainstalowana.")
+        meta = device.meta or {}
+        dev_id = meta.get("tuya_device_id", "")
+        local_key = meta.get("tuya_local_key", "")
+        version = meta.get("tuya_version", "3.3")
+        if not dev_id or not local_key:
+            raise RuntimeError(
+                f"Urządzenie Tuya '{device.name}' nie ma skonfigurowanego "
+                "tuya_device_id lub tuya_local_key w polu meta."
+            )
+        try:
+            d = OutletDevice(dev_id=dev_id, address=device.ip_address, local_key=local_key, version=version)
+            d.set_socketTimeout(self.timeout)
+            turn_on = target_state == "on"
+            dp_index = device.address_index or 1
+            d.set_value(dp_index, turn_on)
+            return target_state
+        except Exception as exc:
+            raise RuntimeError(f"Błąd sterowania Tuya '{device.name}': {exc}") from exc

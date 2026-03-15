@@ -9,6 +9,7 @@ from ..models import Device, DeviceLog, Home, Room, Scene, Schedule
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
+from .tuya import TuyaClient, is_tuya_device
 
 
 def get_blebox_client() -> BleBoxClient:
@@ -21,6 +22,10 @@ def get_modbus_client() -> ModbusTcpClient:
 
 def get_yeelight_client() -> YeelightClient:
     return YeelightClient(timeout=current_app.config["BLEBOX_TIMEOUT"])
+
+
+def get_tuya_client() -> TuyaClient:
+    return TuyaClient(timeout=3.0)
 
 
 def build_home_payload(home: Home | None) -> dict:
@@ -344,6 +349,8 @@ def _is_float(value: str) -> bool:
 def _read_live_state(device: Device) -> str:
     if is_yeelight_device(device):
         return get_yeelight_client().read_state(device)
+    if is_tuya_device(device):
+        return get_tuya_client().read_state(device)
 
     protocol = _normalize_protocol(device.protocol)
     if protocol == "modbus_tcp":
@@ -354,6 +361,8 @@ def _read_live_state(device: Device) -> str:
 def _write_live_state(device: Device, target_state: str) -> str:
     if is_yeelight_device(device):
         return get_yeelight_client().write_state(device, target_state)
+    if is_tuya_device(device):
+        return get_tuya_client().write_state(device, target_state)
 
     protocol = _normalize_protocol(device.protocol)
     if protocol == "modbus_tcp":
