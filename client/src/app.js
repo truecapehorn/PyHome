@@ -859,6 +859,7 @@ function labelForType(type) {
     fan: "Wentylacja",
     heater: "CO",
     temperature_sensor: "Czujnik",
+    stove: "Piec"
   };
   return map[type] || type;
 }
