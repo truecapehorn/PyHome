@@ -2,3 +2,5 @@ server/instance/
 server/.env
 __pycache__/
 *.pyc
+# Srodowisko wirtualne - kazda platforma tworzy je lokalnie
+.venv/
