@@ -184,3 +184,10 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
     - Możliwość dodawania i edycji i usunięcia scen grupowych z poziomu serwera i klienta.
     - Osobne okno na serwerze do zarządzania tymi scenami.
     - 
+
+## Ostatnie usprawnienia
+
+- **[Server+Client] Usunięcie Tuya z formularza urządzenia:** Protokół Tuya usunięty z listy dostępnych protokołów w formularzu tworzenia/edycji urządzenia.
+- **[Server+Client] Sterowanie grupowe urządzeń:** Dodano model DeviceGroup z pełnym CRUD — grupy on/off jako bistabilny przycisk na dole dashboardu klienta z sygnalizacją stanu, modal edytora na kliencie, osobna strona zarządzania grupami na serwerze (/groups) z możliwością dodawania, edycji i usuwania grup.
+
+*Ostatnia aktualizacja: 15 marca 2026*
