@@ -1275,7 +1275,9 @@ body {
 }
 
 .scene-list {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .scene-chip {
@@ -1330,8 +1332,9 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .scene-list {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  .scene-row {
+    flex: 1 1 150px;
+    min-width: 140px;
   }
 }
 
@@ -1350,8 +1353,10 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .scene-list {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  .scene-row {
+    flex: 1 1 130px;
+    min-width: 120px;
+    max-width: 100%;
   }
 
   .device-footer {
@@ -1422,17 +1427,22 @@ body {
 
 .scene-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  flex: 1 1 180px;
+  min-width: 160px;
+  max-width: 280px;
 }
 
 .scene-row .scene-chip-trigger {
   flex: 1;
+  width: 100%;
 }
 
 .scene-actions {
   display: flex;
   gap: 6px;
+  justify-content: flex-end;
+  padding-top: 6px;
   flex-shrink: 0;
 }
 
