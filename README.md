@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client] Sceny przeniesione nad sekcję Pomieszczeń:** panel Scen wyświetlany jest teraz jako pełna pozioma siatka bezpośrednio pod przyciskami Harmonogramów i Ostatnich zdarzeń. Układ jest w pełni responsywny na laptopie i tablecie.
 - **[Client+Server] Pełne zarządzanie Scenami i Harmonogramami z poziomu klienta:** Sceny i Harmonogramy można teraz dodawać, edytować i usuwać bezpośrednio z pulpitu klienta — formularze otwierają się w modalach z spójnym ciemnym interfejsem. Serwer udostępnia nowe endpointy REST: `POST/PUT/DELETE /api/scenes`, `POST/PUT/DELETE /api/schedules`.
 - **[Client] Harmonogramy i Ostatnie zdarzenia przeniesione do osobnych okien modalnych:** Główna strona klienta ma teraz przyciski szybkiej nawigacji otwierające modalne okna dla Harmonogramów (z CRUD) i Ostatnich zdarzeń.
 - **[Client] Wykres temperatury z wyborem zakresu czasowego:** Kliknięcie na przycisk 📈 przy czujniku temperatury otwiera okno modalne z wykresem (Chart.js) i wyborem zakresu: 1 godz., 24 godz., 7 dni, 30 dni.
