@@ -91,11 +91,11 @@ def post_device_temperature(device_id: int):
     value = payload.get("value")
     unit = payload.get("unit", "C")
     if value is None:
-        return jsonify({"error": "Brak warto┼Ťci temperatury."}), 400
+        return jsonify({"error": "Brak wartości temperatury."}), 400
     try:
         value = float(value)
     except (TypeError, ValueError):
-        return jsonify({"error": "Nieprawid┼éowa warto┼Ť─ç temperatury."}), 400
+        return jsonify({"error": "Nieprawidłowa wartość temperatury."}), 400
     from ..models import Temperature
     temp = Temperature(device_id=device.id, value=value, unit=unit)
     from ..extensions import db
@@ -128,7 +128,7 @@ def activate_scene_route(scene_id: int):
     payload = request.get_json(silent=True) or {}
     state = payload.get("state")
     if state is not None and state not in {"on", "off"}:
-        return jsonify({"error": "Pole state musi mie─ç warto┼Ť─ç 'on' albo 'off'."}), 400
+        return jsonify({"error": "Pole state musi mieć wartość 'on' albo 'off'."}), 400
 
     result = activate_scene(scene, override_state=state)
     status = "partial" if result["failed_count"] else "ok"
@@ -226,7 +226,7 @@ def create_scene():
     name = (data.get("name") or "").strip()
     devices = data.get("devices") or []
     if not name or not devices:
-        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urz─ůdzenia."}), 400
+        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urządzenia."}), 400
 
     scene = Scene(name=name)
     db.session.add(scene)
@@ -249,7 +249,7 @@ def update_scene(scene_id: int):
     name = (data.get("name") or "").strip()
     devices = data.get("devices") or []
     if not name or not devices:
-        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urz─ůdzenia."}), 400
+        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urządzenia."}), 400
 
     scene.name = name
     SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)

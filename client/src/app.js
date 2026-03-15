@@ -1,5 +1,5 @@
 const config = window.PYHOME_CONFIG;
-// Jeden obiekt stanu dla ca┼éego dashboardu (prosty model bez frameworka).
+// Jeden obiekt stanu dla całego dashboardu (prosty model bez frameworka).
 const state = {
   rooms: [],
   scenes: [],
@@ -7,18 +7,18 @@ const state = {
   logs: [],
   stats: {},
 };
-// Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzy─ç duplikat├│w timer├│w.
+// Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
 const deviceActionQueue = new Map();
 const activeMomentaryButtons = new Map();
 const activeDimmers = new Map();
 const dimmerPreviewBrightness = new Map();
 const dimmerRequestTimers = new Map();
-const DEVICE_STATE_POLL_INTERVAL_MS = 12000; // Interwa┼é odpytywania stan├│w urz─ůdze┼ä (je┼Ťli nie ma aktywnych interakcji).
-const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000; // Co jaki czas od┼Ťwie┼╝a─ç ca┼éy dashboard, nawet bez zdarze┼ä (np. dla aktualizacji statystyk).
+const DEVICE_STATE_POLL_INTERVAL_MS = 12000; // Interwał odpytywania stanów urządzeń (jeśli nie ma aktywnych interakcji).
+const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000; // Co jaki czas odświeżać cały dashboard, nawet bez zdarzeń (np. dla aktualizacji statystyk).
 const DEVICE_STATE_POLL_COOLDOWN_AFTER_CONTROL_MS = 1500;
 
-// Cache referencji do element├│w DOM, ┼╝eby nie wyszukiwa─ç ich wielokrotnie.
+// Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
   shell: document.querySelector(".shell"),
   homeName: document.getElementById("home-name"),
@@ -61,12 +61,12 @@ document.getElementById("nav-logs").addEventListener("click", () => openLogsModa
 document.getElementById("add-scene-button").addEventListener("click", () => openSceneEditor(null));
 document.getElementById("add-schedule-button").addEventListener("click", () => openScheduleEditor(null));
 
-// Zamkni─Öcie modala przez przycisk ÔťĽ.
+// Zamknięcie modala przez przycisk ✕.
 document.querySelectorAll(".modal-close[data-close]").forEach((btn) => {
   btn.addEventListener("click", () => closeModal(document.getElementById(btn.dataset.close)));
 });
 
-// Zamkni─Öcie modala przez klikni─Öcie t┼éa.
+// Zamknięcie modala przez kliknięcie tła.
 document.querySelectorAll(".modal-overlay").forEach((overlay) => {
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) closeModal(overlay);
@@ -95,7 +95,7 @@ document.querySelectorAll(".chart-range-btn").forEach((btn) => {
   });
 });
 
-// Wsp├│lny helper do wszystkich uwierzytelnionych zapyta┼ä do API backendu.
+// Wspólny helper do wszystkich uwierzytelnionych zapytań do API backendu.
 async function api(path, options = {}) {
   const response = await fetch(`${config.API_BASE_URL}${path}`, {
     ...options,
@@ -114,7 +114,7 @@ async function api(path, options = {}) {
         errorMessage = errorPayload.error.trim();
       }
     } catch {
-      // Brak poprawnego JSON w odpowiedzi - zostaje domy┼Ťlny komunikat.
+      // Brak poprawnego JSON w odpowiedzi - zostaje domyślny komunikat.
     }
     throw new Error(errorMessage);
   }
@@ -124,7 +124,7 @@ async function api(path, options = {}) {
 
 async function bootstrapDashboard() {
   try {
-    // Jedno zapytanie zwraca ca┼éy "snapshot" danych potrzebnych do widoku.
+    // Jedno zapytanie zwraca cały "snapshot" danych potrzebnych do widoku.
     const payload = await api("/bootstrap");
     state.rooms = payload.rooms;
     state.scenes = payload.scenes;
@@ -148,9 +148,9 @@ async function bootstrapDashboard() {
       elements.navSchedulesCount.textContent = state.schedules.length;
     }
   } catch (error) {
-    elements.homeName.textContent = "B┼é─ůd po┼é─ůczenia";
-    elements.homeAddress.textContent = "Sprawd┼║ serwer i klucz API klienta.";
-    showNotice(`B┼é─ůd po┼é─ůczenia z serwerem: ${error.message}`, "error");
+    elements.homeName.textContent = "Błąd połączenia";
+    elements.homeAddress.textContent = "Sprawdź serwer i klucz API klienta.";
+    showNotice(`Błąd połączenia z serwerem: ${error.message}`, "error");
     console.error(error);
   }
 }
@@ -159,11 +159,11 @@ function renderStats() {
   // Przygotowanie danych kart, potem zamiana na HTML przez map().
   const cards = [
     { label: "Pomieszczenia", value: state.stats.rooms ?? "-" },
-    { label: "Urz─ůdzenia", value: state.stats.devices ?? "-" },
-    { label: "Aktywne ┼Ťwiat┼éa", value: state.stats.active_lights ?? "-" },
+    { label: "Urządzenia", value: state.stats.devices ?? "-" },
+    { label: "Aktywne światła", value: state.stats.active_lights ?? "-" },
     {
-      label: "┼Ürednia temperatura",
-      value: state.stats.average_temperature != null ? `${state.stats.average_temperature}┬░C` : "brak",
+      label: "Średnia temperatura",
+      value: state.stats.average_temperature != null ? `${state.stats.average_temperature}°C` : "brak",
     },
   ];
 
@@ -180,14 +180,14 @@ function renderStats() {
 }
 
 function renderRooms() {
-  // Render wszystkich pomieszcze┼ä i ich urz─ůdze┼ä.
+  // Render wszystkich pomieszczeń i ich urządzeń.
   elements.roomsGrid.innerHTML = state.rooms
     .map(
       (room) => `
         <section class="room-card">
           <div class="room-header">
             <h3>${room.name}</h3>
-            <span>${room.devices.length} urz─ůdze┼ä</span>
+            <span>${room.devices.length} urządzeń</span>
           </div>
           <div class="device-list">
             ${room.devices.map((device) => renderDevice(device)).join("")}
@@ -201,7 +201,7 @@ function renderRooms() {
 }
 
 function renderDevice(device) {
-  // Flagi steruj─ů klasami CSS i typem dost─Öpnych akcji.
+  // Flagi sterują klasami CSS i typem dostępnych akcji.
   const active = device.last_state === "on";
   const sensor = device.type === "temperature_sensor";
 
@@ -209,7 +209,7 @@ function renderDevice(device) {
     <article class="device-card ${active ? "is-on" : ""} ${sensor ? "is-sensor" : ""}">
       <div>
         <strong>${device.name}</strong>
-        <p>${labelForType(device.type)} ÔÇó ${device.controller_name}</p>
+        <p>${labelForType(device.type)} • ${device.controller_name}</p>
       </div>
       <div class="device-footer ${sensor ? "has-status" : "is-control-only"}">
         ${sensor ? `<span class="state-pill">${formatState(device)}</span>${renderSensorActions(device)}` : renderRelayActions(device)}
@@ -219,10 +219,10 @@ function renderDevice(device) {
 }
 
 function renderSensorActions(device) {
-  // Czujnik ma r─Öczne od┼Ťwie┼╝enie pomiaru oraz klikni─Öcie otwiera wykres.
+  // Czujnik ma ręczne odświeżenie pomiaru oraz kliknięcie otwiera wykres.
   return `
-    <button class="small-button sensor-chart-btn" data-device-id="${device.id}" data-device-name="${device.name}" data-action="open-chart" title="Poka┼╝ wykres">­čôł</button>
-    <button class="small-button" data-device-id="${device.id}" data-action="refresh">Od┼Ťwie┼╝</button>
+    <button class="small-button sensor-chart-btn" data-device-id="${device.id}" data-device-name="${device.name}" data-action="open-chart" title="Pokaż wykres">📈</button>
+    <button class="small-button" data-device-id="${device.id}" data-action="refresh">Odśwież</button>
   `;
 }
 
@@ -232,7 +232,7 @@ function renderRelayActions(device) {
     const brightness = getRenderedBrightness(device);
     const active = device.last_state === "on";
     const fillWidth = active ? brightness : 0;
-    const statusLabel = active ? `W┼é. ÔÇó ${brightness}%` : `Wy┼é. ÔÇó ${brightness}%`;
+    const statusLabel = active ? `Wł. • ${brightness}%` : `Wył. • ${brightness}%`;
 
     return `
       <div class="dimmer-shell">
@@ -245,7 +245,7 @@ function renderRelayActions(device) {
           data-control-mode="smooth"
           data-action="dimmer"
           aria-pressed="${active ? "true" : "false"}"
-          aria-label="Regulacja jasno┼Ťci ${device.name}"
+          aria-label="Regulacja jasności ${device.name}"
           aria-valuemin="1"
           aria-valuemax="100"
           aria-valuenow="${brightness}"
@@ -262,7 +262,7 @@ function renderRelayActions(device) {
 
   const pressed = buttonMode === "monostable" && isMomentaryPressed(device.id);
   const illuminated = buttonMode === "monostable" ? pressed || device.last_state === "on" : device.last_state === "on";
-  const label = buttonMode === "monostable" ? "" : illuminated ? "W┼é─ůczone" : "Wy┼é─ůczone";
+  const label = buttonMode === "monostable" ? "" : illuminated ? "Włączone" : "Wyłączone";
   const ariaLabel = buttonMode === "monostable" ? `Sterowanie monostabilne ${device.name}` : label;
 
   return `
@@ -294,7 +294,7 @@ function bindRoomControls() {
         try {
           await controlDevice(button.dataset.deviceId, button.dataset.action, button.dataset.value);
         } catch (error) {
-          showNotice(`Nie uda┼éo si─Ö wykona─ç akcji: ${error.message}`, "error");
+          showNotice(`Nie udało się wykonać akcji: ${error.message}`, "error");
           console.error(error);
         }
       });
@@ -321,7 +321,7 @@ function bindRoomControls() {
           syncDevice: liveSyncAction,
         });
       } catch (error) {
-        showNotice(`Nie uda┼éo si─Ö wykona─ç akcji: ${error.message}`, "error");
+        showNotice(`Nie udało się wykonać akcji: ${error.message}`, "error");
         console.error(error);
       } finally {
         button.disabled = false;
@@ -450,7 +450,7 @@ function startMomentaryPress(deviceId, { pointerId } = {}) {
       activeMomentaryButtons.delete(key);
       setMonostableButtonVisualState(key, false);
       renderRooms();
-      showNotice(`Nie uda┼éo si─Ö wcisn─ů─ç przycisku: ${error.message}`, "error");
+      showNotice(`Nie udało się wcisnąć przycisku: ${error.message}`, "error");
       console.error(error);
       await bootstrapDashboard();
     },
@@ -467,7 +467,7 @@ function endMomentaryPress(deviceId) {
   setMonostableButtonVisualState(key, false);
 
   enqueueDeviceAction(key, () => controlDevice(key, "set_state", "off", { refreshDashboard: true })).catch(async (error) => {
-    showNotice(`Nie uda┼éo si─Ö zwolni─ç przycisku: ${error.message}`, "error");
+    showNotice(`Nie udało się zwolnić przycisku: ${error.message}`, "error");
     console.error(error);
     await bootstrapDashboard();
   });
@@ -489,7 +489,7 @@ function enqueueDeviceAction(deviceId, task) {
 }
 
 function renderScenes() {
-  // Scena dzia┼éa jako akcja chwilowa: uruchamia zapisane stany docelowe urz─ůdze┼ä.
+  // Scena działa jako akcja chwilowa: uruchamia zapisane stany docelowe urządzeń.
   elements.scenesList.innerHTML = state.scenes
     .map((scene) => `
         <div class="scene-row">
@@ -500,11 +500,11 @@ function renderScenes() {
             aria-pressed="false"
           >
             <span>${scene.name}</span>
-            <small>${scene.devices.length} urz─ůdze┼ä</small>
+            <small>${scene.devices.length} urządzeń</small>
           </button>
           <div class="scene-actions">
-            <button class="small-button ghost" data-edit-scene="${scene.id}" title="Edytuj">ÔťĆ´ŞĆ</button>
-            <button class="small-button ghost danger" data-delete-scene="${scene.id}" title="Usu┼ä">­čŚĹ´ŞĆ</button>
+            <button class="small-button ghost" data-edit-scene="${scene.id}" title="Edytuj">✏️</button>
+            <button class="small-button ghost danger" data-delete-scene="${scene.id}" title="Usuń">🗑️</button>
           </div>
         </div>
       `)
@@ -523,15 +523,15 @@ function renderScenes() {
 
         if (result.status === "partial") {
           const failedNames = (result.failed_devices || []).map((item) => item.device_name).join(", ");
-          const details = failedNames ? ` Nie uda┼éo si─Ö: ${failedNames}.` : "";
-          showNotice(`Scena uruchomiona cz─Ö┼Ťciowo.${details}`, "warning");
+          const details = failedNames ? ` Nie udało się: ${failedNames}.` : "";
+          showNotice(`Scena uruchomiona częściowo.${details}`, "warning");
         } else {
-          showNotice("Scena zosta┼éa uruchomiona.", "success");
+          showNotice("Scena została uruchomiona.", "success");
         }
 
         await bootstrapDashboard();
       } catch (error) {
-        showNotice(`Nie uda┼éo si─Ö uruchomi─ç sceny: ${error.message}`, "error");
+        showNotice(`Nie udało się uruchomić sceny: ${error.message}`, "error");
         console.error(error);
       } finally {
         card.disabled = false;
@@ -555,7 +555,7 @@ function renderScenes() {
 function renderSchedules() {
   if (!elements.schedulesList) return;
   elements.schedulesList.innerHTML = state.schedules.length === 0
-    ? `<p class="empty-hint">Brak harmonogram├│w. Kliknij ÔÇ×+ Dodaj harmonogram".</p>`
+    ? `<p class="empty-hint">Brak harmonogramów. Kliknij „+ Dodaj harmonogram".</p>`
     : state.schedules
         .map(
           (schedule) => `
@@ -563,11 +563,11 @@ function renderSchedules() {
               <div class="schedule-card-body">
                 <strong>${schedule.name}</strong>
                 <p>${schedule.room_name || "Globalny"}</p>
-                <span>${schedule.week_day} ÔÇó ${schedule.start_time} ÔÇô ${schedule.stop_time}</span>
+                <span>${schedule.week_day} • ${schedule.start_time} – ${schedule.stop_time}</span>
               </div>
               <div class="schedule-card-actions">
-                <button class="small-button ghost" data-edit-schedule="${schedule.id}" title="Edytuj">ÔťĆ´ŞĆ</button>
-                <button class="small-button ghost danger" data-delete-schedule="${schedule.id}" title="Usu┼ä">­čŚĹ´ŞĆ</button>
+                <button class="small-button ghost" data-edit-schedule="${schedule.id}" title="Edytuj">✏️</button>
+                <button class="small-button ghost danger" data-delete-schedule="${schedule.id}" title="Usuń">🗑️</button>
               </div>
             </article>
           `,
@@ -584,14 +584,14 @@ function renderSchedules() {
 }
 
 function renderLogs() {
-  // Lista ostatnich zdarze┼ä urz─ůdze┼ä.
+  // Lista ostatnich zdarzeń urządzeń.
   elements.logsList.innerHTML = state.logs
     .map(
       (log) => `
         <article class="log-entry">
           <strong>${log.device_name}</strong>
           <span>${log.value}</span>
-          <small>${log.source} ÔÇó ${formatDate(log.timestamp)}</small>
+          <small>${log.source} • ${formatDate(log.timestamp)}</small>
         </article>
       `,
     )
@@ -599,7 +599,7 @@ function renderLogs() {
 }
 
 async function controlDevice(deviceId, action, value, options = {}) {
-  // Endpoint sterowania jest wsp├│lny, a szczeg├│┼éy akcji id─ů w body.
+  // Endpoint sterowania jest wspólny, a szczegóły akcji idą w body.
   lastManualControlAt = Date.now();
   const { refreshDashboard = true, syncDevice = false } = options;
   const body = { action };
@@ -616,7 +616,7 @@ async function controlDevice(deviceId, action, value, options = {}) {
     upsertDevice(device);
   }
 
-  // Po zmianie stanu pobieramy ┼Ťwie┼╝e dane ca┼éego dashboardu.
+  // Po zmianie stanu pobieramy świeże dane całego dashboardu.
   if (refreshDashboard) {
     await bootstrapDashboard();
   }
@@ -625,16 +625,16 @@ async function controlDevice(deviceId, action, value, options = {}) {
 }
 
 async function refreshTemperatureDevice(deviceId) {
-  // Osobna funkcja dla czytelno┼Ťci i obs┼éugi cyklicznego od┼Ťwie┼╝ania czujnik├│w.
+  // Osobna funkcja dla czytelności i obsługi cyklicznego odświeżania czujników.
   await api(`/device/${deviceId}/control`, {
     method: "POST",
     body: JSON.stringify({ action: "refresh" }),
   });
 }
 
-// Utrzymuje jeden timer odpytywania na czujnik temperatury i synchronizuje je po ka┼╝dym od┼Ťwie┼╝eniu dashboardu.
+// Utrzymuje jeden timer odpytywania na czujnik temperatury i synchronizuje je po każdym odświeżeniu dashboardu.
 function syncSensorRefreshTimers() {
-  // desiredIntervals = "jak powinno by─ç" po ostatnim bootstrapie.
+  // desiredIntervals = "jak powinno być" po ostatnim bootstrapie.
   const desiredIntervals = new Map();
 
   state.rooms.forEach((room) => {
@@ -649,7 +649,7 @@ function syncSensorRefreshTimers() {
   });
 
   sensorRefreshTimers.forEach((entry, deviceId) => {
-    // Usuwamy timery, kt├│re ju┼╝ nie s─ů potrzebne lub maj─ů inny interwa┼é.
+    // Usuwamy timery, które już nie są potrzebne lub mają inny interwał.
     const desiredMs = desiredIntervals.get(deviceId);
     if (desiredMs === undefined || desiredMs !== entry.intervalMs) {
       clearInterval(entry.timerId);
@@ -658,14 +658,14 @@ function syncSensorRefreshTimers() {
   });
 
   desiredIntervals.forEach((intervalMs, deviceId) => {
-    // Dla brakuj─ůcych timer├│w tworzymy nowe od┼Ťwie┼╝anie cykliczne.
+    // Dla brakujących timerów tworzymy nowe odświeżanie cykliczne.
     if (sensorRefreshTimers.has(deviceId)) {
       return;
     }
 
     const timerId = setInterval(() => {
       refreshTemperatureDevice(deviceId).catch((error) => {
-        console.error(`B┼é─ůd od┼Ťwie┼╝ania czujnika ${deviceId}`, error);
+        console.error(`Błąd odświeżania czujnika ${deviceId}`, error);
       });
     }, intervalMs);
 
@@ -679,7 +679,7 @@ function getSensorRefreshIntervalSeconds(device) {
   if (!Number.isFinite(parsed)) {
     return 45;
   }
-  // Ogranicza interwa┼é od┼Ťwie┼╝ania do bezpiecznego zakresu, aby unikn─ů─ç zbyt cz─Östych lub zbyt rzadkich aktualizacji.
+  // Ogranicza interwał odświeżania do bezpiecznego zakresu, aby uniknąć zbyt częstych lub zbyt rzadkich aktualizacji.
   return Math.max(5, Math.min(3600, Math.trunc(parsed)));
 }
 
@@ -780,7 +780,7 @@ function bindSmoothDimmer(button) {
   button.addEventListener("pointerup", (event) => {
     finishInteraction(event).catch((error) => {
       dimmerPreviewBrightness.delete(deviceId);
-      showNotice(`Nie uda┼éo si─Ö ustawi─ç jasno┼Ťci: ${error.message}`, "error");
+      showNotice(`Nie udało się ustawić jasności: ${error.message}`, "error");
       console.error(error);
       bootstrapDashboard();
     });
@@ -828,7 +828,7 @@ function applyDimmerPreview(deviceId, button, brightness) {
     fill.style.width = `${isOn ? normalized : 0}%`;
   }
   if (status) {
-    status.textContent = `${isOn ? "W┼é." : "Wy┼é."} ÔÇó ${normalized}%`;
+    status.textContent = `${isOn ? "Wł." : "Wył."} • ${normalized}%`;
   }
   button.dataset.state = isOn ? "on" : button.dataset.state || "off";
   button.setAttribute("aria-valuenow", String(normalized));
@@ -849,7 +849,7 @@ function scheduleDimmerSend(deviceId, brightness) {
         syncDevice: false,
       }),
     ).catch((error) => {
-      showNotice(`Nie uda┼éo si─Ö ustawi─ç jasno┼Ťci: ${error.message}`, "error");
+      showNotice(`Nie udało się ustawić jasności: ${error.message}`, "error");
       console.error(error);
     });
   }, 90);
@@ -919,17 +919,17 @@ async function openLogsModal() {
     const logs = await api("/logs?limit=50");
     if (!elements.logsList) return;
     elements.logsList.innerHTML = logs.length === 0
-      ? `<p class="empty-hint">Brak zdarze┼ä.</p>`
+      ? `<p class="empty-hint">Brak zdarzeń.</p>`
       : logs.map((log) => `
           <article class="log-entry">
             <strong>${log.device_name}</strong>
             <span>${log.value}</span>
-            <small>${log.source} ÔÇó ${formatDate(log.timestamp)}</small>
+            <small>${log.source} • ${formatDate(log.timestamp)}</small>
           </article>
         `).join("");
   } catch (error) {
     if (elements.logsList) {
-      elements.logsList.innerHTML = `<p class="empty-hint">B┼é─ůd pobierania zdarze┼ä.</p>`;
+      elements.logsList.innerHTML = `<p class="empty-hint">Błąd pobierania zdarzeń.</p>`;
     }
     console.error(error);
   }
@@ -991,7 +991,7 @@ async function loadTemperatureChart() {
         data: {
           labels,
           datasets: [{
-            label: `Temperatura (┬░C)`,
+            label: `Temperatura (°C)`,
             data: values,
             borderColor: "rgba(139, 233, 253, 0.9)",
             backgroundColor: "rgba(139, 233, 253, 0.12)",
@@ -1009,7 +1009,7 @@ async function loadTemperatureChart() {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: (ctx) => `${ctx.parsed.y} ┬░C`,
+                label: (ctx) => `${ctx.parsed.y} °C`,
               },
             },
           },
@@ -1019,7 +1019,7 @@ async function loadTemperatureChart() {
               grid: { color: "rgba(162, 210, 255, 0.08)" },
             },
             y: {
-              ticks: { color: "#9eb5c8", callback: (v) => `${v}┬░C` },
+              ticks: { color: "#9eb5c8", callback: (v) => `${v}°C` },
               grid: { color: "rgba(162, 210, 255, 0.08)" },
             },
           },
@@ -1028,11 +1028,11 @@ async function loadTemperatureChart() {
     }
   } catch (error) {
     if (noDataEl) noDataEl.hidden = false;
-    console.error("B┼é─ůd wykresu temperatury", error);
+    console.error("Błąd wykresu temperatury", error);
   }
 }
 
-// Zniszcz wykres przy zamkni─Öciu modala.
+// Zniszcz wykres przy zamknięciu modala.
 document.getElementById("modal-temperature").addEventListener("transitionend", () => {});
 document.querySelector("[data-close='modal-temperature']").addEventListener("click", () => {
   if (temperatureChart) { temperatureChart.destroy(); temperatureChart = null; }
@@ -1062,13 +1062,13 @@ async function openSceneEditor(sceneId) {
 
   let existingDevices = {};
   if (sceneId) {
-    titleEl.textContent = "Edytuj scen─Ö";
+    titleEl.textContent = "Edytuj scenę";
     try {
       const scene = await api(`/scenes/${sceneId}`);
       nameInput.value = scene.name;
       scene.devices.forEach((d) => { existingDevices[d.device_id] = d.target_state; });
     } catch (e) {
-      showNotice("B┼é─ůd pobierania danych sceny.", "error");
+      showNotice("Błąd pobierania danych sceny.", "error");
       return;
     }
   } else {
@@ -1083,12 +1083,12 @@ async function openSceneEditor(sceneId) {
         <input type="checkbox" name="scene_device" value="${d.id}" ${checked}>
         <span>${d.name}</span>
         <select class="form-select-inline" name="scene_device_state_${d.id}">
-          <option value="on" ${targetOn ? "selected" : ""}>W┼é─ůcz</option>
-          <option value="off" ${!targetOn ? "selected" : ""}>Wy┼é─ůcz</option>
+          <option value="on" ${targetOn ? "selected" : ""}>Włącz</option>
+          <option value="off" ${!targetOn ? "selected" : ""}>Wyłącz</option>
         </select>
       </label>
     `;
-  }).join("") || `<p class="empty-hint">Brak dost─Öpnych urz─ůdze┼ä.</p>`;
+  }).join("") || `<p class="empty-hint">Brak dostępnych urządzeń.</p>`;
 
   openModal(elements.modalSceneEditor);
 }
@@ -1103,7 +1103,7 @@ async function saveSceneFromForm() {
   }));
 
   if (!name || devices.length === 0) {
-    showNotice("Podaj nazw─Ö i wybierz co najmniej jedno urz─ůdzenie.", "error");
+    showNotice("Podaj nazwę i wybierz co najmniej jedno urządzenie.", "error");
     return;
   }
 
@@ -1118,20 +1118,20 @@ async function saveSceneFromForm() {
     closeModal(elements.modalSceneEditor);
     await bootstrapDashboard();
   } catch (error) {
-    showNotice(`B┼é─ůd zapisu sceny: ${error.message}`, "error");
+    showNotice(`Błąd zapisu sceny: ${error.message}`, "error");
     console.error(error);
   }
 }
 
 async function confirmDeleteScene(sceneId) {
   const scene = state.scenes.find((s) => s.id === sceneId);
-  if (!window.confirm(`Usun─ů─ç scen─Ö ÔÇ×${scene?.name || sceneId}"?`)) return;
+  if (!window.confirm(`Usunąć scenę „${scene?.name || sceneId}"?`)) return;
   try {
     await api(`/scenes/${sceneId}`, { method: "DELETE" });
-    showNotice("Scena usuni─Öta.", "success");
+    showNotice("Scena usunięta.", "success");
     await bootstrapDashboard();
   } catch (error) {
-    showNotice(`B┼é─ůd usuwania sceny: ${error.message}`, "error");
+    showNotice(`Błąd usuwania sceny: ${error.message}`, "error");
     console.error(error);
   }
 }
@@ -1151,7 +1151,7 @@ async function openScheduleEditor(scheduleId) {
       api("/schedules").then(() => api("/scenes")),
       api("/rooms-list"),
     ]);
-    // api("/scenes") zwraca aktualn─ů list─Ö scen
+    // api("/scenes") zwraca aktualną listę scen
     allScenesForSchedule = state.scenes;
   } catch (e) {
     allDevicesForSchedule = [];
@@ -1174,7 +1174,7 @@ async function openScheduleEditor(scheduleId) {
   form.reset();
   idInput.value = scheduleId || "";
 
-  // Wype┼énij list─Ö pomieszcze┼ä.
+  // Wypełnij listę pomieszczeń.
   roomSelect.innerHTML = `<option value="">Globalny</option>` +
     allRoomsForSchedule.map((r) => `<option value="${r.id}">${r.name}</option>`).join("");
 
@@ -1194,7 +1194,7 @@ async function openScheduleEditor(scheduleId) {
       sch.devices.forEach((d) => selDeviceIds.add(d.device_id));
       sch.scenes.forEach((s) => selSceneIds.add(s.scene_id));
     } catch (e) {
-      showNotice("B┼é─ůd pobierania danych harmonogramu.", "error");
+      showNotice("Błąd pobierania danych harmonogramu.", "error");
       return;
     }
   } else {
@@ -1210,7 +1210,7 @@ async function openScheduleEditor(scheduleId) {
       <input type="checkbox" name="sched_device" value="${d.id}" ${selDeviceIds.has(d.id) ? "checked" : ""}>
       <span>${d.name}</span>
     </label>
-  `).join("") || `<p class="empty-hint">Brak urz─ůdze┼ä.</p>`;
+  `).join("") || `<p class="empty-hint">Brak urządzeń.</p>`;
 
   scenesEl.innerHTML = allScenesForSchedule.map((s) => `
     <label class="checklist-item">
@@ -1263,22 +1263,22 @@ async function saveScheduleFromForm() {
     renderSchedules();
     if (elements.navSchedulesCount) elements.navSchedulesCount.textContent = state.schedules.length;
   } catch (error) {
-    showNotice(`B┼é─ůd zapisu harmonogramu: ${error.message}`, "error");
+    showNotice(`Błąd zapisu harmonogramu: ${error.message}`, "error");
     console.error(error);
   }
 }
 
 async function confirmDeleteSchedule(scheduleId) {
   const sch = state.schedules.find((s) => s.id === scheduleId);
-  if (!window.confirm(`Usun─ů─ç harmonogram ÔÇ×${sch?.name || scheduleId}"?`)) return;
+  if (!window.confirm(`Usunąć harmonogram „${sch?.name || scheduleId}"?`)) return;
   try {
     await api(`/schedules/${scheduleId}`, { method: "DELETE" });
-    showNotice("Harmonogram usuni─Öty.", "success");
+    showNotice("Harmonogram usunięty.", "success");
     state.schedules = state.schedules.filter((s) => s.id !== scheduleId);
     renderSchedules();
     if (elements.navSchedulesCount) elements.navSchedulesCount.textContent = state.schedules.length;
   } catch (error) {
-    showNotice(`B┼é─ůd usuwania harmonogramu: ${error.message}`, "error");
+    showNotice(`Błąd usuwania harmonogramu: ${error.message}`, "error");
     console.error(error);
   }
 }
@@ -1294,7 +1294,7 @@ function nudgeDimmer(deviceId, delta) {
   dimmerPreviewBrightness.set(key, nextBrightness);
   renderRooms();
   flushDimmerSend(key, nextBrightness, { refreshDashboard: true }).catch((error) => {
-    showNotice(`Nie uda┼éo si─Ö ustawi─ç jasno┼Ťci: ${error.message}`, "error");
+    showNotice(`Nie udało się ustawić jasności: ${error.message}`, "error");
     console.error(error);
     bootstrapDashboard();
   });
@@ -1311,7 +1311,7 @@ function findDeviceById(deviceId) {
 }
 
 function upsertDevice(device) {
-  // Niemutowalna aktualizacja: podmieniamy tylko urz─ůdzenie o pasuj─ůcym id.
+  // Niemutowalna aktualizacja: podmieniamy tylko urządzenie o pasującym id.
   state.rooms = state.rooms.map((room) => ({
     ...room,
     devices: room.devices.map((entry) => (entry.id === device.id ? device : entry)),
@@ -1320,7 +1320,7 @@ function upsertDevice(device) {
 }
 
 function prependLog(log) {
-  // Dodanie logu na pocz─ůtek i ograniczenie listy do 12 wpis├│w.
+  // Dodanie logu na początek i ograniczenie listy do 12 wpisów.
   state.logs = [log, ...state.logs].slice(0, 12);
   renderLogs();
 }
@@ -1330,17 +1330,17 @@ function formatDate(value) {
 }
 
 function formatState(device) {
-  // Dla czujnika pokazujemy warto┼Ť─ç temperatury, dla reszty etykiet─Ö stanu.
+  // Dla czujnika pokazujemy wartość temperatury, dla reszty etykietę stanu.
   if (device.type === "temperature_sensor") {
-    return `${device.last_state}┬░C`;
+    return `${device.last_state}°C`;
   }
-  return device.last_state === "on" ? "W┼é─ůczone" : "Wy┼é─ůczone";
+  return device.last_state === "on" ? "Włączone" : "Wyłączone";
 }
 
 function labelForType(type) {
-  // S┼éownik nazw technicznych -> etykiety przyjazne u┼╝ytkownikowi.
+  // Słownik nazw technicznych -> etykiety przyjazne użytkownikowi.
   const map = {
-    light: "O┼Ťwietlenie",
+    light: "Oświetlenie",
     fan: "Wentylacja",
     heater: "CO",
     temperature_sensor: "Czujnik",
@@ -1351,15 +1351,15 @@ function labelForType(type) {
 
 function connectSocket() {
   const socketOrigin = new URL(config.API_BASE_URL).origin;
-  // Zdarzenia czasu rzeczywistego od┼Ťwie┼╝aj─ů kafelki urz─ůdze┼ä, logi i statystyki mi─Ödzy pe┼énymi bootstrapami.
+  // Zdarzenia czasu rzeczywistego odświeżają kafelki urządzeń, logi i statystyki między pełnymi bootstrapami.
   const socket = window.io(socketOrigin, {
     transports: ["websocket", "polling"],
   });
 
-  // Gdy backend wy┼Ťle zdarzenie, aktualizujemy tylko potrzebny fragment UI.
+  // Gdy backend wyśle zdarzenie, aktualizujemy tylko potrzebny fragment UI.
   socket.on("device:update", (device) => {
     // Nie podmieniaj kafelka podczas aktywnego przytrzymania monostabilnego,
-    // bo re-render mo┼╝e wywo┼éa─ç pointercancel i przedwcze┼Ťnie zwolni─ç przycisk.
+    // bo re-render może wywołać pointercancel i przedwcześnie zwolnić przycisk.
     if (isMomentaryPressed(device.id)) {
       return;
     }
@@ -1412,7 +1412,7 @@ bootstrapDashboard();
 connectSocket();
 setInterval(() => {
   pollDeviceStates().catch((error) => {
-    console.error("Nie uda┼éo si─Ö od┼Ťwie┼╝y─ç stan├│w urz─ůdze┼ä", error);
+    console.error("Nie udało się odświeżyć stanów urządzeń", error);
   });
 }, DEVICE_STATE_POLL_INTERVAL_MS);
 setInterval(() => {

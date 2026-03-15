@@ -6,7 +6,7 @@
 <section class="panel">
   <div class="toolbar">
     <h2>Edytuj Device #{{ device.id }}</h2>
-    <a class="btn-link secondary" href="{{ url_for('admin.devices_table') }}">Wr├│─ç do Devices tabela</a>
+    <a class="btn-link secondary" href="{{ url_for('admin.devices_table') }}">Wróć do Devices tabela</a>
   </div>
   <form method="post" action="{{ url_for('admin.update_device', device_id=device.id) }}" class="form-grid three-col">
     <label><span>Nazwa</span><input type="text" name="name" value="{{ device.name }}" required></label>
@@ -22,9 +22,9 @@
       <span>Tryb przycisku</span>
       {% set button_mode = (device.meta or {}).get('button_mode', 'bistable') %}
       <select name="button_mode">
-        <option value="bistable" {% if button_mode == 'bistable' %}selected{% endif %}>Bistabilny z pod┼Ťwietleniem stanu</option>
-        <option value="monostable" {% if button_mode == 'monostable' %}selected{% endif %}>Monostabilny, pod┼Ťwietlany tylko przy wci┼Ťni─Öciu</option>
-        <option value="smooth" {% if button_mode == 'smooth' %}selected{% endif %}>P┼éynna regulacja</option>
+        <option value="bistable" {% if button_mode == 'bistable' %}selected{% endif %}>Bistabilny z podświetleniem stanu</option>
+        <option value="monostable" {% if button_mode == 'monostable' %}selected{% endif %}>Monostabilny, podświetlany tylko przy wciśnięciu</option>
+        <option value="smooth" {% if button_mode == 'smooth' %}selected{% endif %}>Płynna regulacja</option>
       </select>
     </label>
     <label>
@@ -40,7 +40,7 @@
     </label>
     <label><span>Nazwa kontrolera</span><input type="text" name="controller_name" value="{{ device.controller_name }}"></label>
     <label>
-      <span>Protok├│┼é</span>
+      <span>Protokół</span>
       {% set protocol_value = (device.protocol or 'rest_http')|lower|replace(' ', '_') %}
       <select name="protocol" id="protocol-select">
         {% if protocol_value not in ['rest_http', 'modbus_tcp'] %}
@@ -65,12 +65,12 @@
     {% set channel_index = (device.meta or {}).get('channel_index', device.address_index) %}
     {% set modbus_register_address = (device.meta or {}).get('modbus_register_address', device.address_index) %}
     <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="{{ modbus_register_address }}" min="0"></label>
-    <label id="channel-index-field"><span>Kana┼é (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
+    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
     <label><span>Priorytet</span><input type="number" name="priority" value="{{ device.priority }}" min="1" max="10"></label>
     <label>
       <span>Typ</span>
       <select name="type">
-        <option value="light" {% if device.type == 'light' %}selected{% endif %}>┼╗ar├│wka</option>
+        <option value="light" {% if device.type == 'light' %}selected{% endif %}>Żarówka</option>
         <option value="fan" {% if device.type == 'fan' %}selected{% endif %}>Wentylator</option>
         <option value="socket" {% if device.type == 'socket' %}selected{% endif %}>Gniazdko</option>
         <option value="ac" {% if device.type == 'ac' %}selected{% endif %}>Klimatyzator</option>
@@ -81,7 +81,7 @@
       </select>
     </label>
     <label id="refresh-interval-field">
-      <span>Interwa┼é od┼Ťwie┼╝ania czujnika (sekundy)</span>
+      <span>Interwał odświeżania czujnika (sekundy)</span>
       <input type="number" name="refresh_interval_seconds" value="{{ (device.meta or {}).get('refresh_interval_seconds', 45) }}" min="5" max="3600">
       <small class="hint">Zalecane dla Wi-Fi LAN: 10-60 s.</small>
     </label>
