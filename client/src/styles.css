@@ -875,6 +875,15 @@ body.modal-open {
   background: rgba(139, 233, 253, 0.28);
 }
 /* ============================================================
+   WebSocket status indicator
+   ============================================================ */
+
+.ws-status { font-size: 0.875rem; }
+.ws-connected  { color: #50fa7b; }
+.ws-disconnected { color: #ff5555; }
+.ws-error      { color: #ffb86c; }
+
+/* ============================================================
    Grupy urządzeń (panel na dole dashboardu)
    ============================================================ */
 

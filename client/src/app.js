@@ -40,6 +40,7 @@ const elements = {
   modalScheduleEditor: document.getElementById("modal-schedule-editor"),
   modalGroupEditor: document.getElementById("modal-group-editor"),
   groupsList: document.getElementById("groups-list"),
+  wsStatus: document.getElementById("ws-status"),
 };
 
 let noticeTimer = null;
@@ -1502,11 +1503,47 @@ function labelForType(type) {
   return map[type] || type;
 }
 
+function setWsStatus(status) {
+  const el = elements.wsStatus;
+  if (!el) return;
+  const map = {
+    connected: { cls: "ws-connected", label: "● OK" },
+    disconnected: { cls: "ws-disconnected", label: "● brak" },
+    error: { cls: "ws-error", label: "● błąd" },
+  };
+  const entry = map[status] || map.disconnected;
+  el.className = `ws-status ${entry.cls}`;
+  el.textContent = entry.label;
+}
+
 function connectSocket() {
+  if (typeof window.io !== "function") {
+    console.warn("[Socket.IO] Biblioteka window.io niedostępna – brak aktualizacji czasu rzeczywistego.");
+    setWsStatus("error");
+    return;
+  }
+
   const socketOrigin = new URL(config.API_BASE_URL).origin;
   // Zdarzenia czasu rzeczywistego odświeżają kafelki urządzeń, logi i statystyki między pełnymi bootstrapami.
   const socket = window.io(socketOrigin, {
     transports: ["websocket", "polling"],
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 2000,
+  });
+
+  socket.on("connect", () => {
+    setWsStatus("connected");
+    console.info("[Socket.IO] Połączono (transport:", socket.io.engine.transport.name, ")");
+  });
+
+  socket.on("disconnect", (reason) => {
+    setWsStatus("disconnected");
+    console.warn("[Socket.IO] Rozłączono:", reason);
+  });
+
+  socket.on("connect_error", (err) => {
+    setWsStatus("error");
+    console.error("[Socket.IO] Błąd połączenia:", err.message);
   });
 
   // Gdy backend wyśle zdarzenie, aktualizujemy tylko potrzebny fragment UI.
@@ -1562,7 +1599,12 @@ async function pollDeviceStates() {
 }
 
 bootstrapDashboard();
-connectSocket();
+try {
+  connectSocket();
+} catch (err) {
+  console.error("[Socket.IO] Krytyczny błąd inicjalizacji:", err);
+  setWsStatus("error");
+}
 setInterval(() => {
   pollDeviceStates().catch((error) => {
     console.error("Nie udało się odświeżyć stanów urządzeń", error);
