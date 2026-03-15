@@ -874,3 +874,21 @@ body.modal-open {
 .sensor-chart-btn:hover {
   background: rgba(139, 233, 253, 0.28);
 }
+/* ============================================================
+   Grupy urządzeń (panel na dole dashboardu)
+   ============================================================ */
+
+.groups-panel {
+  border-top: 2px solid rgba(139, 233, 253, 0.12);
+}
+
+.groups-panel .scene-chip-trigger {
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border-color: rgba(100, 140, 180, 0.28);
+}
+
+.groups-panel .scene-chip-trigger.is-lit {
+  border-color: rgba(139, 233, 253, 0.55);
+  background: linear-gradient(180deg, rgba(14, 52, 88, 0.96), rgba(9, 36, 62, 0.94));
+  box-shadow: 0 0 0 1px rgba(139, 233, 253, 0.08), 0 0 24px rgba(139, 233, 253, 0.18);
+}

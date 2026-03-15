@@ -4,12 +4,13 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Device, DeviceLog, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, Temperature
+from ..models import Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, Temperature
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
     build_dashboard_payload,
     build_device_payload,
+    build_group_payload,
     build_log_payload,
     build_scene_payload,
     build_schedule_payload,
@@ -308,6 +309,85 @@ def temperature_history(device_id: int):
 def rooms_list():
     rooms = Room.query.order_by(Room.name.asc()).all()
     return jsonify([{"id": r.id, "name": r.name} for r in rooms])
+
+
+# ============================================================
+# Grupy urządzeń (sterowanie grupowe on/off)
+# ============================================================
+
+@api_bp.get("/groups")
+def get_groups():
+    groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
+    return jsonify([build_group_payload(g) for g in groups])
+
+
+@api_bp.post("/groups")
+def create_group():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Nazwa grupy jest wymagana."}), 400
+    group = DeviceGroup(name=name)
+    db.session.add(group)
+    db.session.flush()
+    for device_id in (data.get("device_ids") or []):
+        db.session.add(DeviceGroupMember(group_id=group.id, device_id=int(device_id)))
+    db.session.commit()
+    return jsonify(build_group_payload(group)), 201
+
+
+@api_bp.get("/groups/<int:group_id>")
+def get_group(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    return jsonify(build_group_payload(group))
+
+
+@api_bp.put("/groups/<int:group_id>")
+def update_group(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Nazwa grupy jest wymagana."}), 400
+    group.name = name
+    DeviceGroupMember.query.filter_by(group_id=group.id).delete(synchronize_session=False)
+    for device_id in (data.get("device_ids") or []):
+        db.session.add(DeviceGroupMember(group_id=group.id, device_id=int(device_id)))
+    db.session.commit()
+    return jsonify(build_group_payload(group))
+
+
+@api_bp.delete("/groups/<int:group_id>")
+def delete_group(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    db.session.delete(group)
+    db.session.commit()
+    return jsonify({"status": "ok"})
+
+
+@api_bp.post("/groups/<int:group_id>/control")
+def control_group(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    data = request.get_json(silent=True) or {}
+    action = data.get("action", "toggle")
+    if action not in {"on", "off", "toggle"}:
+        return jsonify({"error": "Akcja musi być: on, off lub toggle."}), 400
+
+    member_devices = [m.device for m in group.members if m.device.type != "temperature_sensor"]
+    if action == "toggle":
+        is_on = bool(member_devices) and all(d.last_state == "on" for d in member_devices)
+        action = "off" if is_on else "on"
+
+    failures = []
+    for device in member_devices:
+        try:
+            control_device(device, action, source="group")
+        except (RuntimeError, ValueError) as exc:
+            failures.append({"device_id": device.id, "device_name": device.name, "error": str(exc)})
+
+    db.session.refresh(group)
+    status = "partial" if failures else "ok"
+    return jsonify({"status": status, "group": build_group_payload(group), "failures": failures})
 
 
 @api_bp.get("/devices-list")

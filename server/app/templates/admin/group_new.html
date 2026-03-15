@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Dodaj grupę{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj nową grupę urządzeń</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.groups_table') }}">Wróć do grup</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.create_group') }}" class="form-grid two-col">
+    <label><span>Nazwa grupy</span><input type="text" name="name" required></label>
+    <div>
+      <span>Urządzenia</span>
+      <p class="hint">Wybierz urządzenia należące do tej grupy. Sterowanie grupą włącza lub wyłącza wszystkie urządzenia jednocześnie.</p>
+      <div class="checkbox-list">
+        {% for device in devices %}
+        <label class="check-item">
+          <input type="checkbox" name="device_ids" value="{{ device.id }}">
+          <span>{{ device.name }} • {{ device.room.name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Zapisz</button></div>
+  </form>
+</section>
+{% endblock %}

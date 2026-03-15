@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj grupę{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj grupę #{{ group.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.groups_table') }}">Wróć do grup</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_group', group_id=group.id) }}" class="form-grid one-col">
+    <label><span>Nazwa grupy</span><input type="text" name="name" value="{{ group.name }}" required></label>
+    <div>
+      <span>Urządzenia</span>
+      <p class="hint">Zaznacz urządzenia należące do tej grupy.</p>
+      <div class="checkbox-list">
+        {% for device in devices %}
+        <label class="check-item">
+          <input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}>
+          <span>{{ device.name }} • {{ device.room.name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+{% endblock %}

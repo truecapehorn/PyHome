@@ -58,6 +58,14 @@
         </div>
         <div id="rooms-grid" class="rooms-grid"></div>
       </section>
+
+      <section class="panel groups-panel">
+        <div class="panel-header">
+          <h2>Grupy urządzeń</h2>
+          <button class="ghost-button" id="add-group-button">+ Dodaj grupę</button>
+        </div>
+        <div id="groups-list" class="scene-list"></div>
+      </section>
     </main>
   </div>
 
@@ -186,6 +194,32 @@
           <div class="form-group">
             <label>Sceny</label>
             <div id="schedule-scenes-list" class="devices-checklist"></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edytor grupy urządzeń -->
+  <div id="modal-group-editor" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="group-editor-title">Grupa urządzeń</h2>
+        <button class="modal-close" data-close="modal-group-editor">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="group-editor-form" class="editor-form">
+          <input type="hidden" id="group-editor-id">
+          <div class="form-group">
+            <label for="group-editor-name">Nazwa grupy</label>
+            <input type="text" id="group-editor-name" class="form-input" placeholder="Nazwa grupy" required>
+          </div>
+          <div class="form-group">
+            <label>Urządzenia</label>
+            <div id="group-devices-list" class="devices-checklist"></div>
           </div>
           <div class="form-actions">
             <button type="submit" class="action-button">Zapisz</button>

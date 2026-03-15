@@ -3,6 +3,7 @@ const config = window.PYHOME_CONFIG;
 const state = {
   rooms: [],
   scenes: [],
+  groups: [],
   schedules: [],
   logs: [],
   stats: {},
@@ -37,6 +38,8 @@ const elements = {
   modalTemperature: document.getElementById("modal-temperature"),
   modalSceneEditor: document.getElementById("modal-scene-editor"),
   modalScheduleEditor: document.getElementById("modal-schedule-editor"),
+  modalGroupEditor: document.getElementById("modal-group-editor"),
+  groupsList: document.getElementById("groups-list"),
 };
 
 let noticeTimer = null;
@@ -60,6 +63,7 @@ document.getElementById("nav-schedules").addEventListener("click", () => openSch
 document.getElementById("nav-logs").addEventListener("click", () => openLogsModal());
 document.getElementById("add-scene-button").addEventListener("click", () => openSceneEditor(null));
 document.getElementById("add-schedule-button").addEventListener("click", () => openScheduleEditor(null));
+document.getElementById("add-group-button").addEventListener("click", () => openGroupEditor(null));
 
 // Zamknięcie modala przez przycisk ✕.
 document.querySelectorAll(".modal-close[data-close]").forEach((btn) => {
@@ -83,6 +87,12 @@ document.getElementById("scene-editor-form").addEventListener("submit", async (e
 document.getElementById("schedule-editor-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   await saveScheduleFromForm();
+});
+
+// Formularz zapisu grupy.
+document.getElementById("group-editor-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await saveGroupFromForm();
 });
 
 // Przyciski zakresu wykresu temperatury.
@@ -128,6 +138,7 @@ async function bootstrapDashboard() {
     const payload = await api("/bootstrap");
     state.rooms = payload.rooms;
     state.scenes = payload.scenes;
+    state.groups = payload.groups || [];
     state.schedules = payload.schedules;
     state.logs = payload.logs;
     state.stats = payload.stats;
@@ -140,6 +151,7 @@ async function bootstrapDashboard() {
     renderStats();
     renderRooms();
     renderScenes();
+    renderGroups();
     renderSchedules();
     renderLogs();
     syncSensorRefreshTimers();
@@ -580,6 +592,61 @@ function renderSchedules() {
 
   elements.schedulesList.querySelectorAll("[data-delete-schedule]").forEach((btn) => {
     btn.addEventListener("click", () => confirmDeleteSchedule(Number(btn.dataset.deleteSchedule)));
+  });
+}
+
+function renderGroups() {
+  if (!elements.groupsList) return;
+  elements.groupsList.innerHTML = state.groups.length === 0
+    ? `<p class="empty-hint">Brak grup urządzeń. Kliknij „+ Dodaj grupę".</p>`
+    : state.groups.map((group) => `
+        <div class="scene-row">
+          <button
+            type="button"
+            class="device-toggle scene-chip scene-chip-trigger ${group.is_on ? "is-lit" : ""}"
+            data-group-id="${group.id}"
+            aria-pressed="${group.is_on ? "true" : "false"}"
+          >
+            <span>${group.name}</span>
+            <small>${group.device_count} urządzeń • ${group.is_on ? "Włączona" : "Wyłączona"}</small>
+          </button>
+          <div class="scene-actions">
+            <button class="small-button ghost" data-edit-group="${group.id}" title="Edytuj">✏️</button>
+            <button class="small-button ghost danger" data-delete-group="${group.id}" title="Usuń">🗑️</button>
+          </div>
+        </div>
+      `).join("");
+
+  elements.groupsList.querySelectorAll("[data-group-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const result = await api(`/groups/${btn.dataset.groupId}/control`, {
+          method: "POST",
+          body: JSON.stringify({ action: "toggle" }),
+        });
+        if (result.status === "partial") {
+          const failedNames = (result.failures || []).map((f) => f.device_name).join(", ");
+          showNotice(`Grupa przełączona częściowo.${failedNames ? ` Nie udało się: ${failedNames}.` : ""}`, "warning");
+        } else {
+          showNotice(`Grupa ${result.group?.is_on ? "włączona" : "wyłączona"}.`, "success");
+        }
+        await bootstrapDashboard();
+      } catch (error) {
+        showNotice(`Nie udało się przełączyć grupy: ${error.message}`, "error");
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  elements.groupsList.querySelectorAll("[data-edit-group]").forEach((btn) => {
+    btn.addEventListener("click", () => openGroupEditor(Number(btn.dataset.editGroup)));
+  });
+
+  elements.groupsList.querySelectorAll("[data-delete-group]").forEach((btn) => {
+    btn.addEventListener("click", () => confirmDeleteGroup(Number(btn.dataset.deleteGroup)));
   });
 }
 
@@ -1279,6 +1346,92 @@ async function confirmDeleteSchedule(scheduleId) {
     if (elements.navSchedulesCount) elements.navSchedulesCount.textContent = state.schedules.length;
   } catch (error) {
     showNotice(`Błąd usuwania harmonogramu: ${error.message}`, "error");
+    console.error(error);
+  }
+}
+
+// ============================================================
+// Group editor
+// ============================================================
+
+let allDevicesForGroup = [];
+
+async function openGroupEditor(groupId) {
+  try {
+    allDevicesForGroup = await api("/devices-list");
+  } catch (e) {
+    allDevicesForGroup = [];
+  }
+
+  const form = document.getElementById("group-editor-form");
+  const idInput = document.getElementById("group-editor-id");
+  const nameInput = document.getElementById("group-editor-name");
+  const titleEl = document.getElementById("group-editor-title");
+  const devicesEl = document.getElementById("group-devices-list");
+
+  form.reset();
+  idInput.value = groupId || "";
+
+  let selectedDeviceIds = new Set();
+  if (groupId) {
+    titleEl.textContent = "Edytuj grupę";
+    try {
+      const group = await api(`/groups/${groupId}`);
+      nameInput.value = group.name;
+      group.devices.forEach((d) => selectedDeviceIds.add(d.device_id));
+    } catch (e) {
+      showNotice("Błąd pobierania danych grupy.", "error");
+      return;
+    }
+  } else {
+    titleEl.textContent = "Nowa grupa urządzeń";
+  }
+
+  devicesEl.innerHTML = allDevicesForGroup.map((d) => `
+    <label class="checklist-item">
+      <input type="checkbox" name="group_device" value="${d.id}" ${selectedDeviceIds.has(d.id) ? "checked" : ""}>
+      <span>${d.name}</span>
+    </label>
+  `).join("") || `<p class="empty-hint">Brak dostępnych urządzeń.</p>`;
+
+  openModal(elements.modalGroupEditor);
+}
+
+async function saveGroupFromForm() {
+  const groupId = document.getElementById("group-editor-id").value;
+  const name = document.getElementById("group-editor-name").value.trim();
+  const deviceIds = Array.from(document.querySelectorAll("#group-devices-list input[type=checkbox]:checked")).map((cb) => Number(cb.value));
+
+  if (!name || deviceIds.length === 0) {
+    showNotice("Podaj nazwę i wybierz co najmniej jedno urządzenie.", "error");
+    return;
+  }
+
+  try {
+    if (groupId) {
+      await api(`/groups/${groupId}`, { method: "PUT", body: JSON.stringify({ name, device_ids: deviceIds }) });
+      showNotice("Grupa zapisana.", "success");
+    } else {
+      await api("/groups", { method: "POST", body: JSON.stringify({ name, device_ids: deviceIds }) });
+      showNotice("Grupa dodana.", "success");
+    }
+    closeModal(elements.modalGroupEditor);
+    await bootstrapDashboard();
+  } catch (error) {
+    showNotice(`Błąd zapisu grupy: ${error.message}`, "error");
+    console.error(error);
+  }
+}
+
+async function confirmDeleteGroup(groupId) {
+  const group = state.groups.find((g) => g.id === groupId);
+  if (!window.confirm(`Usunąć grupę „${group?.name || groupId}"?`)) return;
+  try {
+    await api(`/groups/${groupId}`, { method: "DELETE" });
+    showNotice("Grupa usunięta.", "success");
+    await bootstrapDashboard();
+  } catch (error) {
+    showNotice(`Błąd usuwania grupy: ${error.message}`, "error");
     console.error(error);
   }
 }

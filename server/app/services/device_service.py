@@ -5,7 +5,7 @@ from datetime import datetime
 from flask import current_app
 
 from ..extensions import db, socketio
-from ..models import Device, DeviceLog, Home, Room, Scene, Schedule
+from ..models import Device, DeviceGroup, DeviceLog, Home, Room, Scene, Schedule
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
@@ -60,6 +60,21 @@ def build_room_payload(room: Room) -> dict:
         "name": room.name,
         "type": room.type,
         "devices": [build_device_payload(device) for device in sorted(room.devices, key=lambda item: item.name)],
+    }
+
+
+def build_group_payload(group: DeviceGroup) -> dict:
+    member_devices = [m.device for m in group.members if m.device.type != "temperature_sensor"]
+    is_on = bool(member_devices) and all(d.last_state == "on" for d in member_devices)
+    return {
+        "id": group.id,
+        "name": group.name,
+        "is_on": is_on,
+        "device_count": len(member_devices),
+        "devices": [
+            {"device_id": m.device_id, "device_name": m.device.name}
+            for m in group.members
+        ],
     }
 
 
@@ -118,6 +133,7 @@ def build_dashboard_payload() -> dict:
     home = Home.query.first()
     rooms = Room.query.order_by(Room.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
+    groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
     logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(12).all()
 
@@ -133,6 +149,7 @@ def build_dashboard_payload() -> dict:
         "home": build_home_payload(home),
         "rooms": [build_room_payload(room) for room in rooms],
         "scenes": [build_scene_payload(scene) for scene in scenes],
+        "groups": [build_group_payload(group) for group in groups],
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
         "logs": [build_log_payload(log) for log in logs],
         "stats": {

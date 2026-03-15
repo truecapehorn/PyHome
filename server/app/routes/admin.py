@@ -5,14 +5,14 @@ from urllib.parse import urlsplit
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Config, Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User
+from ..models import Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User
 from ..services.device_service import build_dashboard_payload
 
 
 admin_bp = Blueprint("admin", __name__)
 
 BUTTON_MODES = {"bistable", "monostable", "smooth"}
-SUPPORTED_PROTOCOLS = {"rest_http", "modbus_tcp", "tuya"}
+SUPPORTED_PROTOCOLS = {"rest_http", "modbus_tcp"}
 MODBUS_AREAS = {"coil", "discrete_input", "input_register", "holding_register"}
 CONTROLLER_MODELS = [
     "Sterownik PLC",
@@ -537,6 +537,79 @@ def delete_scene(scene_id: int):
     return redirect(url_for("admin.scenes_table"))
 
 
+# ============================================================
+# Grupy urządzeń
+# ============================================================
+
+@admin_bp.get("/groups")
+def groups_table():
+    groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
+    return render_template("admin/groups.html", groups=groups, **_layout_context())
+
+
+@admin_bp.get("/groups/new")
+def groups_new():
+    devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
+    return render_template("admin/group_new.html", devices=devices, **_layout_context())
+
+
+@admin_bp.get("/groups/<int:group_id>/edit")
+def groups_edit(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
+    selected_device_ids = {m.device_id for m in group.members}
+    return render_template(
+        "admin/group_edit.html",
+        group=group,
+        devices=devices,
+        selected_device_ids=selected_device_ids,
+        **_layout_context(),
+    )
+
+
+@admin_bp.post("/groups")
+def create_group():
+    name = request.form.get("name", "").strip()
+    device_ids = request.form.getlist("device_ids")
+    if not name:
+        flash("Nazwa grupy jest wymagana.", "error")
+        return redirect(url_for("admin.groups_new"))
+    group = DeviceGroup(name=name)
+    db.session.add(group)
+    db.session.flush()
+    for device_id in device_ids:
+        db.session.add(DeviceGroupMember(group_id=group.id, device_id=int(device_id)))
+    db.session.commit()
+    flash(f"Dodano grupę: {name}.", "success")
+    return redirect(url_for("admin.groups_table"))
+
+
+@admin_bp.post("/groups/<int:group_id>/edit")
+def update_group(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    name = request.form.get("name", "").strip()
+    device_ids = request.form.getlist("device_ids")
+    if not name:
+        flash("Nazwa grupy jest wymagana.", "error")
+        return redirect(url_for("admin.groups_edit", group_id=group_id))
+    group.name = name
+    DeviceGroupMember.query.filter_by(group_id=group.id).delete(synchronize_session=False)
+    for device_id in device_ids:
+        db.session.add(DeviceGroupMember(group_id=group.id, device_id=int(device_id)))
+    db.session.commit()
+    flash(f"Zapisano grupę: {group.name}.", "success")
+    return redirect(url_for("admin.groups_table"))
+
+
+@admin_bp.post("/groups/<int:group_id>/delete")
+def delete_group(group_id: int):
+    group = DeviceGroup.query.get_or_404(group_id)
+    db.session.delete(group)
+    db.session.commit()
+    flash(f"Usunięto grupę: {group.name}.", "success")
+    return redirect(url_for("admin.groups_table"))
+
+
 def _build_capabilities(device_type: str) -> list[str]:
     if device_type == "temperature_sensor":
         return ["read"]
@@ -671,7 +744,6 @@ def _protocol_options() -> list[dict[str, str]]:
     return [
         {"value": "rest_http", "label": "rest_http"},
         {"value": "modbus_tcp", "label": "Modbus TCP"},
-        {"value": "tuya", "label": "Tuya (lokalny)"},
     ]
 
 

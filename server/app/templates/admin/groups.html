@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Grupy urządzeń{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Grupy urządzeń</h2>
+    <a class="btn-link" href="{{ url_for('admin.groups_new') }}">Dodaj nową grupę</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Liczba urządzeń</th>
+        <th class="no-sort">Akcja</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for group in groups %}
+      <tr>
+        <td>{{ group.id }}</td>
+        <td>{{ group.name }}</td>
+        <td>{{ group.members|length }}</td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.groups_edit', group_id=group.id) }}">Edytuj</a>
+          <form method="post" action="{{ url_for('admin.delete_group', group_id=group.id) }}" onsubmit="return confirm('Usunąć grupę?');">
+            <button type="submit" class="danger">Usuń</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Brak grup urządzeń.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

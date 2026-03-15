@@ -162,10 +162,10 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
   - Przenieśc Ostanie zdarzenia do innego okna
   - Dodac odnośniki na głonej stronie
   - Zrobic tak aby Harmonogramy były edytowalne z poziomu clienta. Dodawanie, edycja, kasowanie .UI takie same jak na kliencie
-  - Zrobić aby Sceny tez można było edytowac, kasować, dodawać. UI takie same jak na kliencie
+  - Zrobić aby Scen y tez można było edytowac, kasować, dodawać. UI takie same jak na kliencie
   - Zrobić tak, że jak klinkne na pole czujnika temperatury , to chce aby otwierało sie okno z wykresen temperatury. Chce aby można było wybierać zakres czasowy wykresu. 
 - [x] Na kliencie. Przenieść sceny na górę pod linki gdze są harmonogramy i zdarzenia.
-- [ ] Zrobic funkcionaloność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
+- [x] Zrobic funkcionaloność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
 - [ ] Dodac obsługe urządzeń Tuay. Dodac nowy plik w services do ich obsługi i obsługe urzadzen w Devices tabela.
   - Tuya Smart Inc.:,192.168.1.211
   - Tuya Smart Inc.:,192.168.1.84
@@ -177,3 +177,10 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
     - Pole DPS Index (wcześniej "Kanał BleBox") pokazuje się dla Tuya i zmienia etykietę na DPS Index (Tuya) — dla switcha wpisz 1
 
     Jak zdobyć Device ID i Local Key: Wejdź na iot.tuya.com → Cloud → swój projekt → urządzenia — tam znajdziesz Device ID i Local Key dla każdego urządzenia.
+  - [ ] Usunac narazie z pól wyboru urządzenia Tuya. 
+  - [ ] Dodać sterowanie grupowe. Czyli sterowanie grupą urządzeń on/off 
+    - Przycisk na kliencie jak w scenach tylko ze bistabilny z sygnalizacją on/off.
+    - Pozycja na samym dole ekranu klienta
+    - Możliwość dodawania i edycji i usunięcia scen grupowych z poziomu serwera i klienta.
+    - Osobne okno na serwerze do zarządzania tymi scenami.
+    - 

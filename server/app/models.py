@@ -85,6 +85,11 @@ class Device(TimestampMixin, db.Model):
         back_populates="device",
         cascade="all, delete-orphan",
     )
+    group_links = db.relationship(
+        "DeviceGroupMember",
+        back_populates="device",
+        cascade="all, delete-orphan",
+    )
 
 
 class Temperature(TimestampMixin, db.Model):
@@ -165,6 +170,27 @@ class SceneDevice(TimestampMixin, db.Model):
 
     scene = db.relationship("Scene", back_populates="devices")
     device = db.relationship("Device", back_populates="scene_links")
+
+
+class DeviceGroup(TimestampMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    members = db.relationship(
+        "DeviceGroupMember",
+        back_populates="group",
+        cascade="all, delete-orphan",
+    )
+
+
+class DeviceGroupMember(TimestampMixin, db.Model):
+    __tablename__ = "device_group_members"
+
+    id = db.Column(db.Integer, primary_key=True)
+    group_id = db.Column(db.Integer, db.ForeignKey("device_group.id"), nullable=False)
+    device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+
+    group = db.relationship("DeviceGroup", back_populates="members")
+    device = db.relationship("Device", back_populates="group_links")
 
 
 class DeviceLog(db.Model):
