@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {% extends "admin/base.html" %}
 
 {% block title %}PyHome Server - Edytuj Device{% endblock %}
@@ -120,3 +121,127 @@
   })();
 </script>
 {% endblock %}
+=======
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj Device{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj Device #{{ device.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.devices_table') }}">Wróć do Devices tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_device', device_id=device.id) }}" class="form-grid three-col">
+    <label><span>Nazwa</span><input type="text" name="name" value="{{ device.name }}" required></label>
+    <label>
+      <span>Pomieszczenie</span>
+      <select name="room_name" required>
+        {% for room in rooms %}
+        <option value="{{ room.name }}" {% if device.room and room.name == device.room.name %}selected{% endif %}>{{ room.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label id="button-mode-field">
+      <span>Tryb przycisku</span>
+      {% set button_mode = (device.meta or {}).get('button_mode', 'bistable') %}
+      <select name="button_mode">
+        <option value="bistable" {% if button_mode == 'bistable' %}selected{% endif %}>Bistabilny z podświetleniem stanu</option>
+        <option value="monostable" {% if button_mode == 'monostable' %}selected{% endif %}>Monostabilny, podświetlany tylko przy wciśnięciu</option>
+        <option value="smooth" {% if button_mode == 'smooth' %}selected{% endif %}>Płynna regulacja</option>
+      </select>
+    </label>
+    <label>
+      <span>Model kontrolera</span>
+      <select name="controller_model">
+        {% if device.controller_model not in controller_model_options %}
+        <option value="{{ device.controller_model }}" selected>{{ device.controller_model }}</option>
+        {% endif %}
+        {% for model in controller_model_options %}
+        <option value="{{ model }}" {% if model == device.controller_model %}selected{% endif %}>{{ model }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>Nazwa kontrolera</span><input type="text" name="controller_name" value="{{ device.controller_name }}"></label>
+    <label>
+      <span>Protokół</span>
+      {% set protocol_value = (device.protocol or 'rest_http')|lower|replace(' ', '_') %}
+      <select name="protocol" id="protocol-select">
+        {% if protocol_value not in ['rest_http', 'modbus_tcp'] %}
+        <option value="{{ protocol_value }}" selected>{{ device.protocol }}</option>
+        {% endif %}
+        {% for protocol in protocol_options %}
+        <option value="{{ protocol.value }}" {% if protocol.value == protocol_value %}selected{% endif %}>{{ protocol.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>IP</span><input type="text" name="ip_address" value="{{ device.ip_address }}"></label>
+    <label><span>Port</span><input type="number" name="port" value="{{ device.port }}"></label>
+    {% set modbus_area = (device.meta or {}).get('modbus_area', 'coil') %}
+    <label id="modbus-area-field">
+      <span>Obszar Modbus</span>
+      <select name="modbus_area">
+        {% for area in modbus_area_options %}
+        <option value="{{ area.value }}" {% if area.value == modbus_area %}selected{% endif %}>{{ area.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% set channel_index = (device.meta or {}).get('channel_index', device.address_index) %}
+    {% set modbus_register_address = (device.meta or {}).get('modbus_register_address', device.address_index) %}
+    <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="{{ modbus_register_address }}" min="0"></label>
+    <label id="channel-index-field"><span>Kanał (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
+    <label><span>Priorytet</span><input type="number" name="priority" value="{{ device.priority }}" min="1" max="10"></label>
+    <label>
+      <span>Typ</span>
+      <select name="type">
+        <option value="light" {% if device.type == 'light' %}selected{% endif %}>Żarówka</option>
+        <option value="fan" {% if device.type == 'fan' %}selected{% endif %}>Wentylator</option>
+        <option value="socket" {% if device.type == 'socket' %}selected{% endif %}>Gniazdko</option>
+        <option value="ac" {% if device.type == 'ac' %}selected{% endif %}>Klimatyzator</option>
+        <option value="stove" {% if device.type == 'stove' %}selected{% endif %}>Piec</option>
+        <option value="heater" {% if device.type == 'heater' %}selected{% endif %}>Grzejnik</option>
+        <option value="kettle" {% if device.type == 'kettle' %}selected{% endif %}>Czajnik</option>
+        <option value="temperature_sensor" {% if device.type == 'temperature_sensor' %}selected{% endif %}>Czujnik temperatury</option>
+      </select>
+    </label>
+    <label id="refresh-interval-field">
+      <span>Interwał odświeżania czujnika (sekundy)</span>
+      <input type="number" name="refresh_interval_seconds" value="{{ (device.meta or {}).get('refresh_interval_seconds', 45) }}" min="5" max="3600">
+      <small class="hint">Zalecane dla Wi-Fi LAN: 10-60 s.</small>
+    </label>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+
+<script>
+  (() => {
+    const typeInput = document.querySelector('input[name="type"], select[name="type"]');
+    const protocolInput = document.querySelector('select[name="protocol"]');
+    const refreshField = document.getElementById("refresh-interval-field");
+    const buttonModeField = document.getElementById("button-mode-field");
+    const channelIndexField = document.getElementById("channel-index-field");
+    const modbusRegisterField = document.getElementById("modbus-register-field");
+    const modbusAreaField = document.getElementById("modbus-area-field");
+    if (!typeInput || !protocolInput || !refreshField || !buttonModeField || !channelIndexField || !modbusRegisterField || !modbusAreaField) {
+      return;
+    }
+
+    const updateFieldVisibility = () => {
+      const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
+      const isModbus = String(protocolInput.value || "").trim().toLowerCase() === "modbus_tcp";
+      refreshField.hidden = !isSensor;
+      buttonModeField.hidden = isSensor;
+      channelIndexField.hidden = isModbus;
+      modbusRegisterField.hidden = !isModbus;
+      modbusAreaField.hidden = !isModbus;
+    };
+
+    typeInput.addEventListener("input", updateFieldVisibility);
+    typeInput.addEventListener("change", updateFieldVisibility);
+    protocolInput.addEventListener("input", updateFieldVisibility);
+    protocolInput.addEventListener("change", updateFieldVisibility);
+    updateFieldVisibility();
+  })();
+</script>
+{% endblock %}
+>>>>>>> c3f116c9392a2daa4b5c4cc34060426f611312c7

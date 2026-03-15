@@ -193,3 +193,16 @@ AssertionError: write() before start_response
 [2026-03-15 11:59:27,779] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
 [2026-03-15 11:59:36,451] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temperatura salon' (interwał: 600s)
 [2026-03-15 11:59:37,698] INFO in scheduler: Zalogowano temperaturę 15.2°C dla czujnika 'Temoeratura 2' (interwał: 600s)
+ * Detected change in '/home/pi/python_scripts/PyHome/server/app/routes/api.py', reloading
+ * Restarting with stat
+Traceback (most recent call last):
+  File "/home/pi/python_scripts/PyHome/server/run.py", line 1, in <module>
+    from app import create_app, socketio
+  File "/home/pi/python_scripts/PyHome/server/app/__init__.py", line 11, in <module>
+    from .routes import admin_bp, api_bp
+  File "/home/pi/python_scripts/PyHome/server/app/routes/__init__.py", line 1, in <module>
+    from .api import api_bp
+  File "/home/pi/python_scripts/PyHome/server/app/routes/api.py", line 1
+    <<<<<<< HEAD
+    ^^
+SyntaxError: invalid syntax
