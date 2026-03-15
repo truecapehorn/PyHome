@@ -122,11 +122,6 @@ def sensors_history():
     return jsonify([build_log_payload(record) for record in records])
 
 
-@api_bp.get("/scenes")
-def scenes():
-    return jsonify(build_dashboard_payload()["scenes"])
-
-
 @api_bp.post("/scenes/<int:scene_id>/activate")
 def activate_scene_route(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
