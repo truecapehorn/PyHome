@@ -384,4 +384,5 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Możliwość dodawania i edycji i usunięcia scen grupowych z poziomu serwera i klienta.
     - Osobne okno na serwerze do zarządzania tymi scenami.
   
-  - [ ] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
+  - [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
+  - [ ] Dodac sterowanie amplitunerem yamaha rx-v671. on/off, sterowanie głośność (suwak), wybbor wejścia (hdmi1,,..., tuner, v-aux,...). 
