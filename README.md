@@ -171,3 +171,9 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
   - Tuya Smart Inc.:,192.168.1.84
   - Tuya Smart Inc.:,192.168.1.69
 
+    - Tuya Device ID — ID urządzenia z aplikacji Tuya / Smart Life
+    - Tuya Local Key — klucz lokalny z portalu Tuya IoT Platform
+    - Wersja protokołu Tuya — 3.1 / 3.3 / 3.4 / 3.5 (domyślnie 3.3)
+    - Pole DPS Index (wcześniej "Kanał BleBox") pokazuje się dla Tuya i zmienia etykietę na DPS Index (Tuya) — dla switcha wpisz 1
+
+    Jak zdobyć Device ID i Local Key: Wejdź na iot.tuya.com → Cloud → swój projekt → urządzenia — tam znajdziesz Device ID i Local Key dla każdego urządzenia.
