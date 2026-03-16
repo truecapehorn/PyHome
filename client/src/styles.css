@@ -1039,3 +1039,174 @@ body.modal-open {
   background: linear-gradient(180deg, rgba(14, 52, 88, 0.96), rgba(9, 36, 62, 0.94));
   box-shadow: 0 0 0 1px rgba(139, 233, 253, 0.08), 0 0 24px rgba(139, 233, 253, 0.18);
 }
+
+/* ============================================================
+   Widget pogody (hero)
+   ============================================================ */
+
+.weather-widget {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border: 1px solid rgba(139, 233, 253, 0.22);
+  border-radius: 20px;
+  background: rgba(15, 34, 55, 0.6);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+  font-family: inherit;
+  text-align: left;
+}
+
+.weather-widget:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 233, 253, 0.5);
+  background: rgba(20, 48, 76, 0.75);
+}
+
+.weather-icon {
+  font-size: 2.8rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.weather-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.weather-temp {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.weather-desc {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.weather-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Modal prognozy pogody
+   ============================================================ */
+
+/* Karta "Dziś" */
+.weather-today-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(18, 48, 72, 0.85), rgba(10, 28, 44, 0.7));
+  border: 1px solid rgba(139, 233, 253, 0.2);
+}
+
+.wt-icon {
+  font-size: 3.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.wt-date {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.wt-desc {
+  font-size: 0.92rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.wt-row {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+.wt-current {
+  font-size: 0.9rem;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+/* Siatka 5-dniowej prognozy */
+.weather-forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 700px) {
+  .weather-forecast-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.wf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 14px 10px;
+  border-radius: 16px;
+  background: rgba(12, 30, 44, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: center;
+}
+
+.wf-date {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.wf-icon {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.wf-desc {
+  font-size: 0.76rem;
+  color: var(--text);
+  text-align: center;
+}
+
+.wf-temps {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.wf-precip {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.weather-updated {
+  font-size: 0.76rem;
+  text-align: right;
+  margin: 0;
+}

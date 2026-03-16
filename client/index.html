@@ -17,6 +17,17 @@
         <h1 id="home-name">Ładowanie...</h1>
         <p id="home-address" class="subtle"></p>
       </div>
+
+      <!-- Widget pogody – klikalny, otwiera modal prognozy -->
+      <button class="weather-widget" id="weather-widget" title="Kliknij aby zobaczyć prognozę" hidden>
+        <span class="weather-icon" id="weather-icon">☀️</span>
+        <div class="weather-details">
+          <span class="weather-temp" id="weather-temp">--°C</span>
+          <span class="weather-desc" id="weather-desc">–</span>
+          <span class="weather-meta" id="weather-meta">–</span>
+        </div>
+      </button>
+
       <div class="status-panel">
         <div>
           <span class="status-label">Połączenie</span>
@@ -256,6 +267,23 @@
         <div id="yamaha-panel-content">
           <p class="empty-hint">Ładowanie...</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Prognoza pogody -->
+  <div id="modal-weather" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2 id="modal-weather-title">🌤️ Prognoza pogody</h2>
+        <button class="modal-close" data-close="modal-weather">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Dzisiaj szczegółowo -->
+        <div id="weather-today-card" class="weather-today-card"></div>
+        <!-- 5-dniowa prognoza -->
+        <div id="weather-forecast-grid" class="weather-forecast-grid"></div>
+        <p class="weather-updated subtle" id="weather-updated-label"></p>
       </div>
     </div>
   </div>

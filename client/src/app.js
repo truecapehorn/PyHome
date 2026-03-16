@@ -9,6 +9,7 @@ const state = {
   stats: {},
   amplifier: [],
   yamaha_enabled: true,
+  weather: null,
 };
 // Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
@@ -42,6 +43,7 @@ const elements = {
   modalScheduleEditor: document.getElementById("modal-schedule-editor"),
   modalGroupEditor: document.getElementById("modal-group-editor"),
   modalYamaha: document.getElementById("modal-yamaha"),
+  modalWeather: document.getElementById("modal-weather"),
   groupsList: document.getElementById("groups-list"),
   wsStatus: document.getElementById("ws-status"),
 };
@@ -66,6 +68,8 @@ elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 document.getElementById("nav-schedules").addEventListener("click", () => openSchedulesModal());
 document.getElementById("nav-yamaha").addEventListener("click", () => openYamahaModal());
 document.getElementById("nav-logs").addEventListener("click", () => openLogsModal());
+// Widget pogody – klik otwiera prognozę
+document.getElementById("weather-widget").addEventListener("click", () => openWeatherModal());
 document.getElementById("add-scene-button").addEventListener("click", () => openSceneEditor(null));
 document.getElementById("add-schedule-button").addEventListener("click", () => openScheduleEditor(null));
 document.getElementById("add-group-button").addEventListener("click", () => openGroupEditor(null));
@@ -149,6 +153,9 @@ async function bootstrapDashboard() {
     state.stats = payload.stats;
     state.amplifier = payload.amplifier || [];
     state.yamaha_enabled = payload.yamaha_enabled !== false;
+    if (payload.weather) {
+      state.weather = payload.weather;
+    }
 
     elements.homeName.textContent = payload.home.name || "PyHome";
     elements.homeAddress.textContent = payload.home.address || "";
@@ -163,6 +170,7 @@ async function bootstrapDashboard() {
     renderLogs();
     syncSensorRefreshTimers();
     applyYamahaVisibility(state.yamaha_enabled);
+    renderWeatherWidget(state.weather);
 
     if (elements.navSchedulesCount) {
       elements.navSchedulesCount.textContent = state.schedules.length;
@@ -177,6 +185,91 @@ async function bootstrapDashboard() {
     elements.homeAddress.textContent = "Sprawdź serwer i klucz API klienta.";
     showNotice(`Błąd połączenia z serwerem: ${error.message}`, "error");
     console.error(error);
+  }
+}
+
+// ============================================================
+// Pogoda
+// ============================================================
+
+function renderWeatherWidget(weather) {
+  const widget = document.getElementById("weather-widget");
+  if (!weather || !weather.current) {
+    if (widget) widget.hidden = true;
+    return;
+  }
+  const cur = weather.current;
+  const iconEl = document.getElementById("weather-icon");
+  const tempEl = document.getElementById("weather-temp");
+  const descEl = document.getElementById("weather-desc");
+  const metaEl = document.getElementById("weather-meta");
+
+  if (iconEl) iconEl.textContent = cur.icon || "🌤️";
+  if (tempEl) tempEl.textContent = `${cur.temperature}°C`;
+  if (descEl) descEl.textContent = cur.description || "";
+  if (metaEl) metaEl.textContent = `Odczuwalna ${cur.apparent}°C • Wilgotność ${cur.humidity}% • Wiatr ${cur.wind_speed} km/h`;
+
+  if (widget) widget.hidden = false;
+}
+
+function openWeatherModal() {
+  const weather = state.weather;
+  if (!weather) return;
+
+  // Dzisiaj
+  const todayEl = document.getElementById("weather-today-card");
+  if (todayEl && weather.today) {
+    const t = weather.today;
+    const cur = weather.current;
+    todayEl.innerHTML = `
+      <div class="wt-icon">${t.icon}</div>
+      <div class="wt-info">
+        <strong class="wt-date">Dziś (${_formatWeatherDate(t.date)})</strong>
+        <span class="wt-desc">${t.description}</span>
+        <div class="wt-row">
+          <span>🌡️ ${t.temp_max}°C / ${t.temp_min}°C</span>
+          <span>💧 ${t.precipitation} mm</span>
+          <span>💨 ${t.wind_max} km/h</span>
+        </div>
+        ${cur ? `<div class="wt-row wt-current">
+          <span>Aktualnie: <strong>${cur.temperature}°C</strong> (odczuw. ${cur.apparent}°C)</span>
+          <span>Wil. ${cur.humidity}%</span>
+        </div>` : ""}
+      </div>
+    `;
+  }
+
+  // 5-dniowa prognoza
+  const forecastEl = document.getElementById("weather-forecast-grid");
+  if (forecastEl && weather.forecast) {
+    forecastEl.innerHTML = weather.forecast.map((day) => `
+      <div class="wf-card">
+        <span class="wf-date">${_formatWeatherDate(day.date)}</span>
+        <span class="wf-icon">${day.icon}</span>
+        <span class="wf-desc">${day.description}</span>
+        <span class="wf-temps">${day.temp_max}° / ${day.temp_min}°</span>
+        <span class="wf-precip">💧 ${day.precipitation} mm</span>
+      </div>
+    `).join("");
+  }
+
+  // Czas ostatniej aktualizacji
+  const updLabel = document.getElementById("weather-updated-label");
+  if (updLabel && weather.updated_at) {
+    const dt = new Date(weather.updated_at + "Z");
+    updLabel.textContent = `Dane z: ${dt.toLocaleString("pl-PL")} (UTC)`;
+  }
+
+  openModal(elements.modalWeather);
+}
+
+function _formatWeatherDate(dateStr) {
+  // dateStr = "2026-03-16"
+  try {
+    const d = new Date(dateStr + "T12:00:00");
+    return d.toLocaleDateString("pl-PL", { weekday: "short", month: "numeric", day: "numeric" });
+  } catch {
+    return dateStr;
   }
 }
 
@@ -1999,6 +2092,10 @@ function connectSocket() {
   });
   socket.on("yamaha:update", (amp) => {
     upsertYamahaAmp(amp);
+  });
+  socket.on("weather:update", (weather) => {
+    state.weather = weather;
+    renderWeatherWidget(weather);
   });
 }
 

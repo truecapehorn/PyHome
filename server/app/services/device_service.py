@@ -188,6 +188,13 @@ def build_dashboard_payload() -> dict:
     yamaha_cfg = _Config.query.filter_by(key="yamaha_enabled").first()
     yamaha_enabled = (yamaha_cfg.value == "1") if yamaha_cfg else True
 
+    # Pogoda – z cache serwera (nie wykonuje HTTP tutaj)
+    from .weather import get_cached_weather, get_weather
+    weather = get_cached_weather()
+    if weather is None and home and home.address:
+        # Pierwsze uruchomienie – pobierz synchronicznie
+        weather = get_weather(home.address)
+
     return {
         "home": build_home_payload(home),
         "rooms": [build_room_payload(room) for room in rooms],
@@ -197,6 +204,7 @@ def build_dashboard_payload() -> dict:
         "logs": [build_log_payload(log) for log in logs],
         "amplifier": [build_yamaha_payload(amp) for amp in amps],
         "yamaha_enabled": yamaha_enabled,
+        "weather": weather,
         "stats": {
             "rooms": len(rooms),
             "devices": len(devices),

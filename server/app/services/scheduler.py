@@ -25,6 +25,7 @@ def start_scheduler(app) -> None:
     socketio.start_background_task(_temperature_logger_loop, app)
     socketio.start_background_task(_device_state_poller_loop, app)
     socketio.start_background_task(_yamaha_poller_loop, app)
+    socketio.start_background_task(_weather_poller_loop, app)
 
 
 def _scheduler_loop(app) -> None:
@@ -229,3 +230,34 @@ def weekday_matches(spec: str, weekday: int) -> bool:
         elif int(part) == weekday:
             return True
     return False
+
+
+# ---------------------------------------------------------------------------
+# Pętla pogodowa
+# ---------------------------------------------------------------------------
+_WEATHER_POLL_INTERVAL = 30 * 60  # 30 minut
+
+
+def _weather_poller_loop(app) -> None:
+    """Cyklicznie pobiera pogodę dla adresu domu i pushuje przez Socket.IO."""
+    while True:
+        try:
+            with app.app_context():
+                _refresh_weather()
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("[WeatherPoller] Błąd: %s", exc)
+        socketio.sleep(_WEATHER_POLL_INTERVAL)
+
+
+def _refresh_weather() -> None:
+    from ..models import Home
+    from .weather import get_weather
+
+    home = Home.query.first()
+    if not home or not home.address:
+        return
+
+    data = get_weather(home.address)
+    if data:
+        socketio.emit("weather:update", data)

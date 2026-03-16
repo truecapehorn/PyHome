@@ -20,6 +20,7 @@ from ..services.device_service import (
     sync_live_device_states,
 )
 from ..services import yamaha as yamaha_service
+from ..services import weather as weather_service
 
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -41,6 +42,15 @@ def validate_api_key():
 @api_bp.get("/health")
 def health():
     return jsonify({"status": "ok", "mode": current_app.config["DEVICE_BRIDGE_MODE"]})
+
+
+@api_bp.get("/weather")
+def get_weather():
+    """Zwraca ostatnio pobrane dane pogodowe (z cache serwera)."""
+    data = weather_service.get_cached_weather()
+    if data is None:
+        return jsonify({"error": "Brak danych pogodowych."}), 503
+    return jsonify(data)
 
 
 @api_bp.get("/bootstrap")
