@@ -76,9 +76,12 @@ Skrypt:
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
 
-*Ostatnia aktualizacja: 17 lipca 2025*
+*Ostatnia aktualizacja: 16 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Client+Server] Wyświetlanie pogody:** serwer cyklicznie (co 30 min) pobiera aktualną pogodę i 5-dniową prognozę z Open-Meteo API (bezpłatne, bez klucza) na podstawie adresu domu geokodowanego przez Nominatim. Widget pogody (ikona, temperatura, opis, wiatr, wilgotność) wyświetlany jest w nagłówku dashboardu klienta. Kliknięcie otwiera modal z kartą "Dziś" i siatką 5-dniowej prognozy. Dane pushowane przez Socket.IO (`weather:update`); endpoint `GET /api/weather` udostępnia cache serwera.
+- **[Server] Nastawianie częstotliwości FM przez YNCA TCP (port 50000) dla Yamaha RX-V671:** Yamaha RX-V671 nie obsługuje HTTP XML dla tunera (400 Bad Request). Nowy serwis YNCA przez TCP port 50000 (`@TUN:BAND=FM`, `@TUN:FMFREQ={val}`) umożliwia poprawne nastawianie i odczyt częstotliwości radiowej z dokładnością do 0,1 MHz.
 
 - **[Client+Server] Sterowanie amplitunerem Yamaha RX-V671:** dodano pełną integrację — dedykowany serwis HTTP/XML (`yamaha.py`), panel sterowania w osobnym oknie modalnym (on/off, wybór wejścia HDMI/AV/Tuner/…, suwak głośności), możliwość włączenia/wyłączenia i ustawienia wejścia przez harmonogramy oraz sceny. Nowe modele bazy danych: `YamahaAmp`, `ScheduleYamahaAction`, `SceneYamahaAction`; admin panel z CRUD amplitunerów.
 - **[Server+Client] Usunięcie Tuya z formularza urządzenia:** Protokół Tuya usunięty z listy dostępnych protokołów w formularzu tworzenia/edycji urządzenia.
