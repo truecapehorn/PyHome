@@ -385,5 +385,5 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Osobne okno na serwerze do zarządzania tymi scenami.
   
   - [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
-  - [ ] Dodac sterowanie amplitunerem yamaha rx-v671 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...). Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu). Dodanie nowego pliku py do services i zintegrowanie z device_service.py
+  - [ ] Dodac sterowanie amplitunerem yamaha rx-v671 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...). Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu). Dodanie nowego pliku py do services.
   - [ ] Możiwośc uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośności).
