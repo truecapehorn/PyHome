@@ -211,7 +211,7 @@ def get_tuner_freq(amp) -> str:
             return f"{int(freq_el.text) / 100:.1f}"
     except Exception:
         pass
-    return getattr(amp, "last_tuner_freq", "100.0") or "100.0"
+    return getattr(amp, "last_tuner_freq", "100.2") or "100.2"
 
 
 def set_mute(amp, mute: bool) -> None:
