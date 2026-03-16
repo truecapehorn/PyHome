@@ -181,6 +181,7 @@ def create_schedule():
             power=ya.get("power", "on"),
             input=ya.get("input") or None,
             volume=ya.get("volume"),
+            tuner_freq=ya.get("tuner_freq") or None,
         ))
 
     db.session.commit()
@@ -218,6 +219,7 @@ def update_schedule(schedule_id: int):
             power=ya.get("power", "on"),
             input=ya.get("input") or None,
             volume=ya.get("volume"),
+            tuner_freq=ya.get("tuner_freq") or None,
         ))
 
     db.session.commit()
@@ -268,6 +270,7 @@ def create_scene():
             power=ya.get("power", "on"),
             input=ya.get("input") or None,
             volume=ya.get("volume"),
+            tuner_freq=ya.get("tuner_freq") or None,
         ))
 
     db.session.commit()
@@ -299,6 +302,7 @@ def update_scene(scene_id: int):
             power=ya.get("power", "on"),
             input=ya.get("input") or None,
             volume=ya.get("volume"),
+            tuner_freq=ya.get("tuner_freq") or None,
         ))
 
     db.session.commit()

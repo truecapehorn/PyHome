@@ -6,7 +6,7 @@ from flask import current_app
 
 from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
-from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions
+from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions, build_yamaha_payload
 
 
 _started = False
@@ -24,6 +24,7 @@ def start_scheduler(app) -> None:
     socketio.start_background_task(_scheduler_loop, app)
     socketio.start_background_task(_temperature_logger_loop, app)
     socketio.start_background_task(_device_state_poller_loop, app)
+    socketio.start_background_task(_yamaha_poller_loop, app)
 
 
 def _scheduler_loop(app) -> None:
@@ -70,6 +71,58 @@ def _temperature_logger_loop(app) -> None:
         with app.app_context():
             _log_sensor_temperatures()
         socketio.sleep(5)
+
+
+def _yamaha_poller_loop(app) -> None:
+    """Pętla w tle: co 30 s odpytuje amplitunery i pushuje zmiany przez Socket.IO."""
+    with app.app_context():
+        mode = app.config["DEVICE_BRIDGE_MODE"]
+
+    if mode != "live":
+        return
+
+    while True:
+        socketio.sleep(30)
+        try:
+            with app.app_context():
+                _poll_yamaha_states()
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("[YamahaPoller] Błąd: %s", exc)
+            try:
+                with app.app_context():
+                    db.session.rollback()
+            except Exception:
+                pass
+
+
+def _poll_yamaha_states() -> None:
+    """Odpytuje wszystkie amplitunery o stan i emituje yamaha:update jeśli się zmienił."""
+    from ..models import YamahaAmp
+    from . import yamaha as ym_svc
+
+    amps = YamahaAmp.query.all()
+    for amp in amps:
+        try:
+            status = ym_svc.get_status(amp)
+            changed = (
+                amp.last_power != status["power"]
+                or amp.last_input != status["input"]
+                or abs((amp.last_volume or 0) - status["volume_api"]) > 5
+                or amp.last_mute != status["mute"]
+            )
+            if changed:
+                amp.last_power = status["power"]
+                amp.last_input = status["input"]
+                amp.last_volume = status["volume_api"]
+                amp.last_mute = status["mute"]
+                db.session.commit()
+                socketio.emit("yamaha:update", build_yamaha_payload(amp))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).debug(
+                "[YamahaPoller] Błąd odpytywania %s: %s", amp.name, exc
+            )
 
 
 def _log_sensor_temperatures() -> None:
@@ -135,22 +188,25 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
         for scene_link in schedule.scenes:
             activate_scene(scene_link.scene, source=f"schedule:{schedule.name}:scene")
 
-    # Akcje Yamaha — na start wyłącznie zasilanie+wejście, na stop wyłącznie standby
-    yamaha_actions = []
-    for action in schedule.yamaha_actions:
-        if state == "on":
-            yamaha_actions.append(action)
-        else:
-            # Na stop — symuluj wyłączenie (power=standby, bez zmiany wejścia)
-            from ..models import ScheduleYamahaAction
-            stub = ScheduleYamahaAction.__new__(ScheduleYamahaAction)
-            stub.amp = action.amp
-            stub.power = "standby"
-            stub.input = None
-            stub.volume = None
-            yamaha_actions.append(stub)
-
-    _execute_yamaha_actions(yamaha_actions, source=f"schedule:{schedule.name}")
+    # Akcje Yamaha — na start uruchamiamy skonfigurowane akcje,
+    # na stop wyłączamy każdy amplituner ustawiony w tym harmonogramie.
+    if state == "on":
+        _execute_yamaha_actions(schedule.yamaha_actions, source=f"schedule:{schedule.name}")
+    else:
+        from . import yamaha as ym_svc
+        for action in schedule.yamaha_actions:
+            amp = action.amp
+            try:
+                mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+                if mode == "live":
+                    ym_svc.set_power(amp, "standby")
+                amp.last_power = "standby"
+                db.session.commit()
+                socketio.emit("yamaha:update", build_yamaha_payload(amp))
+            except Exception as exc:
+                current_app.logger.warning(
+                    "[Yamaha] Błąd stopu dla %s: %s", amp.name, exc
+                )
 
     _executed[marker] = datetime.now()
 

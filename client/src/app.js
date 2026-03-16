@@ -523,7 +523,7 @@ function renderScenes() {
             aria-pressed="false"
           >
             <span>${scene.name}</span>
-            <small>${scene.devices.length} urządzeń</small>
+            <small>${scene.devices.length + (scene.yamaha_actions?.length || 0)} urządzeń</small>
           </button>
           <div class="scene-actions">
             <button class="small-button ghost" data-edit-scene="${scene.id}" title="Edytuj">✏️</button>
@@ -1024,7 +1024,7 @@ function renderYamahaPanel() {
 
 function renderYamahaAmpCard(amp) {
   const isOn = amp.last_power === "on";
-  const vol = amp.last_volume_pct ?? 0;
+  const vol = Math.min(80, amp.last_volume_pct ?? 0);
   const inputs = [
     "HDMI1","HDMI2","HDMI3","HDMI4","HDMI5","HDMI6",
     "AV1","AV2","AV3","AV4","AV5","AV6",
@@ -1067,7 +1067,7 @@ function renderYamahaAmpCard(amp) {
           id="yamaha-vol-${amp.id}"
           class="yamaha-volume-slider"
           data-amp-id="${amp.id}"
-          min="0" max="100" step="1"
+          min="0" max="80" step="1"
           value="${vol}"
           aria-label="Głośność amplitunera ${amp.name}"
         >
@@ -1365,7 +1365,9 @@ async function openSceneEditor(sceneId) {
           const power = ya.power || "on";
           const input = ya.input || "HDMI1";
           const vol = ya.volume !== null && ya.volume !== undefined ? ya.volume : -300;
-          const volPct = Math.max(0, Math.min(100, Math.round((vol + 800) / 9.6)));
+          const volPct = Math.max(0, Math.min(80, Math.round((vol + 800) / 9.6)));
+          const tunerFreq = ya.tuner_freq || "100.0";
+          const isTuner = input === "TUNER";
           return `
             <div class="yamaha-checklist-item">
               <label class="checklist-item">
@@ -1377,12 +1379,16 @@ async function openSceneEditor(sceneId) {
                   <option value="on" ${power === "on" ? "selected" : ""}>Włącz</option>
                   <option value="standby" ${power === "standby" ? "selected" : ""}>Standby</option>
                 </select>
-                <select class="form-select-inline" name="scene_yamaha_input_${amp.id}">
+                <select class="form-select-inline yamaha-input-sel" name="scene_yamaha_input_${amp.id}" data-amp-id="${amp.id}" data-scope="scene">
                   ${["HDMI1","HDMI2","HDMI3","HDMI4","HDMI5","HDMI6","AV1","AV2","AV3","AV4","AV5","AV6","V-AUX","AUDIO1","AUDIO2","AUDIO3","TUNER","PHONO","USB","NET RADIO"]
                     .map((i) => `<option value="${i}" ${input === i ? "selected" : ""}>${i}</option>`).join("")}
                 </select>
+                <div class="yamaha-freq-row ${isTuner ? "" : "hidden"}" id="scene-freq-row-${amp.id}">
+                  <label class="yamaha-freq-label">FM MHz:</label>
+                  <input type="number" name="scene_yamaha_freq_${amp.id}" min="87.5" max="108.0" step="0.1" value="${tunerFreq}" class="form-select-inline yamaha-freq-input">
+                </div>
                 <label class="yamaha-vol-inline">
-                  Głośność: <input type="range" name="scene_yamaha_vol_${amp.id}" min="0" max="100" value="${volPct}" class="yamaha-inline-slider">
+                  Głośność: <input type="range" name="scene_yamaha_vol_${amp.id}" min="0" max="80" value="${volPct}" class="yamaha-inline-slider">
                   <span class="yamaha-inline-vol-val">${volPct}%</span>
                 </label>
               </div>
@@ -1390,7 +1396,7 @@ async function openSceneEditor(sceneId) {
           `;
         }).join("");
 
-    // Toggle sub-controls visibility + live slider label
+    // Toggle sub-controls visibility + live slider label + tuner freq row
     yamahaEl.querySelectorAll(".yamaha-scene-amp-cb").forEach((cb) => {
       const item = cb.closest(".yamaha-checklist-item");
       const sub = item?.querySelector(".yamaha-sub-controls");
@@ -1399,6 +1405,13 @@ async function openSceneEditor(sceneId) {
     yamahaEl.querySelectorAll(".yamaha-inline-slider").forEach((slider) => {
       const valEl = slider.nextElementSibling;
       slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+    });
+    yamahaEl.querySelectorAll(".yamaha-input-sel").forEach((sel) => {
+      const ampId = sel.dataset.ampId;
+      const freqRow = document.getElementById(`scene-freq-row-${ampId}`);
+      sel.addEventListener("change", () => {
+        freqRow?.classList.toggle("hidden", sel.value !== "TUNER");
+      });
     });
   }
 
@@ -1421,7 +1434,10 @@ async function saveSceneFromForm() {
     const input = document.querySelector(`[name="scene_yamaha_input_${ampId}"]`)?.value || null;
     const volPct = Number(document.querySelector(`[name="scene_yamaha_vol_${ampId}"]`)?.value ?? 50);
     const volApi = Math.round((-800 + 9.6 * volPct) / 5) * 5;
-    return { amp_id: ampId, power, input, volume: volApi };
+    const tunerFreq = input === "TUNER"
+      ? (document.querySelector(`[name="scene_yamaha_freq_${ampId}"]`)?.value || null)
+      : null;
+    return { amp_id: ampId, power, input, volume: volApi, tuner_freq: tunerFreq };
   });
 
   if (!name || (devices.length === 0 && yamaha_actions.length === 0)) {
@@ -1553,6 +1569,10 @@ async function openScheduleEditor(scheduleId) {
           const checked = ya.amp_id !== undefined ? "checked" : "";
           const power = ya.power || "on";
           const input = ya.input || "HDMI1";
+          const vol = ya.volume !== null && ya.volume !== undefined ? ya.volume : -300;
+          const volPct = Math.max(0, Math.min(80, Math.round((vol + 800) / 9.6)));
+          const tunerFreq = ya.tuner_freq || "100.0";
+          const isTuner = input === "TUNER";
           return `
             <div class="yamaha-checklist-item">
               <label class="checklist-item">
@@ -1564,10 +1584,18 @@ async function openScheduleEditor(scheduleId) {
                   <option value="on" ${power === "on" ? "selected" : ""}>Włącz przy starcie</option>
                   <option value="standby" ${power === "standby" ? "selected" : ""}>Standby przy starcie</option>
                 </select>
-                <select class="form-select-inline" name="sched_yamaha_input_${amp.id}">
+                <select class="form-select-inline yamaha-sched-input-sel" name="sched_yamaha_input_${amp.id}" data-amp-id="${amp.id}">
                   ${["HDMI1","HDMI2","HDMI3","HDMI4","HDMI5","HDMI6","AV1","AV2","AV3","AV4","AV5","AV6","V-AUX","AUDIO1","AUDIO2","AUDIO3","TUNER","PHONO","USB","NET RADIO"]
                     .map((i) => `<option value="${i}" ${input === i ? "selected" : ""}>${i}</option>`).join("")}
                 </select>
+                <div class="yamaha-freq-row ${isTuner ? "" : "hidden"}" id="sched-freq-row-${amp.id}">
+                  <label class="yamaha-freq-label">FM MHz:</label>
+                  <input type="number" name="sched_yamaha_freq_${amp.id}" min="87.5" max="108.0" step="0.1" value="${tunerFreq}" class="form-select-inline yamaha-freq-input">
+                </div>
+                <label class="yamaha-vol-inline">
+                  Głośność: <input type="range" name="sched_yamaha_vol_${amp.id}" min="0" max="80" value="${volPct}" class="yamaha-inline-slider">
+                  <span class="yamaha-inline-vol-val">${volPct}%</span>
+                </label>
               </div>
             </div>
           `;
@@ -1577,6 +1605,17 @@ async function openScheduleEditor(scheduleId) {
       const item = cb.closest(".yamaha-checklist-item");
       const sub = item?.querySelector(".yamaha-sub-controls");
       cb.addEventListener("change", () => sub?.classList.toggle("hidden", !cb.checked));
+    });
+    yamahaEl.querySelectorAll(".yamaha-inline-slider").forEach((slider) => {
+      const valEl = slider.nextElementSibling;
+      slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+    });
+    yamahaEl.querySelectorAll(".yamaha-sched-input-sel").forEach((sel) => {
+      const ampId = sel.dataset.ampId;
+      const freqRow = document.getElementById(`sched-freq-row-${ampId}`);
+      sel.addEventListener("change", () => {
+        freqRow?.classList.toggle("hidden", sel.value !== "TUNER");
+      });
     });
   }
 
@@ -1599,7 +1638,12 @@ async function saveScheduleFromForm() {
     const ampId = Number(cb.value);
     const power = document.querySelector(`[name="sched_yamaha_power_${ampId}"]`)?.value || "on";
     const input = document.querySelector(`[name="sched_yamaha_input_${ampId}"]`)?.value || null;
-    return { amp_id: ampId, power, input, volume: null };
+    const volPct = Number(document.querySelector(`[name="sched_yamaha_vol_${ampId}"]`)?.value ?? 50);
+    const volApi = Math.round((-800 + 9.6 * volPct) / 5) * 5;
+    const tunerFreq = input === "TUNER"
+      ? (document.querySelector(`[name="sched_yamaha_freq_${ampId}"]`)?.value || null)
+      : null;
+    return { amp_id: ampId, power, input, volume: volApi, tuner_freq: tunerFreq };
   });
 
   if (!name) {

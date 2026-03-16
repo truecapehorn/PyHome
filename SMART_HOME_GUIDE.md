@@ -389,3 +389,11 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Aplet sterowania w oddzielnym oknie w stylu okna harmonogramów 
     - Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu, nastawa głośności). Dodanie nowego pliku py do services.
     - Możiwośc uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośności).
+    - Dodaj możliwośc nastawienia głośnośc przy starcie dla harmonogramu.
+    - Dodaj mozliwośc wyboru czestotliwości radiowej jeżli wejście jest ustawione na tuner.
+    - Jak ustawiłem w harmonogramie godzine startu i godzine stopu i włacz przy starcie. To yamha sie uruchomila ale nie wyłaczyła sie o godzinie stopu.
+    - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwośc nastawienia czestotliwosci radiowej.
+    - Dla ustawionej sceny dla yamha  na przycisku pokazuje 0 urządzen 
+    - Zmień limit głośności do obecnych 80%
+    - W aplecie Yamaha zmien kolor dla stanu On z Zielonego na taki sam jak w przyciskach bistabilnych.
+    - 

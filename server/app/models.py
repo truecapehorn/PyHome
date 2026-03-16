@@ -256,6 +256,7 @@ class ScheduleYamahaAction(TimestampMixin, db.Model):
     power = db.Column(db.String(10), nullable=False)
     input = db.Column(db.String(50), nullable=True)
     volume = db.Column(db.Integer, nullable=True)
+    tuner_freq = db.Column(db.String(20), nullable=True)
 
     schedule = db.relationship("Schedule", back_populates="yamaha_actions")
     amp = db.relationship("YamahaAmp", back_populates="schedule_actions")
@@ -270,6 +271,7 @@ class SceneYamahaAction(TimestampMixin, db.Model):
     power = db.Column(db.String(10), nullable=False)
     input = db.Column(db.String(50), nullable=True)
     volume = db.Column(db.Integer, nullable=True)
+    tuner_freq = db.Column(db.String(20), nullable=True)
 
     scene = db.relationship("Scene", back_populates="yamaha_actions")
     amp = db.relationship("YamahaAmp", back_populates="scene_actions")

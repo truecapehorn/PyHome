@@ -805,8 +805,10 @@ body.modal-open {
 }
 
 .yamaha-power-btn.is-on {
-  background: #22c55e;
-  color: #fff;
+  border: 1px solid rgba(41, 199, 172, 0.58);
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
+  color: #e2e8f0;
 }
 
 .yamaha-power-btn.is-standby {
@@ -880,6 +882,25 @@ body.modal-open {
 .yamaha-inline-slider {
   width: 100px;
   accent-color: #6366f1;
+}
+
+.yamaha-freq-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.yamaha-freq-row.hidden {
+  display: none;
+}
+
+.yamaha-freq-label {
+  white-space: nowrap;
+}
+
+.yamaha-freq-input {
+  width: 80px;
 }
 
 

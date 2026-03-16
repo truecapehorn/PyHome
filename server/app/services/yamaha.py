@@ -126,6 +126,29 @@ def set_input(amp, input_name: str) -> None:
     send_command(amp.ip_address, amp.port, xml)
 
 
+def set_tuner_freq(amp, freq_mhz: str) -> None:
+    """Ustawia częstotliwość tunera FM (np. '100.0' dla 100.0 MHz).
+    Yamaha koduje częstotliwość jako integer = MHz × 100 (np. 100.0 MHz → 10000).
+    """
+    try:
+        freq_val = int(round(float(freq_mhz) * 100))
+    except (TypeError, ValueError):
+        return
+    xml = (
+        '<YAMAHA_AV cmd="PUT">'
+        "<Tuner>"
+        "<Play_Control>"
+        "<Tuner_Freq>"
+        "<Band>FM</Band>"
+        f"<Freq>{freq_val}</Freq>"
+        "</Tuner_Freq>"
+        "</Play_Control>"
+        "</Tuner>"
+        "</YAMAHA_AV>"
+    )
+    send_command(amp.ip_address, amp.port, xml)
+
+
 def set_mute(amp, mute: bool) -> None:
     """Włącza lub wyłącza wyciszenie."""
     state = "On" if mute else "Off"

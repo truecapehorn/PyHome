@@ -103,6 +103,7 @@ def build_scene_payload(scene: Scene) -> dict:
                 "power": action.power,
                 "input": action.input,
                 "volume": action.volume,
+                "tuner_freq": action.tuner_freq,
             }
             for action in scene.yamaha_actions
         ],
@@ -147,6 +148,7 @@ def build_schedule_payload(schedule: Schedule) -> dict:
                 "power": action.power,
                 "input": action.input,
                 "volume": action.volume,
+                "tuner_freq": action.tuner_freq,
             }
             for action in schedule.yamaha_actions
         ],
@@ -328,6 +330,8 @@ def _execute_yamaha_actions(actions, source: str) -> list:
                     yamaha_service.set_power(amp, "on")
                     if action.input:
                         yamaha_service.set_input(amp, action.input)
+                        if action.input == "TUNER" and getattr(action, "tuner_freq", None):
+                            yamaha_service.set_tuner_freq(amp, action.tuner_freq)
                     if action.volume is not None:
                         yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
                 else:
