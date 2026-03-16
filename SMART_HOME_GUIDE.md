@@ -367,17 +367,17 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Na kliencie. Przenieść sceny na górę pod linki gdzie są harmonogramy i zdarzenia.
 - [x] Zrobic funkcjonalność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
 - [ ] Dodac obsługe urządzeń Tuya. Dodac nowy plik w services do ich obsługi i obsługe urzadzen w Devices tabela.
+
   - Tuya Smart Inc.:,192.168.1.211
   - Tuya Smart Inc.:,192.168.1.84
   - Tuya Smart Inc.:,192.168.1.69
-
     - Tuya Device ID — ID urządzenia z aplikacji Tuya / Smart Life
     - Tuya Local Key — klucz lokalny z portalu Tuya IoT Platform
     - Wersja protokołu Tuya — 3.1 / 3.3 / 3.4 / 3.5 (domyślnie 3.3)
     - Pole DPS Index (wcześniej "Kanał BleBox") pokazuje się dla Tuya i zmienia etykietę na DPS Index (Tuya) — dla switcha wpisz 1
-
     Jak zdobyć Device ID i Local Key: Wejdź na iot.tuya.com → Cloud → swój projekt → urządzenia — tam znajdziesz Device ID i Local Key dla każdego urządzenia.
-  - [ ] Usunac narazie z pól wyboru urządzenia Tuya. 
+
+  - [ ] Tuya jest jescze w olu wyboru urządzeń. Wywalić 
   - [x] Dodać sterowanie grupowe. Czyli sterowanie grupą urządzeń on/off 
     - Przycisk na kliencie jak w scenach tylko ze bistabilny z sygnalizacją on/off.
     - Pozycja na samym dole ekranu klienta
@@ -385,4 +385,5 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Osobne okno na serwerze do zarządzania tymi scenami.
   
   - [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
-  - [ ] Dodac sterowanie amplitunerem yamaha rx-v671. on/off, sterowanie głośność (suwak), wybbor wejścia (hdmi1,,..., tuner, v-aux,...). 
+  - [ ] Dodac sterowanie amplitunerem yamaha rx-v671 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...). Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu). Dodanie nowego pliku py do services i zintegrowanie z device_service.py
+  - [ ] Możiwośc uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośności).
