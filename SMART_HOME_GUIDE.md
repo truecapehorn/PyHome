@@ -402,5 +402,5 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Nie ma wyboru częstotliwości radiowej przy wyborze wejścia na tuner  na stronie amplitunera. Amplituner musi sie wtedy też przestraiać na inną częstotliwość jak wybiore inną.
   
     - Nadal wszędzie amplituner nie przestraja się na wybraną częstotliwość radiową.
-    - Nadal nie monitoruje na bieżąco parametrów amplitunera. Użytkownik może zmienić np. głośność za pomoca pilota a program nadal wisi na starej wartości.
+    - [x] Nadal nie monitoruje na bieżąco parametrów amplitunera. Użytkownik może zmienić np. głośność za pomoca pilota a program nadal wisi na starej wartości.
     - W konfiguracji na stronie serwera dodaj przełącznik toggle z opisem Amplituner Yamaha. Jak jest OFF to nie wyświetlaj wszystkich informacji na stronie klienta odnośnie amplitunera. Czyli dodatkowego linka, mozliwosci dodawania scen, harmonogramu itp. . Jak jest ON to wyswietlaj wszystkie możliwości.

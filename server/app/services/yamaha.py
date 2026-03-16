@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import socket
+import time
 import xml.etree.ElementTree as ET
 
 import requests
@@ -17,6 +19,8 @@ YAMAHA_INPUTS = [
 
 _CTRL_PATH = "/YamahaRemoteControl/ctrl"
 _TIMEOUT = 3.0
+_YNCA_PORT = 50000
+_YNCA_TIMEOUT = 3.0
 
 
 def _build_url(ip: str, port: int) -> str:
@@ -132,10 +136,37 @@ def set_input(amp, input_name: str) -> None:
     send_command(amp.ip_address, amp.port, xml)
 
 
+def _ynca_command(ip: str, cmd: str) -> str:
+    """Wysyła pojedynczą komendę YNCA przez TCP (port 50000) i zwraca odpowiedź."""
+    import logging
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(_YNCA_TIMEOUT)
+    try:
+        s.connect((ip, _YNCA_PORT))
+        s.send((cmd + "\r\n").encode())
+        time.sleep(0.3)
+        data = b""
+        try:
+            while True:
+                chunk = s.recv(512)
+                if not chunk:
+                    break
+                data += chunk
+                if b"\r\n" in chunk:
+                    break
+        except socket.timeout:
+            pass
+        resp = data.decode(errors="replace").strip()
+        logging.getLogger(__name__).debug("[YNCA] %s → %s", cmd, resp)
+        return resp
+    finally:
+        s.close()
+
+
 def set_tuner_freq(amp, freq_mhz: str) -> None:
-    """Ustawia częstotliwość tunera FM (np. '100.0' dla 100.0 MHz).
-    Yamaha koduje częstotliwość jako integer = MHz × 100 (np. 100.0 MHz → 10000).
-    Przed nastawą częstotliwości wymusza wybór pasma FM.
+    """Ustawia częstotliwość tunera FM przez YNCA TCP (port 50000).
+    YNCA przyjmuje wartość MHz × 100 jako integer (np. 100.0 MHz → 10000).
+    Przed nastawą częstotliwości przełącza pasmo na FM.
     """
     import logging
     try:
@@ -143,45 +174,28 @@ def set_tuner_freq(amp, freq_mhz: str) -> None:
     except (TypeError, ValueError):
         return
 
-    # Krok 1: wybierz pasmo FM
-    xml_band = (
-        '<YAMAHA_AV cmd="PUT">'
-        "<Tuner>"
-        "<Play_Control>"
-        "<Band>FM</Band>"
-        "</Play_Control>"
-        "</Tuner>"
-        "</YAMAHA_AV>"
-    )
-    try:
-        send_command(amp.ip_address, amp.port, xml_band)
-    except Exception as exc:
-        logging.getLogger(__name__).warning("[Yamaha] Błąd ustawiania pasma FM: %s", exc)
-
-    import time
-    time.sleep(0.3)
-
-    # Krok 2: nastaw częstotliwość
-    xml_freq = (
-        '<YAMAHA_AV cmd="PUT">'
-        "<Tuner>"
-        "<Play_Control>"
-        "<Tuner_Freq>"
-        "<Band>FM</Band>"
-        f"<Freq>{freq_val}</Freq>"
-        "</Tuner_Freq>"
-        "</Play_Control>"
-        "</Tuner>"
-        "</YAMAHA_AV>"
-    )
     logging.getLogger(__name__).debug(
-        "[Yamaha] set_tuner_freq %s MHz → val=%d", freq_mhz, freq_val
+        "[Yamaha] set_tuner_freq %s MHz → YNCA val=%d", freq_mhz, freq_val
     )
-    send_command(amp.ip_address, amp.port, xml_freq)
+    # Ustaw pasmo FM (zmienia też Search_Mode na Tuning)
+    _ynca_command(amp.ip_address, "@TUN:BAND=FM")
+    time.sleep(0.3)
+    # Ustaw częstotliwość
+    _ynca_command(amp.ip_address, f"@TUN:FMFREQ={freq_val}")
 
 
 def get_tuner_freq(amp) -> str:
-    """Odczytuje aktualną częstotliwość tunera FM (zwraca string MHz, np. '100.0')."""
+    """Odczytuje aktualną częstotliwość tunera FM przez YNCA (zwraca string MHz, np. '100.0')."""
+    import logging, re
+    try:
+        resp = _ynca_command(amp.ip_address, "@TUN:FMFREQ=?")
+        # Odpowiedź: @TUN:FMFREQ=100.00
+        m = re.search(r"FMFREQ=([\d.]+)", resp)
+        if m:
+            return f"{float(m.group(1)):.1f}"
+    except Exception as exc:
+        logging.getLogger(__name__).debug("[Yamaha] get_tuner_freq YNCA error: %s", exc)
+    # Fallback: HTTP XML
     xml = (
         '<YAMAHA_AV cmd="GET">'
         "<Tuner>"
@@ -192,7 +206,7 @@ def get_tuner_freq(amp) -> str:
     try:
         raw = send_command(amp.ip_address, amp.port, xml)
         root = ET.fromstring(raw)
-        freq_el = root.find(".//Tuner/Play_Info/Tuner_Freq/Freq")
+        freq_el = root.find(".//Tuner/Play_Info/Tuning/Freq/Current/Val")
         if freq_el is not None and freq_el.text:
             return f"{int(freq_el.text) / 100:.1f}"
     except Exception:
