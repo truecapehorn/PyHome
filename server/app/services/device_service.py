@@ -184,6 +184,10 @@ def build_dashboard_payload() -> dict:
         if device.type == "temperature_sensor" and _is_float(device.last_state)
     ]
 
+    from ..models import Config as _Config
+    yamaha_cfg = _Config.query.filter_by(key="yamaha_enabled").first()
+    yamaha_enabled = (yamaha_cfg.value == "1") if yamaha_cfg else True
+
     return {
         "home": build_home_payload(home),
         "rooms": [build_room_payload(room) for room in rooms],
@@ -192,6 +196,7 @@ def build_dashboard_payload() -> dict:
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
         "logs": [build_log_payload(log) for log in logs],
         "amplifier": [build_yamaha_payload(amp) for amp in amps],
+        "yamaha_enabled": yamaha_enabled,
         "stats": {
             "rooms": len(rooms),
             "devices": len(devices),
@@ -325,14 +330,16 @@ def _execute_yamaha_actions(actions, source: str) -> list:
     for action in actions:
         amp = action.amp
         try:
+            import time
             mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
             if mode == "live":
                 if action.power == "on":
                     yamaha_service.set_power(amp, "on")
+                    time.sleep(3.0)  # poczekaj na gotowość amplitunera po włączeniu
                     if action.input:
                         yamaha_service.set_input(amp, action.input)
                         if action.input == "TUNER" and getattr(action, "tuner_freq", None):
-                            import time; time.sleep(0.5)
+                            time.sleep(1.5)  # poczekaj na przełączenie wejścia TUNER
                             yamaha_service.set_tuner_freq(amp, action.tuner_freq)
                     if action.volume is not None:
                         yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))

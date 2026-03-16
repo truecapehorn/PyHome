@@ -82,7 +82,6 @@ def _yamaha_poller_loop(app) -> None:
         return
 
     while True:
-        socketio.sleep(30)
         try:
             with app.app_context():
                 _poll_yamaha_states()
@@ -94,6 +93,7 @@ def _yamaha_poller_loop(app) -> None:
                     db.session.rollback()
             except Exception:
                 pass
+        socketio.sleep(5)
 
 
 def _poll_yamaha_states() -> None:
@@ -126,11 +126,6 @@ def _poll_yamaha_states() -> None:
                     amp.last_tuner_freq = tuner_freq
                 db.session.commit()
                 socketio.emit("yamaha:update", build_yamaha_payload(amp))
-        except Exception as exc:
-            import logging
-            logging.getLogger(__name__).debug(
-                "[YamahaPoller] Błąd odpytywania %s: %s", amp.name, exc
-            )
         except Exception as exc:
             import logging
             logging.getLogger(__name__).debug(

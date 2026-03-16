@@ -6,10 +6,34 @@
 <section class="panel">
   <h2>Konfiguracja systemu</h2>
   <form method="post">
-    <label for="sensor_log_interval">Czas logowania czujników (sekundy):</label>
-    <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ config.value }}" required>
+    <div style="margin-bottom:1rem;">
+      <label for="sensor_log_interval">Czas logowania czujników (sekundy):</label>
+      <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ config.value }}" required>
+    </div>
+
+    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
+      <label for="yamaha_toggle" style="font-weight:500; cursor:pointer;">Amplituner Yamaha</label>
+      <label class="toggle-switch">
+        <input type="checkbox" id="yamaha_toggle"
+               {% if yamaha_cfg.value == "1" %}checked{% endif %}
+               onchange="document.getElementById('yamaha_enabled').value = this.checked ? '1' : '0'">
+        <span class="toggle-slider"></span>
+      </label>
+      <input type="hidden" name="yamaha_enabled" id="yamaha_enabled" value="{{ yamaha_cfg.value }}">
+      <small style="color:#888;">Gdy OFF — ukrywa aplet amplitunera na stronie klienta.</small>
+    </div>
+
     <button type="submit">Zapisz</button>
   </form>
-  <p class="desc">Aktualna wartość: <strong>{{ config.value }} sek.</strong></p>
+  <p class="desc">Czas logowania czujników: <strong>{{ config.value }} sek.</strong></p>
 </section>
+
+<style>
+.toggle-switch { position:relative; display:inline-block; width:44px; height:24px; }
+.toggle-switch input { opacity:0; width:0; height:0; }
+.toggle-slider { position:absolute; inset:0; background:#555; border-radius:24px; cursor:pointer; transition:.25s; }
+.toggle-slider::before { content:""; position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.25s; }
+.toggle-switch input:checked + .toggle-slider { background:#2aacde; }
+.toggle-switch input:checked + .toggle-slider::before { transform:translateX(20px); }
+</style>
 {% endblock %}

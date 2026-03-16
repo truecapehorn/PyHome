@@ -764,6 +764,13 @@ def config_page():
         config = Config(key=sensor_log_key, value="5", description="Czas logowania czujników w sekundach")
         db.session.add(config)
         db.session.commit()
+
+    yamaha_cfg = Config.query.filter_by(key="yamaha_enabled").first()
+    if not yamaha_cfg:
+        yamaha_cfg = Config(key="yamaha_enabled", value="1", description="Włącz obsługę amplitunera Yamaha")
+        db.session.add(yamaha_cfg)
+        db.session.commit()
+
     if request.method == "POST":
         new_value = request.form.get("sensor_log_interval", "").strip()
         if new_value.isdigit() and int(new_value) >= 1:
@@ -772,7 +779,12 @@ def config_page():
             flash("Zmieniono czas logowania czujników na {} sekund.".format(new_value), "success")
         else:
             flash("Podaj poprawną wartość w sekundach (liczba całkowita ≥ 1).", "error")
-    return render_template("admin/config.html", config=config, **_layout_context())
+
+        yamaha_enabled = "1" if request.form.get("yamaha_enabled") == "1" else "0"
+        yamaha_cfg.value = yamaha_enabled
+        db.session.commit()
+
+    return render_template("admin/config.html", config=config, yamaha_cfg=yamaha_cfg, **_layout_context())
 
 
 # ============================================================

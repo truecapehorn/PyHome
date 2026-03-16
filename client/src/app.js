@@ -8,6 +8,7 @@ const state = {
   logs: [],
   stats: {},
   amplifier: [],
+  yamaha_enabled: true,
 };
 // Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
@@ -147,6 +148,7 @@ async function bootstrapDashboard() {
     state.logs = payload.logs;
     state.stats = payload.stats;
     state.amplifier = payload.amplifier || [];
+    state.yamaha_enabled = payload.yamaha_enabled !== false;
 
     elements.homeName.textContent = payload.home.name || "PyHome";
     elements.homeAddress.textContent = payload.home.address || "";
@@ -160,6 +162,7 @@ async function bootstrapDashboard() {
     renderSchedules();
     renderLogs();
     syncSensorRefreshTimers();
+    applyYamahaVisibility(state.yamaha_enabled);
 
     if (elements.navSchedulesCount) {
       elements.navSchedulesCount.textContent = state.schedules.length;
@@ -1154,10 +1157,11 @@ function bindYamahaControls() {
           body: JSON.stringify({ action: "input", value: sel.value }),
         });
         upsertYamahaAmp(updated);
-        // Jeśli przełączono na TUNER — wyślij też aktulną częstotliwość
+        // Jeśli przełączono na TUNER — odczekaj 1500ms (czas na przełączenie wejścia) i wyślij częstotliwość
         if (sel.value === "TUNER") {
           const freqInput = document.getElementById(`yamaha-freq-${ampId}`);
           if (freqInput) {
+            await new Promise((r) => setTimeout(r, 1500));
             const freqUpdated = await api(`/yamaha/amps/${ampId}/control`, {
               method: "POST",
               body: JSON.stringify({ action: "tuner_freq", value: freqInput.value }),
@@ -1187,6 +1191,18 @@ function bindYamahaControls() {
       }
     });
   });
+}
+
+function applyYamahaVisibility(enabled) {
+  const navBtn = document.getElementById("nav-yamaha");
+  if (navBtn) navBtn.style.display = enabled ? "" : "none";
+
+  // Sekcje Yamaha w edytorach scen/harmonogramów (ukrywamy gdy disabled)
+  const sceneGroup = document.getElementById("scene-yamaha-group");
+  if (sceneGroup) sceneGroup.style.display = enabled ? "" : "none";
+
+  const scheduleGroup = document.getElementById("schedule-yamaha-group");
+  if (scheduleGroup) scheduleGroup.style.display = enabled ? "" : "none";
 }
 
 function upsertYamahaAmp(amp) {
