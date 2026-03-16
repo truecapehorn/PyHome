@@ -396,4 +396,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Dla ustawionej sceny dla yamha  na przycisku pokazuje 0 urządzen 
     - Zmień limit głośności do obecnych 80%
     - W aplecie Yamaha zmien kolor dla stanu On z Zielonego na taki sam jak w przyciskach bistabilnych.
-    - 
+    - Nie odświeża głośności, stanu uruchomienia, wejscia jeżli zmieniłem je za pomocą pilota.
+  
+    - Nie nastawia częstotliwości radiowej na wybraną wartość i dla scen i dla harmonogramu.
+    - Nie ma wyboru częstotliwości radiowej przy wyborze wejścia na tuner  na stronie amplitunera. Amplituner musi sie wtedy też przestraiać na inną częstotliwość jak wybiore inną. 

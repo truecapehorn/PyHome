@@ -234,6 +234,7 @@ class YamahaAmp(TimestampMixin, db.Model):
     last_volume = db.Column(db.Integer, default=-300, nullable=False)
     last_input = db.Column(db.String(50), default="HDMI1", nullable=False)
     last_mute = db.Column(db.Boolean, default=False, nullable=False)
+    last_tuner_freq = db.Column(db.String(10), default="100.0", nullable=False)
 
     schedule_actions = db.relationship(
         "ScheduleYamahaAction",

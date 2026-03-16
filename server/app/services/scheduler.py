@@ -105,19 +105,32 @@ def _poll_yamaha_states() -> None:
     for amp in amps:
         try:
             status = ym_svc.get_status(amp)
+            # Jeśli wejście to TUNER — odczytaj też częstotliwość
+            tuner_freq = getattr(amp, "last_tuner_freq", "100.0") or "100.0"
+            if status["input"] == "TUNER":
+                tuner_freq = ym_svc.get_tuner_freq(amp)
+
             changed = (
                 amp.last_power != status["power"]
                 or amp.last_input != status["input"]
                 or abs((amp.last_volume or 0) - status["volume_api"]) > 5
                 or amp.last_mute != status["mute"]
+                or (status["input"] == "TUNER" and tuner_freq != (getattr(amp, "last_tuner_freq", "100.0") or "100.0"))
             )
             if changed:
                 amp.last_power = status["power"]
                 amp.last_input = status["input"]
                 amp.last_volume = status["volume_api"]
                 amp.last_mute = status["mute"]
+                if status["input"] == "TUNER":
+                    amp.last_tuner_freq = tuner_freq
                 db.session.commit()
                 socketio.emit("yamaha:update", build_yamaha_payload(amp))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).debug(
+                "[YamahaPoller] Błąd odpytywania %s: %s", amp.name, exc
+            )
         except Exception as exc:
             import logging
             logging.getLogger(__name__).debug(

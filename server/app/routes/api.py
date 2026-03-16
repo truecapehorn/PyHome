@@ -664,7 +664,7 @@ def yamaha_amp_control(amp_id: int):
                 yamaha_service.set_power(amp, normalized)
             amp.last_power = normalized
         elif action == "volume":
-            pct = max(0, min(100, int(value)))
+            pct = max(0, min(80, int(value)))
             if mode == "live":
                 yamaha_service.set_volume(amp, pct)
             amp.last_volume = yamaha_service._pct_to_api(pct)
@@ -674,6 +674,16 @@ def yamaha_amp_control(amp_id: int):
             if mode == "live":
                 yamaha_service.set_input(amp, value)
             amp.last_input = value
+        elif action == "tuner_freq":
+            freq_str = str(value).strip()
+            if mode == "live":
+                # Przełącz na TUNER jeśli nie jest aktywny, potem ustaw częstotliwość
+                if amp.last_input != "TUNER":
+                    yamaha_service.set_input(amp, "TUNER")
+                    amp.last_input = "TUNER"
+                    import time; time.sleep(0.5)
+                yamaha_service.set_tuner_freq(amp, freq_str)
+            amp.last_tuner_freq = freq_str
         elif action == "mute":
             muted = str(value).lower() in {"on", "true", "1"}
             if mode == "live":

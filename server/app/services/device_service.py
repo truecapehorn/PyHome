@@ -121,6 +121,7 @@ def build_yamaha_payload(amp: YamahaAmp) -> dict:
         "last_volume_pct": yamaha_service._api_to_pct(amp.last_volume),
         "last_input": amp.last_input,
         "last_mute": amp.last_mute,
+        "last_tuner_freq": getattr(amp, "last_tuner_freq", "100.0") or "100.0",
     }
 
 
@@ -331,6 +332,7 @@ def _execute_yamaha_actions(actions, source: str) -> list:
                     if action.input:
                         yamaha_service.set_input(amp, action.input)
                         if action.input == "TUNER" and getattr(action, "tuner_freq", None):
+                            import time; time.sleep(0.5)
                             yamaha_service.set_tuner_freq(amp, action.tuner_freq)
                     if action.volume is not None:
                         yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
@@ -340,6 +342,8 @@ def _execute_yamaha_actions(actions, source: str) -> list:
             amp.last_power = action.power
             if action.input:
                 amp.last_input = action.input
+                if action.input == "TUNER" and getattr(action, "tuner_freq", None):
+                    amp.last_tuner_freq = str(action.tuner_freq)
             if action.volume is not None:
                 amp.last_volume = action.volume
             db.session.commit()

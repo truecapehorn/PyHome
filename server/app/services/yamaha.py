@@ -149,6 +149,26 @@ def set_tuner_freq(amp, freq_mhz: str) -> None:
     send_command(amp.ip_address, amp.port, xml)
 
 
+def get_tuner_freq(amp) -> str:
+    """Odczytuje aktualną częstotliwość tunera FM (zwraca string MHz, np. '100.0')."""
+    xml = (
+        '<YAMAHA_AV cmd="GET">'
+        "<Tuner>"
+        "<Play_Info>GetParam</Play_Info>"
+        "</Tuner>"
+        "</YAMAHA_AV>"
+    )
+    try:
+        raw = send_command(amp.ip_address, amp.port, xml)
+        root = ET.fromstring(raw)
+        freq_el = root.find(".//Tuner/Play_Info/Tuner_Freq/Freq")
+        if freq_el is not None and freq_el.text:
+            return f"{int(freq_el.text) / 100:.1f}"
+    except Exception:
+        pass
+    return getattr(amp, "last_tuner_freq", "100.0") or "100.0"
+
+
 def set_mute(amp, mute: bool) -> None:
     """Włącza lub wyłącza wyciszenie."""
     state = "On" if mute else "Off"
