@@ -196,13 +196,37 @@
               <label for="schedule-editor-weekday">Dni tygodnia</label>
               <input type="text" id="schedule-editor-weekday" class="form-input" placeholder="np. 1-5 lub 1,3,5">
             </div>
+          </div>
+          <div class="form-row trigger-row-pair">
             <div class="form-group">
-              <label for="schedule-editor-start">Czas start</label>
-              <input type="time" id="schedule-editor-start" class="form-input">
+              <label>Start</label>
+              <div class="trigger-control-row">
+                <select id="schedule-editor-start-type" class="form-select trigger-type-sel">
+                  <option value="time">Godzina</option>
+                  <option value="sunrise">🌅 Wschód słońca</option>
+                  <option value="sunset">🌇 Zachód słońca</option>
+                </select>
+                <input type="time" id="schedule-editor-start" class="form-input trigger-time-inp">
+                <span class="trigger-offset-wrap" id="start-offset-wrap" hidden>
+                  <input type="number" id="schedule-editor-start-offset" class="form-input trigger-offset-inp" value="0" min="-180" max="180" step="1">
+                  <span class="trigger-offset-unit">min</span>
+                </span>
+              </div>
             </div>
             <div class="form-group">
-              <label for="schedule-editor-stop">Czas stop</label>
-              <input type="time" id="schedule-editor-stop" class="form-input">
+              <label>Stop</label>
+              <div class="trigger-control-row">
+                <select id="schedule-editor-stop-type" class="form-select trigger-type-sel">
+                  <option value="time">Godzina</option>
+                  <option value="sunrise">🌅 Wschód słońca</option>
+                  <option value="sunset">🌇 Zachód słońca</option>
+                </select>
+                <input type="time" id="schedule-editor-stop" class="form-input trigger-time-inp">
+                <span class="trigger-offset-wrap" id="stop-offset-wrap" hidden>
+                  <input type="number" id="schedule-editor-stop-offset" class="form-input trigger-offset-inp" value="0" min="-180" max="180" step="1">
+                  <span class="trigger-offset-unit">min</span>
+                </span>
+              </div>
             </div>
           </div>
           <div class="form-group">

@@ -14,9 +14,32 @@
       <input type="text" name="name" value="{{ home.name }}" required>
     </label>
     <label>
-      <span>Adres</span>
-      <input type="text" name="address" value="{{ home.address }}" required>
+      <span>Kraj</span>
+      <input type="text" name="country" value="{{ home.country or '' }}" placeholder="np. Polska">
     </label>
+    <label>
+      <span>Miasto</span>
+      <input type="text" name="city" value="{{ home.city or '' }}" placeholder="np. Białystok">
+    </label>
+    <label>
+      <span>Kod pocztowy</span>
+      <input type="text" name="postal_code" value="{{ home.postal_code or '' }}" placeholder="np. 15-001">
+    </label>
+    <label>
+      <span>Ulica</span>
+      <input type="text" name="street" value="{{ home.street or '' }}" placeholder="np. Traugutta">
+    </label>
+    <label>
+      <span>Nr domu</span>
+      <input type="text" name="house_number" value="{{ home.house_number or '' }}" placeholder="np. 6">
+    </label>
+    <label>
+      <span>Nr mieszkania</span>
+      <input type="text" name="apartment" value="{{ home.apartment or '' }}" placeholder="np. 5">
+    </label>
+    <p class="hint" style="grid-column:1/-1">
+      Adres wyświetlany (auto-aktualizowany z powyższych pól): <strong>{{ home.address }}</strong>
+    </p>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>

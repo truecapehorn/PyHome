@@ -173,15 +173,50 @@ def process_due_schedules() -> None:
         if not weekday_matches(schedule.week_day, weekday):
             continue
 
-        if time_label == schedule.start_time:
+        start_trigger = _resolve_trigger_time(
+            getattr(schedule, "start_type", "time"),
+            schedule.start_time,
+            getattr(schedule, "start_offset", 0),
+        )
+        stop_trigger = _resolve_trigger_time(
+            getattr(schedule, "stop_type", "time"),
+            schedule.stop_time,
+            getattr(schedule, "stop_offset", 0),
+        )
+
+        if start_trigger and time_label == start_trigger:
             _run_schedule(schedule, "on", time_label)
-        elif time_label == schedule.stop_time:
+        elif stop_trigger and time_label == stop_trigger:
             _run_schedule(schedule, "off", time_label)
 
     prune_before = now - timedelta(minutes=5)
     expired_keys = [key for key, executed_at in _executed.items() if executed_at < prune_before]
     for key in expired_keys:
         _executed.pop(key, None)
+
+
+def _resolve_trigger_time(trigger_type: str, base_time: str, offset_minutes: int) -> str | None:
+    """Oblicza czas HH:MM dla wyzwalacza (godzina stała / wschód / zachód słońca)."""
+    if trigger_type == "time":
+        return base_time
+
+    from .weather import get_sun_times_today
+    sun = get_sun_times_today()
+    if sun is None:
+        return None  # brak danych pogodowych – nie uruchamiamy
+
+    base_str = sun.get("sunrise") if trigger_type == "sunrise" else sun.get("sunset")
+    if not base_str:
+        return None
+
+    try:
+        h, m = map(int, base_str.split(":"))
+    except (ValueError, AttributeError):
+        return None
+
+    total = h * 60 + m + int(offset_minutes or 0)
+    total = max(0, min(23 * 60 + 59, total))
+    return f"{total // 60:02d}:{total % 60:02d}"
 
 
 def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
@@ -255,9 +290,28 @@ def _refresh_weather() -> None:
     from .weather import get_weather
 
     home = Home.query.first()
-    if not home or not home.address:
+    if not home:
         return
 
-    data = get_weather(home.address)
+    # Buduj zapytanie geokodowania z pól struktury adresu (jeśli dostępne),
+    # w przeciwnym wypadku użyj ogólnego pola address.
+    street_part = (
+        f"{home.street} {home.house_number}".strip()
+        if getattr(home, "street", None) and getattr(home, "house_number", None)
+        else getattr(home, "street", None) or ""
+    )
+    if street_part and getattr(home, "apartment", None):
+        street_part = f"{street_part}/{home.apartment}"
+    structured_parts = [p for p in [
+        street_part or None,
+        getattr(home, "postal_code", None),
+        getattr(home, "city", None),
+        getattr(home, "country", None),
+    ] if p]
+    geo_query = ", ".join(structured_parts) if structured_parts else home.address
+    if not geo_query:
+        return
+
+    data = get_weather(geo_query)
     if data:
         socketio.emit("weather:update", data)

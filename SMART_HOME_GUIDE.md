@@ -413,3 +413,8 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Chciałbym włączac i wyłączać urządzenia w zależności od wschodu i zachodu słońca.
     -  Czyli chce np. o zachodzie słońca właczyć jakies lampy i o zachodzie wyłączyć.
     - Trzeba dodać jeszcze w miniutach przesunięcie +/-, właczenia i wyłaczenia tych urządzeń.
+  
+  - [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toogle odnośnie urządzeń jakie są używane w domu.
+  - Jezli są na off to chce aby były wyswietlane informacje o tych urządzeniach na kliencie
+  - Dotyczy to dodanych urzadzeć wpisanych do pola wyboru ...
+ 

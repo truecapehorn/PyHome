@@ -673,23 +673,40 @@ function renderScenes() {
 
 function renderSchedules() {
   if (!elements.schedulesList) return;
+
+  const formatTriggerLabel = (type, time, offset) => {
+    if (type === "sunrise") {
+      const sign = offset > 0 ? `+${offset}` : offset < 0 ? `${offset}` : "";
+      return `🌅${sign ? ` ${sign} min` : ""}`;
+    }
+    if (type === "sunset") {
+      const sign = offset > 0 ? `+${offset}` : offset < 0 ? `${offset}` : "";
+      return `🌇${sign ? ` ${sign} min` : ""}`;
+    }
+    return time || "–";
+  };
+
   elements.schedulesList.innerHTML = state.schedules.length === 0
     ? `<p class="empty-hint">Brak harmonogramów. Kliknij „+ Dodaj harmonogram".</p>`
     : state.schedules
         .map(
-          (schedule) => `
+          (schedule) => {
+            const startLabel = formatTriggerLabel(schedule.start_type, schedule.start_time, schedule.start_offset);
+            const stopLabel = formatTriggerLabel(schedule.stop_type, schedule.stop_time, schedule.stop_offset);
+            return `
             <article class="schedule-card ${schedule.is_enabled ? "" : "is-disabled"}">
               <div class="schedule-card-body">
                 <strong>${schedule.name}</strong>
                 <p>${schedule.room_name || "Globalny"}</p>
-                <span>${schedule.week_day} • ${schedule.start_time} – ${schedule.stop_time}</span>
+                <span>${schedule.week_day} • ${startLabel} – ${stopLabel}</span>
               </div>
               <div class="schedule-card-actions">
                 <button class="small-button ghost" data-edit-schedule="${schedule.id}" title="Edytuj">✏️</button>
                 <button class="small-button ghost danger" data-delete-schedule="${schedule.id}" title="Usuń">🗑️</button>
               </div>
             </article>
-          `,
+          `;
+          },
         )
         .join("");
 
@@ -1655,11 +1672,30 @@ async function openScheduleEditor(scheduleId) {
   const weekdayInput = document.getElementById("schedule-editor-weekday");
   const startInput = document.getElementById("schedule-editor-start");
   const stopInput = document.getElementById("schedule-editor-stop");
+  const startTypeEl = document.getElementById("schedule-editor-start-type");
+  const stopTypeEl = document.getElementById("schedule-editor-stop-type");
+  const startOffsetEl = document.getElementById("schedule-editor-start-offset");
+  const stopOffsetEl = document.getElementById("schedule-editor-stop-offset");
+  const startOffsetWrap = document.getElementById("start-offset-wrap");
+  const stopOffsetWrap = document.getElementById("stop-offset-wrap");
   const enabledInput = document.getElementById("schedule-editor-enabled");
   const titleEl = document.getElementById("schedule-editor-title");
   const devicesEl = document.getElementById("schedule-devices-list");
   const scenesEl = document.getElementById("schedule-scenes-list");
   const yamahaEl = document.getElementById("schedule-yamaha-list");
+
+  // Pomocnicza funkcja do przełączania widoczności wyzwalacza zmierzchowego.
+  const applyTriggerVisibility = (typeEl, timeInp, offsetWrap) => {
+    const isSolar = typeEl && typeEl.value !== "time";
+    if (timeInp) timeInp.style.display = isSolar ? "none" : "";
+    if (offsetWrap) offsetWrap.hidden = !isSolar;
+  };
+  if (startTypeEl) {
+    startTypeEl.addEventListener("change", () => applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap));
+  }
+  if (stopTypeEl) {
+    stopTypeEl.addEventListener("change", () => applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap));
+  }
 
   form.reset();
   idInput.value = scheduleId || "";
@@ -1680,6 +1716,12 @@ async function openScheduleEditor(scheduleId) {
       weekdayInput.value = sch.week_day;
       startInput.value = sch.start_time;
       stopInput.value = sch.stop_time;
+      if (startTypeEl) startTypeEl.value = sch.start_type || "time";
+      if (stopTypeEl) stopTypeEl.value = sch.stop_type || "time";
+      if (startOffsetEl) startOffsetEl.value = sch.start_offset ?? 0;
+      if (stopOffsetEl) stopOffsetEl.value = sch.stop_offset ?? 0;
+      applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap);
+      applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap);
       enabledInput.checked = sch.is_enabled;
       roomSelect.value = sch.room_id || "";
       sch.devices.forEach((d) => selDeviceIds.add(d.device_id));
@@ -1694,6 +1736,12 @@ async function openScheduleEditor(scheduleId) {
     weekdayInput.value = "1-7";
     startInput.value = "18:00";
     stopInput.value = "23:00";
+    if (startTypeEl) startTypeEl.value = "time";
+    if (stopTypeEl) stopTypeEl.value = "time";
+    if (startOffsetEl) startOffsetEl.value = 0;
+    if (stopOffsetEl) stopOffsetEl.value = 0;
+    applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap);
+    applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap);
     enabledInput.checked = true;
   }
 
@@ -1777,8 +1825,12 @@ async function saveScheduleFromForm() {
   const name = document.getElementById("schedule-editor-name").value.trim();
   const roomId = document.getElementById("schedule-editor-room").value;
   const weekDay = document.getElementById("schedule-editor-weekday").value.trim();
+  const startType = document.getElementById("schedule-editor-start-type")?.value || "time";
   const startTime = document.getElementById("schedule-editor-start").value;
+  const startOffset = parseInt(document.getElementById("schedule-editor-start-offset")?.value || "0", 10);
+  const stopType = document.getElementById("schedule-editor-stop-type")?.value || "time";
   const stopTime = document.getElementById("schedule-editor-stop").value;
+  const stopOffset = parseInt(document.getElementById("schedule-editor-stop-offset")?.value || "0", 10);
   const isEnabled = document.getElementById("schedule-editor-enabled").checked;
   const deviceIds = Array.from(document.querySelectorAll("#schedule-devices-list input:checked")).map((cb) => Number(cb.value));
   const sceneIds = Array.from(document.querySelectorAll("#schedule-scenes-list input:checked")).map((cb) => Number(cb.value));
@@ -1805,8 +1857,12 @@ async function saveScheduleFromForm() {
     name,
     room_id: roomId ? Number(roomId) : null,
     week_day: weekDay || "1-7",
+    start_type: startType,
     start_time: startTime || "18:00",
+    start_offset: isNaN(startOffset) ? 0 : startOffset,
+    stop_type: stopType,
     stop_time: stopTime || "23:00",
+    stop_offset: isNaN(stopOffset) ? 0 : stopOffset,
     is_enabled: isEnabled,
     device_ids: deviceIds,
     scene_ids: sceneIds,

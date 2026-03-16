@@ -1210,3 +1210,45 @@ body.modal-open {
   text-align: right;
   margin: 0;
 }
+
+/* ============================================================
+   Trigger zmierzchowy w edytorze harmonogramów
+   ============================================================ */
+
+.trigger-row-pair {
+  gap: 1rem;
+}
+
+.trigger-control-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.trigger-type-sel {
+  min-width: 9rem;
+  flex-shrink: 0;
+}
+
+.trigger-time-inp {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.trigger-offset-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.trigger-offset-inp {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.trigger-offset-unit {
+  font-size: 0.82rem;
+  color: var(--muted);
+}

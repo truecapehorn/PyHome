@@ -130,9 +130,14 @@ def build_schedule_payload(schedule: Schedule) -> dict:
         "id": schedule.id,
         "name": schedule.name,
         "week_day": schedule.week_day,
+        "start_type": getattr(schedule, "start_type", "time"),
         "start_time": schedule.start_time,
+        "start_offset": getattr(schedule, "start_offset", 0),
+        "stop_type": getattr(schedule, "stop_type", "time"),
         "stop_time": schedule.stop_time,
+        "stop_offset": getattr(schedule, "stop_offset", 0),
         "is_enabled": schedule.is_enabled,
+        "room_id": schedule.room_id,
         "room_name": schedule.room.name if schedule.room else None,
         "devices": [
             {"device_id": link.device_id, "device_name": link.device.name}

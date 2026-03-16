@@ -32,6 +32,13 @@ class Home(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     address = db.Column(db.String(255), nullable=False)
+    # Pola struktury adresu (mogą być None dla wstecznej kompatybilności)
+    country = db.Column(db.String(80), nullable=True)
+    city = db.Column(db.String(120), nullable=True)
+    postal_code = db.Column(db.String(20), nullable=True)
+    street = db.Column(db.String(200), nullable=True)
+    house_number = db.Column(db.String(20), nullable=True)
+    apartment = db.Column(db.String(20), nullable=True)
     rooms = db.relationship("Room", back_populates="home", cascade="all, delete-orphan")
 
 
@@ -107,7 +114,11 @@ class Schedule(TimestampMixin, db.Model):
     name = db.Column(db.String(120), nullable=False)
     week_day = db.Column(db.String(40), nullable=False)
     start_time = db.Column(db.String(5), nullable=False)
+    start_type = db.Column(db.String(10), default="time", nullable=False)   # "time"|"sunrise"|"sunset"
+    start_offset = db.Column(db.Integer, default=0, nullable=False)          # przesunięcie w minutach
     stop_time = db.Column(db.String(5), nullable=False)
+    stop_type = db.Column(db.String(10), default="time", nullable=False)
+    stop_offset = db.Column(db.Integer, default=0, nullable=False)
     is_enabled = db.Column(db.Boolean, default=True, nullable=False)
 
     room = db.relationship("Room", back_populates="schedules")

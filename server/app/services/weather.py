@@ -123,7 +123,7 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
                 ),
                 "daily": (
                     "weather_code,temperature_2m_max,temperature_2m_min,"
-                    "precipitation_sum,wind_speed_10m_max"
+                    "precipitation_sum,wind_speed_10m_max,sunrise,sunset"
                 ),
                 "forecast_days": 6,
                 "timezone": "auto",
@@ -142,6 +142,17 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
     daily = raw.get("daily", {})
     dates: list[str] = daily.get("time", [])
 
+    def _safe(key, i, round_to=1):
+        arr = daily.get(key) or []
+        return round(arr[i], round_to) if i < len(arr) and arr[i] is not None else None
+
+    def _parse_sun_time(raw: str | None) -> str | None:
+        """Wyciąga HH:MM z formatu 'YYYY-MM-DDTHH:MM' zwracanego przez Open-Meteo."""
+        try:
+            return raw[11:16] if raw else None
+        except (IndexError, TypeError):
+            return None
+
     # Budowa prognozy: indeks 0 = dzisiaj, 1-5 = kolejne 5 dni
     all_days = []
     for i in range(min(6, len(dates))):
@@ -150,11 +161,14 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
             "date": dates[i],
             "description": _wmo_desc(code),
             "icon": _wmo_icon(code),
-            "temp_max": round((daily.get("temperature_2m_max") or [])[i], 1) if daily.get("temperature_2m_max") else None,
-            "temp_min": round((daily.get("temperature_2m_min") or [])[i], 1) if daily.get("temperature_2m_min") else None,
-            "precipitation": round((daily.get("precipitation_sum") or [])[i], 1) if daily.get("precipitation_sum") else 0.0,
-            "wind_max": round((daily.get("wind_speed_10m_max") or [])[i], 1) if daily.get("wind_speed_10m_max") else None,
+            "temp_max": _safe("temperature_2m_max", i),
+            "temp_min": _safe("temperature_2m_min", i),
+            "precipitation": _safe("precipitation_sum", i) or 0.0,
+            "wind_max": _safe("wind_speed_10m_max", i),
         })
+
+    sun_rise = _parse_sun_time((daily.get("sunrise") or [None])[0])
+    sun_set = _parse_sun_time((daily.get("sunset") or [None])[0])
 
     cur_code = cur.get("weather_code", 0)
     return {
@@ -170,6 +184,8 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
         # today = all_days[0], forecast = następne 5 dni
         "today": all_days[0] if all_days else None,
         "forecast": all_days[1:6],
+        "sun_rise": sun_rise,   # HH:MM wschodu słońca dzisiaj (czas lokalny)
+        "sun_set": sun_set,     # HH:MM zachodu słońca dzisiaj (czas lokalny)
         "updated_at": datetime.utcnow().isoformat(),
     }
 
@@ -209,6 +225,22 @@ def get_cached_weather() -> dict | None:
     """Zwraca ostatnio pobrane dane pogodowe bez wykonywania żądań HTTP."""
     with _cache_lock:
         return dict(_weather_cache) if _weather_cache else None
+
+
+def get_sun_times_today() -> dict | None:
+    """Zwraca dict z kluczami 'sunrise' i 'sunset' (format HH:MM) lub None.
+
+    Dane są czerpane z cache pogodowego pobieranego przez Open-Meteo.
+    Zwróci None, jeśli cache jest pusty lub brakuje danych słonecznych.
+    """
+    with _cache_lock:
+        if not _weather_cache:
+            return None
+        sr = _weather_cache.get("sun_rise")
+        ss = _weather_cache.get("sun_set")
+    if sr and ss:
+        return {"sunrise": sr, "sunset": ss}
+    return None
 
 
 def invalidate_cache() -> None:

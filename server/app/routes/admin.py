@@ -9,6 +9,20 @@ from ..models import Config, Device, DeviceGroup, DeviceGroupMember, Home, Room,
 from ..services.device_service import build_dashboard_payload
 
 
+def _build_display_address(home) -> str:
+    """Buduje wyświetlany adres z pól struktury adresu."""
+    street_part = getattr(home, "street", None) or ""
+    if street_part and getattr(home, "house_number", None):
+        street_part = f"{street_part} {home.house_number}"
+        if getattr(home, "apartment", None):
+            street_part = f"{street_part}/{home.apartment}"
+    city_part = getattr(home, "city", None) or ""
+    if city_part and getattr(home, "postal_code", None):
+        city_part = f"{home.postal_code} {city_part}"
+    parts = [p for p in [street_part, city_part, getattr(home, "country", None) or ""] if p]
+    return ", ".join(parts)
+
+
 admin_bp = Blueprint("admin", __name__)
 
 BUTTON_MODES = {"bistable", "monostable", "smooth"}
@@ -207,7 +221,15 @@ def update_home():
         return redirect(url_for("admin.home_table"))
 
     home.name = request.form.get("name", home.name).strip() or home.name
-    home.address = request.form.get("address", home.address).strip() or home.address
+    home.country = request.form.get("country", "").strip() or None
+    home.city = request.form.get("city", "").strip() or None
+    home.postal_code = request.form.get("postal_code", "").strip() or None
+    home.street = request.form.get("street", "").strip() or None
+    home.house_number = request.form.get("house_number", "").strip() or None
+    home.apartment = request.form.get("apartment", "").strip() or None
+    display = _build_display_address(home)
+    if display:
+        home.address = display
     db.session.commit()
     flash("Dane domu zostały zaktualizowane.", "success")
     return redirect(url_for("admin.home_table"))
@@ -217,7 +239,15 @@ def update_home():
 def update_home_by_id(home_id: int):
     home = Home.query.get_or_404(home_id)
     home.name = request.form.get("name", home.name).strip() or home.name
-    home.address = request.form.get("address", home.address).strip() or home.address
+    home.country = request.form.get("country", "").strip() or None
+    home.city = request.form.get("city", "").strip() or None
+    home.postal_code = request.form.get("postal_code", "").strip() or None
+    home.street = request.form.get("street", "").strip() or None
+    home.house_number = request.form.get("house_number", "").strip() or None
+    home.apartment = request.form.get("apartment", "").strip() or None
+    display = _build_display_address(home)
+    if display:
+        home.address = display
     db.session.commit()
     flash(f"Zapisano rekord Home: {home.name}.", "success")
     return redirect(url_for("admin.home_table"))
@@ -408,8 +438,12 @@ def create_schedule():
         room_id=room_id,
         name=name,
         week_day=week_day,
+        start_type=request.form.get("start_type", "time") or "time",
         start_time=start_time,
+        start_offset=int(request.form.get("start_offset") or 0),
+        stop_type=request.form.get("stop_type", "time") or "time",
         stop_time=stop_time,
+        stop_offset=int(request.form.get("stop_offset") or 0),
         is_enabled=request.form.get("is_enabled") == "on",
     )
     db.session.add(schedule)
@@ -454,8 +488,12 @@ def update_schedule(schedule_id: int):
     schedule.name = name
     schedule.room_id = room_id
     schedule.week_day = request.form.get("week_day", schedule.week_day).strip() or schedule.week_day
+    schedule.start_type = request.form.get("start_type") or getattr(schedule, "start_type", "time")
     schedule.start_time = request.form.get("start_time", schedule.start_time).strip() or schedule.start_time
+    schedule.start_offset = int(request.form.get("start_offset") or 0)
+    schedule.stop_type = request.form.get("stop_type") or getattr(schedule, "stop_type", "time")
     schedule.stop_time = request.form.get("stop_time", schedule.stop_time).strip() or schedule.stop_time
+    schedule.stop_offset = int(request.form.get("stop_offset") or 0)
     schedule.is_enabled = request.form.get("is_enabled") == "on"
 
     ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)

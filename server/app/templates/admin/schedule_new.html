@@ -18,8 +18,34 @@
       </select>
     </label>
     <label><span>Dni</span><input type="text" name="week_day" value="1-7"></label>
-    <label><span>Start</span><input type="time" name="start_time" value="18:00"></label>
-    <label><span>Stop</span><input type="time" name="stop_time" value="23:00"></label>
+    <div>
+      <span>Wyzwalacz Start</span>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <select name="start_type" id="start-type-sel">
+          <option value="time">Godzina stała</option>
+          <option value="sunrise">Wschód słońca</option>
+          <option value="sunset">Zachód słońca</option>
+        </select>
+        <input type="time" name="start_time" id="start-time-inp" value="18:00">
+        <span id="start-offset-wrap" style="display:none;gap:.4rem;align-items:center;">
+          <input type="number" name="start_offset" id="start-offset-inp" value="0" min="-120" max="120" style="width:70px"> min
+        </span>
+      </div>
+    </div>
+    <div>
+      <span>Wyzwalacz Stop</span>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <select name="stop_type" id="stop-type-sel">
+          <option value="time">Godzina stała</option>
+          <option value="sunrise">Wschód słońca</option>
+          <option value="sunset">Zachód słońca</option>
+        </select>
+        <input type="time" name="stop_time" id="stop-time-inp" value="23:00">
+        <span id="stop-offset-wrap" style="display:none;gap:.4rem;align-items:center;">
+          <input type="number" name="stop_offset" id="stop-offset-inp" value="0" min="-120" max="120" style="width:70px"> min
+        </span>
+      </div>
+    </div>
     <label class="checkbox-row"><input type="checkbox" name="is_enabled" checked> <span>Aktywny</span></label>
     <div>
       <span>Urządzenia</span>
@@ -48,6 +74,20 @@
 
 <script>
   (() => {
+    function bindTrigger(typeSelId, timeInpId, offsetWrapId) {
+      const typeSel = document.getElementById(typeSelId);
+      const timeInp = document.getElementById(timeInpId);
+      const offsetWrap = document.getElementById(offsetWrapId);
+      if (!typeSel) return;
+      typeSel.addEventListener("change", () => {
+        const isSolar = typeSel.value !== "time";
+        timeInp.style.display = isSolar ? "none" : "";
+        offsetWrap.style.display = isSolar ? "flex" : "none";
+      });
+    }
+    bindTrigger("start-type-sel", "start-time-inp", "start-offset-wrap");
+    bindTrigger("stop-type-sel", "stop-time-inp", "stop-offset-wrap");
+
     const roomSelect = document.getElementById("schedule-room-id");
     const deviceItems = Array.from(document.querySelectorAll("#schedule-device-list .check-item[data-room-id]"));
     const visibleCount = document.getElementById("schedule-visible-count");
