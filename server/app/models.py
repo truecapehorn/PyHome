@@ -121,6 +121,11 @@ class Schedule(TimestampMixin, db.Model):
         back_populates="schedule",
         cascade="all, delete-orphan",
     )
+    yamaha_actions = db.relationship(
+        "ScheduleYamahaAction",
+        back_populates="schedule",
+        cascade="all, delete-orphan",
+    )
 
 
 class ScheduleDevice(TimestampMixin, db.Model):
@@ -155,6 +160,11 @@ class Scene(TimestampMixin, db.Model):
     )
     schedule_links = db.relationship(
         "ScheduleScene",
+        back_populates="scene",
+        cascade="all, delete-orphan",
+    )
+    yamaha_actions = db.relationship(
+        "SceneYamahaAction",
         back_populates="scene",
         cascade="all, delete-orphan",
     )
@@ -207,3 +217,59 @@ class Setting(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     key = db.Column(db.String(80), unique=True, nullable=False)
     value = db.Column(db.String(255), nullable=False)
+
+
+# ============================================================
+# Amplituner Yamaha
+# ============================================================
+
+class YamahaAmp(TimestampMixin, db.Model):
+    __tablename__ = "yamaha_amp"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    ip_address = db.Column(db.String(64), nullable=False)
+    port = db.Column(db.Integer, default=80, nullable=False)
+    last_power = db.Column(db.String(10), default="standby", nullable=False)
+    last_volume = db.Column(db.Integer, default=-300, nullable=False)
+    last_input = db.Column(db.String(50), default="HDMI1", nullable=False)
+    last_mute = db.Column(db.Boolean, default=False, nullable=False)
+
+    schedule_actions = db.relationship(
+        "ScheduleYamahaAction",
+        back_populates="amp",
+        cascade="all, delete-orphan",
+    )
+    scene_actions = db.relationship(
+        "SceneYamahaAction",
+        back_populates="amp",
+        cascade="all, delete-orphan",
+    )
+
+
+class ScheduleYamahaAction(TimestampMixin, db.Model):
+    __tablename__ = "schedule_yamaha_actions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey("schedule.id"), nullable=False)
+    amp_id = db.Column(db.Integer, db.ForeignKey("yamaha_amp.id"), nullable=False)
+    power = db.Column(db.String(10), nullable=False)
+    input = db.Column(db.String(50), nullable=True)
+    volume = db.Column(db.Integer, nullable=True)
+
+    schedule = db.relationship("Schedule", back_populates="yamaha_actions")
+    amp = db.relationship("YamahaAmp", back_populates="schedule_actions")
+
+
+class SceneYamahaAction(TimestampMixin, db.Model):
+    __tablename__ = "scene_yamaha_actions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    scene_id = db.Column(db.Integer, db.ForeignKey("scene.id"), nullable=False)
+    amp_id = db.Column(db.Integer, db.ForeignKey("yamaha_amp.id"), nullable=False)
+    power = db.Column(db.String(10), nullable=False)
+    input = db.Column(db.String(50), nullable=True)
+    volume = db.Column(db.Integer, nullable=True)
+
+    scene = db.relationship("Scene", back_populates="yamaha_actions")
+    amp = db.relationship("YamahaAmp", back_populates="scene_actions")

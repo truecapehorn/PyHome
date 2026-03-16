@@ -5,11 +5,12 @@ from datetime import datetime
 from flask import current_app
 
 from ..extensions import db, socketio
-from ..models import Device, DeviceGroup, DeviceLog, Home, Room, Scene, Schedule
+from ..models import Device, DeviceGroup, DeviceLog, Home, Room, Scene, SceneYamahaAction, Schedule, ScheduleYamahaAction, YamahaAmp
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
 from .tuya import TuyaClient, is_tuya_device
+from . import yamaha as yamaha_service
 
 
 def get_blebox_client() -> BleBoxClient:
@@ -95,6 +96,30 @@ def build_scene_payload(scene: Scene) -> dict:
             }
             for link in scene.devices
         ],
+        "yamaha_actions": [
+            {
+                "amp_id": action.amp_id,
+                "amp_name": action.amp.name,
+                "power": action.power,
+                "input": action.input,
+                "volume": action.volume,
+            }
+            for action in scene.yamaha_actions
+        ],
+    }
+
+
+def build_yamaha_payload(amp: YamahaAmp) -> dict:
+    return {
+        "id": amp.id,
+        "name": amp.name,
+        "ip_address": amp.ip_address,
+        "port": amp.port,
+        "last_power": amp.last_power,
+        "last_volume": amp.last_volume,
+        "last_volume_pct": yamaha_service._api_to_pct(amp.last_volume),
+        "last_input": amp.last_input,
+        "last_mute": amp.last_mute,
     }
 
 
@@ -114,6 +139,16 @@ def build_schedule_payload(schedule: Schedule) -> dict:
         "scenes": [
             {"scene_id": link.scene_id, "scene_name": link.scene.name}
             for link in schedule.scenes
+        ],
+        "yamaha_actions": [
+            {
+                "amp_id": action.amp_id,
+                "amp_name": action.amp.name,
+                "power": action.power,
+                "input": action.input,
+                "volume": action.volume,
+            }
+            for action in schedule.yamaha_actions
         ],
     }
 
@@ -136,6 +171,7 @@ def build_dashboard_payload() -> dict:
     groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
     logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(12).all()
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
 
     devices = Device.query.all()
     active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
@@ -152,6 +188,7 @@ def build_dashboard_payload() -> dict:
         "groups": [build_group_payload(group) for group in groups],
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
         "logs": [build_log_payload(log) for log in logs],
+        "amplifier": [build_yamaha_payload(amp) for amp in amps],
         "stats": {
             "rooms": len(rooms),
             "devices": len(devices),
@@ -279,6 +316,36 @@ def sync_live_device_states() -> dict:
     }
 
 
+def _execute_yamaha_actions(actions, source: str) -> list:
+    """Wykonuje akcje Yamaha (zasilanie, wejście, głośność) i zwraca listę błędów."""
+    failures = []
+    for action in actions:
+        amp = action.amp
+        try:
+            mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+            if mode == "live":
+                if action.power == "on":
+                    yamaha_service.set_power(amp, "on")
+                    if action.input:
+                        yamaha_service.set_input(amp, action.input)
+                    if action.volume is not None:
+                        yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
+                else:
+                    yamaha_service.set_power(amp, "standby")
+            # Aktualizuj last_* w bazie niezależnie od trybu
+            amp.last_power = action.power
+            if action.input:
+                amp.last_input = action.input
+            if action.volume is not None:
+                amp.last_volume = action.volume
+            db.session.commit()
+            socketio.emit("yamaha:update", build_yamaha_payload(amp))
+        except Exception as exc:
+            current_app.logger.warning("[Yamaha] Błąd wykonania akcji dla %s: %s", amp.name, exc)
+            failures.append({"amp_id": amp.id, "amp_name": amp.name, "error": str(exc)})
+    return failures
+
+
 def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
     failures = []
     executed = 0
@@ -299,6 +366,9 @@ def activate_scene(scene: Scene, source: str = "scene", override_state: str | No
                     "error": str(exc),
                 }
             )
+
+    yamaha_failures = _execute_yamaha_actions(scene.yamaha_actions, source=source)
+    failures.extend(yamaha_failures)
 
     return {
         "executed_devices": executed,

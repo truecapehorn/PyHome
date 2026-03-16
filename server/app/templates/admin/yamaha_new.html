@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Dodaj amplituner{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj amplituner Yamaha</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.yamaha_table') }}">Wróć do listy</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.create_yamaha') }}" class="form-grid two-col">
+    <label>
+      <span>Nazwa</span>
+      <input type="text" name="name" placeholder="np. Salon Yamaha RX-V671" required>
+    </label>
+    <label>
+      <span>Adres IP</span>
+      <input type="text" name="ip_address" placeholder="192.168.1.100" required>
+    </label>
+    <label>
+      <span>Port</span>
+      <input type="number" name="port" value="80" min="1" max="65535">
+    </label>
+    <div class="form-actions"><button type="submit">Dodaj amplituner</button></div>
+  </form>
+</section>
+{% endblock %}

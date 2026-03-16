@@ -7,6 +7,7 @@ const state = {
   schedules: [],
   logs: [],
   stats: {},
+  amplifier: [],
 };
 // Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
@@ -39,6 +40,7 @@ const elements = {
   modalSceneEditor: document.getElementById("modal-scene-editor"),
   modalScheduleEditor: document.getElementById("modal-schedule-editor"),
   modalGroupEditor: document.getElementById("modal-group-editor"),
+  modalYamaha: document.getElementById("modal-yamaha"),
   groupsList: document.getElementById("groups-list"),
   wsStatus: document.getElementById("ws-status"),
 };
@@ -61,6 +63,7 @@ elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 
 // Przyciski szybkiej nawigacji.
 document.getElementById("nav-schedules").addEventListener("click", () => openSchedulesModal());
+document.getElementById("nav-yamaha").addEventListener("click", () => openYamahaModal());
 document.getElementById("nav-logs").addEventListener("click", () => openLogsModal());
 document.getElementById("add-scene-button").addEventListener("click", () => openSceneEditor(null));
 document.getElementById("add-schedule-button").addEventListener("click", () => openScheduleEditor(null));
@@ -143,6 +146,7 @@ async function bootstrapDashboard() {
     state.schedules = payload.schedules;
     state.logs = payload.logs;
     state.stats = payload.stats;
+    state.amplifier = payload.amplifier || [];
 
     elements.homeName.textContent = payload.home.name || "PyHome";
     elements.homeAddress.textContent = payload.home.address || "";
@@ -159,6 +163,11 @@ async function bootstrapDashboard() {
 
     if (elements.navSchedulesCount) {
       elements.navSchedulesCount.textContent = state.schedules.length;
+    }
+    const yamahaBadge = document.getElementById("nav-yamaha-badge");
+    if (yamahaBadge) {
+      const onCount = state.amplifier.filter((a) => a.last_power === "on").length;
+      yamahaBadge.textContent = state.amplifier.length === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
     }
   } catch (error) {
     elements.homeName.textContent = "Błąd połączenia";
@@ -979,6 +988,186 @@ function openSchedulesModal() {
 }
 
 // ============================================================
+// Yamaha amplifier modal
+// ============================================================
+
+async function openYamahaModal() {
+  openModal(elements.modalYamaha);
+  await refreshYamahaPanel();
+}
+
+async function refreshYamahaPanel() {
+  const container = document.getElementById("yamaha-panel-content");
+  if (!container) return;
+
+  try {
+    const amps = await api("/yamaha/amps");
+    state.amplifier = amps;
+    renderYamahaPanel();
+  } catch (error) {
+    container.innerHTML = `<p class="empty-hint">Błąd pobierania stanu amplitunera: ${error.message}</p>`;
+  }
+}
+
+function renderYamahaPanel() {
+  const container = document.getElementById("yamaha-panel-content");
+  if (!container) return;
+
+  if (state.amplifier.length === 0) {
+    container.innerHTML = `<p class="empty-hint">Brak skonfigurowanych amplitunerów. Dodaj amplituner w panelu administracyjnym.</p>`;
+    return;
+  }
+
+  container.innerHTML = state.amplifier.map((amp) => renderYamahaAmpCard(amp)).join("");
+  bindYamahaControls();
+}
+
+function renderYamahaAmpCard(amp) {
+  const isOn = amp.last_power === "on";
+  const vol = amp.last_volume_pct ?? 0;
+  const inputs = [
+    "HDMI1","HDMI2","HDMI3","HDMI4","HDMI5","HDMI6",
+    "AV1","AV2","AV3","AV4","AV5","AV6",
+    "V-AUX","AUDIO1","AUDIO2","AUDIO3",
+    "TUNER","PHONO","USB","NET RADIO",
+  ];
+
+  return `
+    <div class="yamaha-card" data-amp-id="${amp.id}">
+      <div class="yamaha-card-header">
+        <strong class="yamaha-amp-name">${amp.name}</strong>
+        <span class="yamaha-ip">${amp.ip_address}</span>
+      </div>
+      <div class="yamaha-controls">
+        <button
+          type="button"
+          class="yamaha-power-btn ${isOn ? "is-on" : "is-standby"}"
+          data-amp-id="${amp.id}"
+          data-action="power"
+          data-value="${isOn ? "standby" : "on"}"
+          aria-pressed="${isOn}"
+        >
+          ⏻ ${isOn ? "Włączony" : "Standby"}
+        </button>
+        <button
+          type="button"
+          class="yamaha-mute-btn ${amp.last_mute ? "is-muted" : ""}"
+          data-amp-id="${amp.id}"
+          data-action="mute"
+          data-value="${amp.last_mute ? "off" : "on"}"
+          title="${amp.last_mute ? "Wyłącz wyciszenie" : "Wycisz"}"
+        >
+          ${amp.last_mute ? "🔇" : "🔊"}
+        </button>
+      </div>
+      <div class="yamaha-volume-row">
+        <label class="yamaha-volume-label" for="yamaha-vol-${amp.id}">Głośność</label>
+        <input
+          type="range"
+          id="yamaha-vol-${amp.id}"
+          class="yamaha-volume-slider"
+          data-amp-id="${amp.id}"
+          min="0" max="100" step="1"
+          value="${vol}"
+          aria-label="Głośność amplitunera ${amp.name}"
+        >
+        <span class="yamaha-volume-value" id="yamaha-vol-val-${amp.id}">${vol}%</span>
+      </div>
+      <div class="yamaha-input-row">
+        <label class="yamaha-input-label" for="yamaha-input-${amp.id}">Wejście</label>
+        <select
+          id="yamaha-input-${amp.id}"
+          class="yamaha-input-select"
+          data-amp-id="${amp.id}"
+          data-action="input"
+        >
+          ${inputs.map((inp) => `<option value="${inp}" ${amp.last_input === inp ? "selected" : ""}>${inp}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+  `;
+}
+
+function bindYamahaControls() {
+  const container = document.getElementById("yamaha-panel-content");
+  if (!container) return;
+
+  // Przyciski (power, mute)
+  container.querySelectorAll("[data-action='power'], [data-action='mute']").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const updated = await api(`/yamaha/amps/${btn.dataset.ampId}/control`, {
+          method: "POST",
+          body: JSON.stringify({ action: btn.dataset.action, value: btn.dataset.value }),
+        });
+        upsertYamahaAmp(updated);
+      } catch (error) {
+        showNotice(`Błąd sterowania amplitunerem: ${error.message}`, "error");
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  // Suwak głośności (live preview, wysyłka po zwolnieniu)
+  container.querySelectorAll(".yamaha-volume-slider").forEach((slider) => {
+    const valEl = document.getElementById(`yamaha-vol-val-${slider.dataset.ampId}`);
+    slider.addEventListener("input", () => {
+      if (valEl) valEl.textContent = `${slider.value}%`;
+    });
+    slider.addEventListener("change", async () => {
+      try {
+        const updated = await api(`/yamaha/amps/${slider.dataset.ampId}/control`, {
+          method: "POST",
+          body: JSON.stringify({ action: "volume", value: Number(slider.value) }),
+        });
+        upsertYamahaAmp(updated);
+      } catch (error) {
+        showNotice(`Błąd ustawiania głośności: ${error.message}`, "error");
+        console.error(error);
+      }
+    });
+  });
+
+  // Wybór wejścia
+  container.querySelectorAll(".yamaha-input-select").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      try {
+        const updated = await api(`/yamaha/amps/${sel.dataset.ampId}/control`, {
+          method: "POST",
+          body: JSON.stringify({ action: "input", value: sel.value }),
+        });
+        upsertYamahaAmp(updated);
+      } catch (error) {
+        showNotice(`Błąd wyboru wejścia: ${error.message}`, "error");
+        console.error(error);
+      }
+    });
+  });
+}
+
+function upsertYamahaAmp(amp) {
+  const idx = state.amplifier.findIndex((a) => a.id === amp.id);
+  if (idx >= 0) {
+    state.amplifier[idx] = amp;
+  } else {
+    state.amplifier.push(amp);
+  }
+  // Odśwież panel jeśli otwarty
+  if (elements.modalYamaha && !elements.modalYamaha.hidden) {
+    renderYamahaPanel();
+  }
+  // Odśwież badge
+  const badge = document.getElementById("nav-yamaha-badge");
+  if (badge) {
+    const onCount = state.amplifier.filter((a) => a.last_power === "on").length;
+    badge.textContent = state.amplifier.length === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
+  }
+}
+
+// ============================================================
 // Logs modal
 // ============================================================
 
@@ -1112,12 +1301,17 @@ document.querySelector("[data-close='modal-temperature']").addEventListener("cli
 // ============================================================
 
 let allDevicesForScene = [];
+let allYamahaAmps = [];
 
 async function openSceneEditor(sceneId) {
   try {
-    allDevicesForScene = await api("/devices-list");
+    [allDevicesForScene, allYamahaAmps] = await Promise.all([
+      api("/devices-list"),
+      api("/yamaha/amps-list"),
+    ]);
   } catch (e) {
     allDevicesForScene = [];
+    allYamahaAmps = [];
   }
 
   const form = document.getElementById("scene-editor-form");
@@ -1125,17 +1319,20 @@ async function openSceneEditor(sceneId) {
   const nameInput = document.getElementById("scene-editor-name");
   const titleEl = document.getElementById("scene-editor-title");
   const devicesEl = document.getElementById("scene-devices-list");
+  const yamahaEl = document.getElementById("scene-yamaha-list");
 
   form.reset();
   idInput.value = sceneId || "";
 
   let existingDevices = {};
+  let existingYamaha = {};
   if (sceneId) {
     titleEl.textContent = "Edytuj scenę";
     try {
       const scene = await api(`/scenes/${sceneId}`);
       nameInput.value = scene.name;
       scene.devices.forEach((d) => { existingDevices[d.device_id] = d.target_state; });
+      (scene.yamaha_actions || []).forEach((ya) => { existingYamaha[ya.amp_id] = ya; });
     } catch (e) {
       showNotice("Błąd pobierania danych sceny.", "error");
       return;
@@ -1159,6 +1356,52 @@ async function openSceneEditor(sceneId) {
     `;
   }).join("") || `<p class="empty-hint">Brak dostępnych urządzeń.</p>`;
 
+  if (yamahaEl) {
+    yamahaEl.innerHTML = allYamahaAmps.length === 0
+      ? `<p class="empty-hint">Brak skonfigurowanych amplitunerów.</p>`
+      : allYamahaAmps.map((amp) => {
+          const ya = existingYamaha[amp.id] || {};
+          const checked = ya.amp_id !== undefined ? "checked" : "";
+          const power = ya.power || "on";
+          const input = ya.input || "HDMI1";
+          const vol = ya.volume !== null && ya.volume !== undefined ? ya.volume : -300;
+          const volPct = Math.max(0, Math.min(100, Math.round((vol + 800) / 9.6)));
+          return `
+            <div class="yamaha-checklist-item">
+              <label class="checklist-item">
+                <input type="checkbox" class="yamaha-scene-amp-cb" name="scene_yamaha_amp" value="${amp.id}" ${checked}>
+                <span>${amp.name}</span>
+              </label>
+              <div class="yamaha-sub-controls ${!checked ? "hidden" : ""}">
+                <select class="form-select-inline" name="scene_yamaha_power_${amp.id}">
+                  <option value="on" ${power === "on" ? "selected" : ""}>Włącz</option>
+                  <option value="standby" ${power === "standby" ? "selected" : ""}>Standby</option>
+                </select>
+                <select class="form-select-inline" name="scene_yamaha_input_${amp.id}">
+                  ${["HDMI1","HDMI2","HDMI3","HDMI4","HDMI5","HDMI6","AV1","AV2","AV3","AV4","AV5","AV6","V-AUX","AUDIO1","AUDIO2","AUDIO3","TUNER","PHONO","USB","NET RADIO"]
+                    .map((i) => `<option value="${i}" ${input === i ? "selected" : ""}>${i}</option>`).join("")}
+                </select>
+                <label class="yamaha-vol-inline">
+                  Głośność: <input type="range" name="scene_yamaha_vol_${amp.id}" min="0" max="100" value="${volPct}" class="yamaha-inline-slider">
+                  <span class="yamaha-inline-vol-val">${volPct}%</span>
+                </label>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    // Toggle sub-controls visibility + live slider label
+    yamahaEl.querySelectorAll(".yamaha-scene-amp-cb").forEach((cb) => {
+      const item = cb.closest(".yamaha-checklist-item");
+      const sub = item?.querySelector(".yamaha-sub-controls");
+      cb.addEventListener("change", () => sub?.classList.toggle("hidden", !cb.checked));
+    });
+    yamahaEl.querySelectorAll(".yamaha-inline-slider").forEach((slider) => {
+      const valEl = slider.nextElementSibling;
+      slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+    });
+  }
+
   openModal(elements.modalSceneEditor);
 }
 
@@ -1171,17 +1414,27 @@ async function saveSceneFromForm() {
     target_state: document.querySelector(`[name="scene_device_state_${cb.value}"]`)?.value || "on",
   }));
 
-  if (!name || devices.length === 0) {
-    showNotice("Podaj nazwę i wybierz co najmniej jedno urządzenie.", "error");
+  const yamahaChecked = document.querySelectorAll("#scene-yamaha-list .yamaha-scene-amp-cb:checked");
+  const yamaha_actions = Array.from(yamahaChecked).map((cb) => {
+    const ampId = Number(cb.value);
+    const power = document.querySelector(`[name="scene_yamaha_power_${ampId}"]`)?.value || "on";
+    const input = document.querySelector(`[name="scene_yamaha_input_${ampId}"]`)?.value || null;
+    const volPct = Number(document.querySelector(`[name="scene_yamaha_vol_${ampId}"]`)?.value ?? 50);
+    const volApi = Math.round((-800 + 9.6 * volPct) / 5) * 5;
+    return { amp_id: ampId, power, input, volume: volApi };
+  });
+
+  if (!name || (devices.length === 0 && yamaha_actions.length === 0)) {
+    showNotice("Podaj nazwę i wybierz przynajmniej jedno urządzenie lub akcję amplitunera.", "error");
     return;
   }
 
   try {
     if (sceneId) {
-      await api(`/scenes/${sceneId}`, { method: "PUT", body: JSON.stringify({ name, devices }) });
+      await api(`/scenes/${sceneId}`, { method: "PUT", body: JSON.stringify({ name, devices, yamaha_actions }) });
       showNotice("Scena zapisana.", "success");
     } else {
-      await api("/scenes", { method: "POST", body: JSON.stringify({ name, devices }) });
+      await api("/scenes", { method: "POST", body: JSON.stringify({ name, devices, yamaha_actions }) });
       showNotice("Scena dodana.", "success");
     }
     closeModal(elements.modalSceneEditor);
@@ -1212,20 +1465,21 @@ async function confirmDeleteScene(sceneId) {
 let allDevicesForSchedule = [];
 let allScenesForSchedule = [];
 let allRoomsForSchedule = [];
+let allYamahaAmpsForSchedule = [];
 
 async function openScheduleEditor(scheduleId) {
   try {
-    [allDevicesForSchedule, allScenesForSchedule, allRoomsForSchedule] = await Promise.all([
+    [allDevicesForSchedule, allRoomsForSchedule, allYamahaAmpsForSchedule] = await Promise.all([
       api("/devices-list"),
-      api("/schedules").then(() => api("/scenes")),
       api("/rooms-list"),
+      api("/yamaha/amps-list"),
     ]);
-    // api("/scenes") zwraca aktualną listę scen
     allScenesForSchedule = state.scenes;
   } catch (e) {
     allDevicesForSchedule = [];
     allScenesForSchedule = state.scenes;
     allRoomsForSchedule = [];
+    allYamahaAmpsForSchedule = [];
   }
 
   const form = document.getElementById("schedule-editor-form");
@@ -1239,6 +1493,7 @@ async function openScheduleEditor(scheduleId) {
   const titleEl = document.getElementById("schedule-editor-title");
   const devicesEl = document.getElementById("schedule-devices-list");
   const scenesEl = document.getElementById("schedule-scenes-list");
+  const yamahaEl = document.getElementById("schedule-yamaha-list");
 
   form.reset();
   idInput.value = scheduleId || "";
@@ -1249,6 +1504,7 @@ async function openScheduleEditor(scheduleId) {
 
   let selDeviceIds = new Set();
   let selSceneIds = new Set();
+  let existingYamaha = {};
 
   if (scheduleId) {
     titleEl.textContent = "Edytuj harmonogram";
@@ -1262,6 +1518,7 @@ async function openScheduleEditor(scheduleId) {
       roomSelect.value = sch.room_id || "";
       sch.devices.forEach((d) => selDeviceIds.add(d.device_id));
       sch.scenes.forEach((s) => selSceneIds.add(s.scene_id));
+      (sch.yamaha_actions || []).forEach((ya) => { existingYamaha[ya.amp_id] = ya; });
     } catch (e) {
       showNotice("Błąd pobierania danych harmonogramu.", "error");
       return;
@@ -1288,6 +1545,41 @@ async function openScheduleEditor(scheduleId) {
     </label>
   `).join("") || `<p class="empty-hint">Brak scen.</p>`;
 
+  if (yamahaEl) {
+    yamahaEl.innerHTML = allYamahaAmpsForSchedule.length === 0
+      ? `<p class="empty-hint">Brak skonfigurowanych amplitunerów.</p>`
+      : allYamahaAmpsForSchedule.map((amp) => {
+          const ya = existingYamaha[amp.id] || {};
+          const checked = ya.amp_id !== undefined ? "checked" : "";
+          const power = ya.power || "on";
+          const input = ya.input || "HDMI1";
+          return `
+            <div class="yamaha-checklist-item">
+              <label class="checklist-item">
+                <input type="checkbox" class="yamaha-sched-amp-cb" name="sched_yamaha_amp" value="${amp.id}" ${checked}>
+                <span>${amp.name}</span>
+              </label>
+              <div class="yamaha-sub-controls ${!checked ? "hidden" : ""}">
+                <select class="form-select-inline" name="sched_yamaha_power_${amp.id}">
+                  <option value="on" ${power === "on" ? "selected" : ""}>Włącz przy starcie</option>
+                  <option value="standby" ${power === "standby" ? "selected" : ""}>Standby przy starcie</option>
+                </select>
+                <select class="form-select-inline" name="sched_yamaha_input_${amp.id}">
+                  ${["HDMI1","HDMI2","HDMI3","HDMI4","HDMI5","HDMI6","AV1","AV2","AV3","AV4","AV5","AV6","V-AUX","AUDIO1","AUDIO2","AUDIO3","TUNER","PHONO","USB","NET RADIO"]
+                    .map((i) => `<option value="${i}" ${input === i ? "selected" : ""}>${i}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    yamahaEl.querySelectorAll(".yamaha-sched-amp-cb").forEach((cb) => {
+      const item = cb.closest(".yamaha-checklist-item");
+      const sub = item?.querySelector(".yamaha-sub-controls");
+      cb.addEventListener("change", () => sub?.classList.toggle("hidden", !cb.checked));
+    });
+  }
+
   openModal(elements.modalScheduleEditor);
 }
 
@@ -1301,6 +1593,14 @@ async function saveScheduleFromForm() {
   const isEnabled = document.getElementById("schedule-editor-enabled").checked;
   const deviceIds = Array.from(document.querySelectorAll("#schedule-devices-list input:checked")).map((cb) => Number(cb.value));
   const sceneIds = Array.from(document.querySelectorAll("#schedule-scenes-list input:checked")).map((cb) => Number(cb.value));
+
+  const yamahaChecked = document.querySelectorAll("#schedule-yamaha-list .yamaha-sched-amp-cb:checked");
+  const yamaha_actions = Array.from(yamahaChecked).map((cb) => {
+    const ampId = Number(cb.value);
+    const power = document.querySelector(`[name="sched_yamaha_power_${ampId}"]`)?.value || "on";
+    const input = document.querySelector(`[name="sched_yamaha_input_${ampId}"]`)?.value || null;
+    return { amp_id: ampId, power, input, volume: null };
+  });
 
   if (!name) {
     showNotice("Nazwa harmonogramu jest wymagana.", "error");
@@ -1316,6 +1616,7 @@ async function saveScheduleFromForm() {
     is_enabled: isEnabled,
     device_ids: deviceIds,
     scene_ids: sceneIds,
+    yamaha_actions,
   };
 
   try {
@@ -1594,6 +1895,9 @@ function connectSocket() {
   socket.on("dashboard:stats", (stats) => {
     state.stats = stats;
     renderStats();
+  });
+  socket.on("yamaha:update", (amp) => {
+    upsertYamahaAmp(amp);
   });
 }
 

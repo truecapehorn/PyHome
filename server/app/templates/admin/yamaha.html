@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Amplituner Yamaha{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Amplituner Yamaha</h2>
+    <a class="btn-link" href="{{ url_for('admin.yamaha_new') }}">Dodaj amplituner</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Adres IP</th>
+        <th>Port</th>
+        <th>Zasilanie</th>
+        <th>Wejście</th>
+        <th>Głośność (API)</th>
+        <th class="no-sort">Akcja</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for amp in amps %}
+      <tr>
+        <td>{{ amp.id }}</td>
+        <td>{{ amp.name }}</td>
+        <td>{{ amp.ip_address }}</td>
+        <td>{{ amp.port }}</td>
+        <td>{{ amp.last_power }}</td>
+        <td>{{ amp.last_input }}</td>
+        <td>{{ amp.last_volume }}</td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.yamaha_edit', amp_id=amp.id) }}">Edytuj</a>
+          <form method="post" action="{{ url_for('admin.delete_yamaha', amp_id=amp.id) }}" onsubmit="return confirm('Usunąć amplituner {{ amp.name }}?');">
+            <button type="submit" class="danger">Usuń</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">Brak skonfigurowanych amplitunerów.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

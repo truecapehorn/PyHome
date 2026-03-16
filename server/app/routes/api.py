@@ -4,7 +4,7 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, Temperature
+from ..models import Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, YamahaAmp
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
@@ -14,10 +14,12 @@ from ..services.device_service import (
     build_log_payload,
     build_scene_payload,
     build_schedule_payload,
+    build_yamaha_payload,
     control_device,
     refresh_device,
     sync_live_device_states,
 )
+from ..services import yamaha as yamaha_service
 
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -172,6 +174,14 @@ def create_schedule():
         db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
     for scene_id in (data.get("scene_ids") or []):
         db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=int(scene_id)))
+    for ya in (data.get("yamaha_actions") or []):
+        db.session.add(ScheduleYamahaAction(
+            schedule_id=schedule.id,
+            amp_id=int(ya["amp_id"]),
+            power=ya.get("power", "on"),
+            input=ya.get("input") or None,
+            volume=ya.get("volume"),
+        ))
 
     db.session.commit()
     return jsonify(build_schedule_payload(schedule)), 201
@@ -199,6 +209,16 @@ def update_schedule(schedule_id: int):
     ScheduleScene.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for scene_id in (data.get("scene_ids") or []):
         db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=int(scene_id)))
+
+    ScheduleYamahaAction.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for ya in (data.get("yamaha_actions") or []):
+        db.session.add(ScheduleYamahaAction(
+            schedule_id=schedule.id,
+            amp_id=int(ya["amp_id"]),
+            power=ya.get("power", "on"),
+            input=ya.get("input") or None,
+            volume=ya.get("volume"),
+        ))
 
     db.session.commit()
     return jsonify(build_schedule_payload(schedule))
@@ -228,8 +248,8 @@ def create_scene():
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
     devices = data.get("devices") or []
-    if not name or not devices:
-        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urządzenia."}), 400
+    if not name:
+        return jsonify({"error": "Scena wymaga nazwy."}), 400
 
     scene = Scene(name=name)
     db.session.add(scene)
@@ -241,6 +261,15 @@ def create_scene():
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=int(item["device_id"]), target_state=target_state))
 
+    for ya in (data.get("yamaha_actions") or []):
+        db.session.add(SceneYamahaAction(
+            scene_id=scene.id,
+            amp_id=int(ya["amp_id"]),
+            power=ya.get("power", "on"),
+            input=ya.get("input") or None,
+            volume=ya.get("volume"),
+        ))
+
     db.session.commit()
     return jsonify(build_scene_payload(scene)), 201
 
@@ -251,8 +280,8 @@ def update_scene(scene_id: int):
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
     devices = data.get("devices") or []
-    if not name or not devices:
-        return jsonify({"error": "Scena wymaga nazwy i co najmniej jednego urządzenia."}), 400
+    if not name:
+        return jsonify({"error": "Scena wymaga nazwy."}), 400
 
     scene.name = name
     SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
@@ -261,6 +290,16 @@ def update_scene(scene_id: int):
         if target_state not in {"on", "off"}:
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=int(item["device_id"]), target_state=target_state))
+
+    SceneYamahaAction.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
+    for ya in (data.get("yamaha_actions") or []):
+        db.session.add(SceneYamahaAction(
+            scene_id=scene.id,
+            amp_id=int(ya["amp_id"]),
+            power=ya.get("power", "on"),
+            input=ya.get("input") or None,
+            volume=ya.get("volume"),
+        ))
 
     db.session.commit()
     return jsonify(build_scene_payload(scene))
@@ -569,3 +608,82 @@ def import_devices():
         "skipped": skipped,
         "errors": errors,
     })
+
+
+# ============================================================
+# Amplituner Yamaha
+# ============================================================
+
+@api_bp.get("/yamaha/amps")
+def yamaha_amps():
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    return jsonify([build_yamaha_payload(a) for a in amps])
+
+
+@api_bp.get("/yamaha/amps-list")
+def yamaha_amps_list():
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    return jsonify([{"id": a.id, "name": a.name} for a in amps])
+
+
+@api_bp.get("/yamaha/amps/<int:amp_id>")
+def yamaha_amp_get(amp_id: int):
+    amp = YamahaAmp.query.get_or_404(amp_id)
+    try:
+        mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+        if mode == "live":
+            status = yamaha_service.get_status(amp)
+            amp.last_power = status["power"]
+            amp.last_volume = status["volume_api"]
+            amp.last_input = status["input"]
+            amp.last_mute = status["mute"]
+            from ..extensions import db as _db
+            _db.session.commit()
+    except Exception as exc:
+        current_app.logger.warning("[Yamaha] Błąd pobierania stanu %s: %s", amp.name, exc)
+    return jsonify(build_yamaha_payload(amp))
+
+
+@api_bp.post("/yamaha/amps/<int:amp_id>/control")
+def yamaha_amp_control(amp_id: int):
+    amp = YamahaAmp.query.get_or_404(amp_id)
+    data = request.get_json(silent=True) or {}
+    action = data.get("action")
+    value = data.get("value")
+
+    mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+
+    try:
+        if action == "power":
+            normalized = "on" if str(value).lower() in {"on", "true", "1"} else "standby"
+            if mode == "live":
+                yamaha_service.set_power(amp, normalized)
+            amp.last_power = normalized
+        elif action == "volume":
+            pct = max(0, min(100, int(value)))
+            if mode == "live":
+                yamaha_service.set_volume(amp, pct)
+            amp.last_volume = yamaha_service._pct_to_api(pct)
+        elif action == "input":
+            if value not in yamaha_service.YAMAHA_INPUTS:
+                return jsonify({"error": f"Nieznane wejście: {value}"}), 400
+            if mode == "live":
+                yamaha_service.set_input(amp, value)
+            amp.last_input = value
+        elif action == "mute":
+            muted = str(value).lower() in {"on", "true", "1"}
+            if mode == "live":
+                yamaha_service.set_mute(amp, muted)
+            amp.last_mute = muted
+        else:
+            return jsonify({"error": f"Nieznana akcja: {action}"}), 400
+
+        from ..extensions import db as _db
+        _db.session.commit()
+        from ..extensions import socketio as _sio
+        _sio.emit("yamaha:update", build_yamaha_payload(amp))
+    except Exception as exc:
+        current_app.logger.error("[Yamaha] Błąd sterowania %s: %s", amp.name, exc)
+        return jsonify({"error": str(exc)}), 502
+
+    return jsonify(build_yamaha_payload(amp))

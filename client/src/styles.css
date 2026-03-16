@@ -767,6 +767,122 @@ body.modal-open {
   padding-top: 6px;
 }
 
+/* ============================================================
+   Yamaha amplifier panel
+   ============================================================ */
+.yamaha-card {
+  background: var(--card-bg, #1e1e2e);
+  border: 1px solid var(--border-color, #333);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.yamaha-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.yamaha-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.yamaha-power-btn,
+.yamaha-mute-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.yamaha-power-btn.is-on {
+  background: #22c55e;
+  color: #fff;
+}
+
+.yamaha-power-btn.is-standby {
+  background: #52525b;
+  color: #d1d5db;
+}
+
+.yamaha-mute-btn {
+  background: #52525b;
+  color: #d1d5db;
+}
+
+.yamaha-mute-btn.is-muted {
+  background: #ef4444;
+  color: #fff;
+}
+
+.yamaha-volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.yamaha-volume-slider {
+  flex: 1;
+  accent-color: #6366f1;
+}
+
+.yamaha-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.yamaha-input-select,
+.form-select-inline {
+  background: var(--input-bg, #2a2a3e);
+  color: var(--text-color, #e2e8f0);
+  border: 1px solid var(--border-color, #444);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.yamaha-checklist-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color, #333);
+}
+
+.yamaha-checklist-item:last-child {
+  border-bottom: none;
+}
+
+.yamaha-sub-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.yamaha-sub-controls.hidden {
+  display: none;
+}
+
+.yamaha-inline-slider {
+  width: 100px;
+  accent-color: #6366f1;
+}
+
+
 .action-button {
   padding: 11px 28px;
   border: 1px solid rgba(41, 199, 172, 0.52);

@@ -6,7 +6,7 @@ from flask import current_app
 
 from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
-from .device_service import activate_scene, control_device, sync_live_device_states
+from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions
 
 
 _started = False
@@ -134,6 +134,23 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
     if state == "on":
         for scene_link in schedule.scenes:
             activate_scene(scene_link.scene, source=f"schedule:{schedule.name}:scene")
+
+    # Akcje Yamaha — na start wyłącznie zasilanie+wejście, na stop wyłącznie standby
+    yamaha_actions = []
+    for action in schedule.yamaha_actions:
+        if state == "on":
+            yamaha_actions.append(action)
+        else:
+            # Na stop — symuluj wyłączenie (power=standby, bez zmiany wejścia)
+            from ..models import ScheduleYamahaAction
+            stub = ScheduleYamahaAction.__new__(ScheduleYamahaAction)
+            stub.amp = action.amp
+            stub.power = "standby"
+            stub.input = None
+            stub.volume = None
+            yamaha_actions.append(stub)
+
+    _execute_yamaha_actions(yamaha_actions, source=f"schedule:{schedule.name}")
 
     _executed[marker] = datetime.now()
 

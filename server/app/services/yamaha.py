@@ -1,37 +1,154 @@
-import rxv
-from flask import current_app
+from __future__ import annotations
 
-def _get_receiver(device):
-    ctrl_url = f"http://{device.ip_address}:80/YamahaRemoteControl/ctrl"
-    return rxv.RXV(ctrl_url, model_name=device.controller_model or "RX-V671")
+import xml.etree.ElementTree as ET
 
-def control_yamaha(device, action, value=None):
+import requests
+
+YAMAHA_INPUTS = [
+    "HDMI1", "HDMI2", "HDMI3", "HDMI4", "HDMI5", "HDMI6",
+    "AV1", "AV2", "AV3", "AV4", "AV5", "AV6",
+    "V-AUX",
+    "AUDIO1", "AUDIO2", "AUDIO3",
+    "TUNER",
+    "PHONO",
+    "USB",
+    "NET RADIO",
+]
+
+_CTRL_PATH = "/YamahaRemoteControl/ctrl"
+_TIMEOUT = 3.0
+
+
+def _build_url(ip: str, port: int) -> str:
+    return f"http://{ip}:{port}{_CTRL_PATH}"
+
+
+def send_command(ip: str, port: int, xml_body: str) -> str:
+    """Wysyła komendę XML do amplitunera i zwraca treść odpowiedzi."""
+    url = _build_url(ip, port)
+    headers = {"Content-Type": "text/xml"}
+    response = requests.post(url, data=xml_body.encode("utf-8"), headers=headers, timeout=_TIMEOUT)
+    response.raise_for_status()
+    return response.text
+
+
+def get_status(amp) -> dict:
+    """Odpytuje amplituner o aktualny stan (zasilanie, głośność, wejście, mute)."""
+    xml = (
+        '<YAMAHA_AV cmd="GET">'
+        "<Main_Zone>"
+        "<Basic_Status>GetParam</Basic_Status>"
+        "</Main_Zone>"
+        "</YAMAHA_AV>"
+    )
     try:
-        rx = _get_receiver(device)
-        if action == "on":
-            rx.on = True
-        elif action == "off":
-            rx.on = False
-        elif action == "toggle":
-            rx.on = not rx.on
-        elif action == "set_volume":
-            if value is not None:
-                rx.volume = float(value)
-        elif action == "set_input":
-            if value:
-                rx.input = str(value)
-        return "on" if rx.on else "off"
-    except Exception as exc:
-        current_app.logger.error(f"Yamaha {device.name} error: {exc}")
-        raise RuntimeError(f"Yamaha communication error: {exc}")
+        raw = send_command(amp.ip_address, amp.port, xml)
+        root = ET.fromstring(raw)
+        zone = root.find(".//Main_Zone/Basic_Status")
 
-def get_yamaha_state(device):
-    try:
-        rx = _get_receiver(device)
+        power_el = zone.find("Power_Control/Power") if zone is not None else None
+        power = "on" if (power_el is not None and power_el.text == "On") else "standby"
+
+        vol_el = zone.find("Volume/Lvl/Val") if zone is not None else None
+        try:
+            volume_api = int(vol_el.text) if vol_el is not None else amp.last_volume
+        except (TypeError, ValueError):
+            volume_api = amp.last_volume
+
+        mute_el = zone.find("Volume/Mute") if zone is not None else None
+        mute = mute_el is not None and mute_el.text == "On"
+
+        input_el = zone.find("Input/Input_Sel") if zone is not None else None
+        current_input = input_el.text.strip() if input_el is not None and input_el.text else amp.last_input
+
         return {
-            "state": "on" if rx.on else "off",
-            "volume": rx.volume,
-            "input": rx.input
+            "power": power,
+            "volume_api": volume_api,
+            "volume_pct": _api_to_pct(volume_api),
+            "input": current_input,
+            "mute": mute,
         }
     except Exception:
-        return {"state": "unknown"}
+        return {
+            "power": amp.last_power,
+            "volume_api": amp.last_volume,
+            "volume_pct": _api_to_pct(amp.last_volume),
+            "input": amp.last_input,
+            "mute": amp.last_mute,
+        }
+
+
+def set_power(amp, power: str) -> None:
+    """Ustawia zasilanie: 'on'/'On' → On, wszystko inne → Standby."""
+    normalized = "On" if str(power).lower() in {"on", "true", "1"} else "Standby"
+    xml = (
+        '<YAMAHA_AV cmd="PUT">'
+        "<Main_Zone>"
+        "<Power_Control>"
+        f"<Power>{normalized}</Power>"
+        "</Power_Control>"
+        "</Main_Zone>"
+        "</YAMAHA_AV>"
+    )
+    send_command(amp.ip_address, amp.port, xml)
+
+
+def set_volume(amp, pct: int) -> None:
+    """Ustawia głośność w skali 0–100 (liniowo, –80 dB do +16 dB)."""
+    val = _pct_to_api(pct)
+    xml = (
+        '<YAMAHA_AV cmd="PUT">'
+        "<Main_Zone>"
+        "<Volume>"
+        "<Lvl>"
+        f"<Val>{val}</Val>"
+        "<Exp>1</Exp>"
+        "<Unit>dB</Unit>"
+        "</Lvl>"
+        "</Volume>"
+        "</Main_Zone>"
+        "</YAMAHA_AV>"
+    )
+    send_command(amp.ip_address, amp.port, xml)
+
+
+def set_input(amp, input_name: str) -> None:
+    """Wybiera wejście sygnałowe."""
+    xml = (
+        '<YAMAHA_AV cmd="PUT">'
+        "<Main_Zone>"
+        "<Input>"
+        f"<Input_Sel>{input_name}</Input_Sel>"
+        "</Input>"
+        "</Main_Zone>"
+        "</YAMAHA_AV>"
+    )
+    send_command(amp.ip_address, amp.port, xml)
+
+
+def set_mute(amp, mute: bool) -> None:
+    """Włącza lub wyłącza wyciszenie."""
+    state = "On" if mute else "Off"
+    xml = (
+        '<YAMAHA_AV cmd="PUT">'
+        "<Main_Zone>"
+        "<Volume>"
+        f"<Mute>{state}</Mute>"
+        "</Volume>"
+        "</Main_Zone>"
+        "</YAMAHA_AV>"
+    )
+    send_command(amp.ip_address, amp.port, xml)
+
+
+def _pct_to_api(pct: int) -> int:
+    """Konwertuje skalę 0–100 na wartość API (dziesiąte części dB, krok 5 = 0,5 dB)."""
+    clamped = max(0, min(100, int(pct)))
+    db_10 = int(-800 + 9.6 * clamped)
+    return round(db_10 / 5) * 5
+
+
+def _api_to_pct(val: int) -> int:
+    """Konwertuje wartość API (dziesiąte części dB) na skalę 0–100."""
+    pct = (int(val) + 800) / 9.6
+    return max(0, min(100, round(pct)))

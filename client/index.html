@@ -41,6 +41,10 @@
           <span class="quick-nav-label">Harmonogramy</span>
           <span id="nav-schedules-count" class="quick-nav-badge">-</span>
         </button>
+        <button class="quick-nav-card" id="nav-yamaha">
+          <span class="quick-nav-label">🎵 Amplituner</span>
+          <span id="nav-yamaha-badge" class="quick-nav-badge">-</span>
+        </button>
         <button class="quick-nav-card" id="nav-logs">
           <span class="quick-nav-label">Ostatnie zdarzenia</span>
           <span class="quick-nav-badge">→</span>
@@ -142,6 +146,10 @@
             <label>Urządzenia i stany docelowe</label>
             <div id="scene-devices-list" class="devices-checklist"></div>
           </div>
+          <div class="form-group" id="scene-yamaha-group">
+            <label>Amplituner Yamaha</label>
+            <div id="scene-yamaha-list" class="devices-checklist"></div>
+          </div>
           <div class="form-actions">
             <button type="submit" class="action-button">Zapisz</button>
           </div>
@@ -199,6 +207,10 @@
             <label>Sceny</label>
             <div id="schedule-scenes-list" class="devices-checklist"></div>
           </div>
+          <div class="form-group" id="schedule-yamaha-group">
+            <label>Amplituner Yamaha (przy starcie harmonogramu)</label>
+            <div id="schedule-yamaha-list" class="devices-checklist"></div>
+          </div>
           <div class="form-actions">
             <button type="submit" class="action-button">Zapisz</button>
           </div>
@@ -229,6 +241,21 @@
             <button type="submit" class="action-button">Zapisz</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Panel amplitunera Yamaha -->
+  <div id="modal-yamaha" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2>🎵 Amplituner Yamaha</h2>
+        <button class="modal-close" data-close="modal-yamaha">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="yamaha-panel-content">
+          <p class="empty-hint">Ładowanie...</p>
+        </div>
       </div>
     </div>
   </div>
