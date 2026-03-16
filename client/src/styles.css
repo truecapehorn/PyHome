@@ -885,10 +885,11 @@ body.modal-open {
 }
 
 .yamaha-freq-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 0.82rem;
+  margin-left: 6px;
 }
 
 .yamaha-freq-row.hidden {

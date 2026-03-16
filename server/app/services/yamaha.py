@@ -25,10 +25,16 @@ def _build_url(ip: str, port: int) -> str:
 
 def send_command(ip: str, port: int, xml_body: str) -> str:
     """Wysyła komendę XML do amplitunera i zwraca treść odpowiedzi."""
+    import logging
     url = _build_url(ip, port)
     headers = {"Content-Type": "text/xml"}
     response = requests.post(url, data=xml_body.encode("utf-8"), headers=headers, timeout=_TIMEOUT)
     response.raise_for_status()
+    # Loguj jeśli Yamaha zwróciła błąd w XML (rsp!="0")
+    if 'rsp="3"' in response.text or "RC>3" in response.text:
+        logging.getLogger(__name__).warning(
+            "[Yamaha] Błąd odpowiedzi XML | CMD: %s | RSP: %s", xml_body[:120], response.text[:200]
+        )
     return response.text
 
 
@@ -129,12 +135,34 @@ def set_input(amp, input_name: str) -> None:
 def set_tuner_freq(amp, freq_mhz: str) -> None:
     """Ustawia częstotliwość tunera FM (np. '100.0' dla 100.0 MHz).
     Yamaha koduje częstotliwość jako integer = MHz × 100 (np. 100.0 MHz → 10000).
+    Przed nastawą częstotliwości wymusza wybór pasma FM.
     """
+    import logging
     try:
         freq_val = int(round(float(freq_mhz) * 100))
     except (TypeError, ValueError):
         return
-    xml = (
+
+    # Krok 1: wybierz pasmo FM
+    xml_band = (
+        '<YAMAHA_AV cmd="PUT">'
+        "<Tuner>"
+        "<Play_Control>"
+        "<Band>FM</Band>"
+        "</Play_Control>"
+        "</Tuner>"
+        "</YAMAHA_AV>"
+    )
+    try:
+        send_command(amp.ip_address, amp.port, xml_band)
+    except Exception as exc:
+        logging.getLogger(__name__).warning("[Yamaha] Błąd ustawiania pasma FM: %s", exc)
+
+    import time
+    time.sleep(0.3)
+
+    # Krok 2: nastaw częstotliwość
+    xml_freq = (
         '<YAMAHA_AV cmd="PUT">'
         "<Tuner>"
         "<Play_Control>"
@@ -146,7 +174,10 @@ def set_tuner_freq(amp, freq_mhz: str) -> None:
         "</Tuner>"
         "</YAMAHA_AV>"
     )
-    send_command(amp.ip_address, amp.port, xml)
+    logging.getLogger(__name__).debug(
+        "[Yamaha] set_tuner_freq %s MHz → val=%d", freq_mhz, freq_val
+    )
+    send_command(amp.ip_address, amp.port, xml_freq)
 
 
 def get_tuner_freq(amp) -> str:

@@ -681,7 +681,7 @@ def yamaha_amp_control(amp_id: int):
                 if amp.last_input != "TUNER":
                     yamaha_service.set_input(amp, "TUNER")
                     amp.last_input = "TUNER"
-                    import time; time.sleep(0.5)
+                    import time; time.sleep(2.0)
                 yamaha_service.set_tuner_freq(amp, freq_str)
             amp.last_tuner_freq = freq_str
         elif action == "mute":
