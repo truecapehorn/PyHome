@@ -80,6 +80,7 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 
 ## Ostatnie usprawnienia
 
+- **[Client+Server] Sterowanie amplitunerem Yamaha RX-V671:** dodano pełną integrację — dedykowany serwis HTTP/XML (`yamaha.py`), panel sterowania w osobnym oknie modalnym (on/off, wybór wejścia HDMI/AV/Tuner/…, suwak głośności), możliwość włączenia/wyłączenia i ustawienia wejścia przez harmonogramy oraz sceny. Nowe modele bazy danych: `YamahaAmp`, `ScheduleYamahaAction`, `SceneYamahaAction`; admin panel z CRUD amplitunerów.
 - **[Server+Client] Usunięcie Tuya z formularza urządzenia:** Protokół Tuya usunięty z listy dostępnych protokołów w formularzu tworzenia/edycji urządzenia.
 - **[Server+Client] Sterowanie grupowe urządzeń:** Dodano model DeviceGroup z pełnym CRUD — grupy on/off jako bistabilny przycisk na dole dashboardu klienta z sygnalizacją stanu, modal edytora na kliencie, osobna strona zarządzania grupami na serwerze (/groups) z możliwością dodawania, edycji i usuwania grup.
 - **[Server] Eksport i import urządzeń do/z Excel:** panel admina (/admin/devices) zawiera teraz przyciski "Eksportuj Excel" i "Importuj Excel". Eksport pobiera plik `.xlsx` z pełną listą urządzeń (14 kolumn). Import dopasowuje urządzenia po nazwie i pomieszczeniu — tworzy nowe lub aktualizuje istniejące; wynik importu (utworzone/zaktualizowane/pominięte) pokazywany jest na stronie.
@@ -117,4 +118,4 @@ Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBo
 - **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.
 
-*Ostatnia aktualizacja: 15 marca 2026*
+*Ostatnia aktualizacja: 18 lipca 2025*
