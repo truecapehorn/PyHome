@@ -56,8 +56,8 @@ venv_is_valid_linux() {
 # ---------- Utwórz venv jeśli brak lub windowsowy ----------
 if ! venv_is_valid_linux; then
     if [[ -d "$VENV_DIR" ]]; then
-        log_warn "Usuwam niekompatybilne (windowsowe) środowisko wirtualne..."
-        rm -rf "$VENV_DIR"
+        log_warn "Wykryto niekompatybilne (windowsowe) środowisko wirtualne. Ignoruję je i tworzę linuxowe w tym samym katalogu."
+        # Nie kasujemy windowsowego venv, po prostu nadpisujemy linuxowym
     fi
 
     SYS_PY=$(find_system_python || true)
