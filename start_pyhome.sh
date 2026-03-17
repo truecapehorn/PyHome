@@ -14,9 +14,8 @@ log_warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
 log_err()  { echo -e "${RED}[ERROR]${NC} $*"; }
 
 # ---------- Ścieżki ----------
-# Zawsze katalog w którym leży ten skrypt - działa niezależnie od cwd.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VENV_DIR="$SCRIPT_DIR/.venv"
+VENV_DIR="$SCRIPT_DIR/.venv_linux"
 VENV_PY="$VENV_DIR/bin/python"
 VENV_PIP="$VENV_DIR/bin/pip"
 REQS="$SCRIPT_DIR/server/requirements.txt"
@@ -46,18 +45,17 @@ venv_is_valid_linux() {
     [[ -x "$VENV_PY" ]] || return 1
     local cfg="$VENV_DIR/pyvenv.cfg"
     if [[ -f "$cfg" ]]; then
-        # Windowsowy venv ma ścieżkę C:\ lub Users\ w sekcji home =
+        # Sprawdzamy czy venv jest linuxowy (nie ma ścieżek windowsowych)
         if grep -qi 'home\s*=.*[Cc]:\\' "$cfg" 2>/dev/null; then return 1; fi
         if grep -qi 'home\s*=.*\\\\' "$cfg"  2>/dev/null; then return 1; fi
     fi
     return 0
 }
 
-# ---------- Utwórz venv jeśli brak lub windowsowy ----------
+# ---------- Utwórz venv_linux jeśli brak lub niekompatybilny ----------
 if ! venv_is_valid_linux; then
     if [[ -d "$VENV_DIR" ]]; then
-        log_warn "Wykryto niekompatybilne (windowsowe) środowisko wirtualne. Ignoruję je i tworzę linuxowe w tym samym katalogu."
-        # Nie kasujemy windowsowego venv, po prostu nadpisujemy linuxowym
+        log_warn "Wykryto niekompatybilne środowisko wirtualne. Nadpisuję .venv_linux."
     fi
 
     SYS_PY=$(find_system_python || true)
@@ -70,13 +68,13 @@ if ! venv_is_valid_linux; then
     log_info "Tworzę środowisko wirtualne przez: $SYS_PY"
     "$SYS_PY" -m venv "$VENV_DIR"
     if [[ ! -x "$VENV_PY" ]]; then
-        log_err "Nie udało się utworzyć .venv"
+        log_err "Nie udało się utworzyć .venv_linux"
         echo "  Spróbuj: sudo apt install python3-venv"
         exit 1
     fi
-    log_ok "Środowisko wirtualne gotowe."
+    log_ok "Środowisko wirtualne .venv_linux gotowe."
 else
-    log_info "Środowisko wirtualne (.venv) już istnieje."
+    log_info "Środowisko wirtualne (.venv_linux) już istnieje."
 fi
 
 # ---------- Zainstaluj/zaktualizuj zależności ----------
