@@ -40,13 +40,16 @@
     </label>
     <label>
       <span>Nazwa kontrolera</span>
-      <input type="text" name="controller_name" value="{{ device.controller_name }}" list="ctrl-name-list" autocomplete="off">
+      <select name="controller_name">
+        <option value="">— wybierz model —</option>
+        {% if device.controller_name and device.controller_name not in controller_name_options %}
+        <option value="{{ device.controller_name }}" selected>{{ device.controller_name }}</option>
+        {% endif %}
+        {% for name in controller_name_options %}
+        <option value="{{ name }}" {% if name == device.controller_name %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
     </label>
-    <datalist id="ctrl-name-list">
-      {% for name in controller_name_options %}
-      <option value="{{ name }}">
-      {% endfor %}
-    </datalist>
     <label>
       <span>Protokół</span>
       {% set protocol_value = (device.protocol or 'rest_http')|lower|replace(' ', '_') %}

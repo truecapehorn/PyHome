@@ -36,13 +36,13 @@
     </label>
     <label>
       <span>Nazwa kontrolera</span>
-      <input type="text" name="controller_name" list="ctrl-name-list" autocomplete="off">
+      <select name="controller_name">
+        <option value="">— wybierz model —</option>
+        {% for name in controller_name_options %}
+        <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+      </select>
     </label>
-    <datalist id="ctrl-name-list">
-      {% for name in controller_name_options %}
-      <option value="{{ name }}">
-      {% endfor %}
-    </datalist>
     <label>
       <span>Protokół</span>
       <select name="protocol" id="protocol-select">
