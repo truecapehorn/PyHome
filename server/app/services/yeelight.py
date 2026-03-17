@@ -5,6 +5,10 @@ import importlib
 
 YEELIGHT_MODELS = {
     "Yeelight LED Bulb 1S",
+    "Yeelight",
+    "yeelight",
+    "YeelightBulb",
+    "Yeelight Bulb",
 }
 
 try:
