@@ -5,7 +5,6 @@
 $BASE_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VENV_DIR = "$BASE_DIR\.venv"
 $VENV_PY = "$VENV_DIR\Scripts\python.exe"
-$PIP_EXE = "$VENV_DIR\Scripts\pip.exe"
 
 Write-Host "--- Uruchamianie Systemu PyHome ---" -ForegroundColor Cyan
 
@@ -63,8 +62,9 @@ if (-not (Test-VenvValid)) {
 }
 
 Write-Host "[INFO] Aktualizuje pip i instaluje zaleznosci..." -ForegroundColor Yellow
-& $PIP_EXE install --upgrade pip -q
-& $PIP_EXE install -r "$BASE_DIR\server\requirements.txt" -q
+& $VENV_PY -m ensurepip --upgrade 2>$null
+& $VENV_PY -m pip install --upgrade pip -q
+& $VENV_PY -m pip install -r "$BASE_DIR\server\requirements.txt" -q
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] Instalacja zaleznosci nie powiodła sie." -ForegroundColor Red
     exit 1
