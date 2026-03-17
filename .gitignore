@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 # Srodowisko wirtualne - kazda platforma tworzy je lokalnie
 .venv/
+# Srodowisko wirtualne Linux/RPI
+.venv_linux/
