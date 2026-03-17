@@ -215,6 +215,16 @@ function renderWeatherWidget(weather) {
   if (descEl) descEl.textContent = cur.description || "";
   if (metaEl) metaEl.textContent = `Odczuwalna ${cur.apparent}°C • Wilgotność ${cur.humidity}% • Wiatr ${cur.wind_speed} km/h`;
 
+  const sunEl = document.getElementById("weather-sun");
+  if (sunEl) {
+    if (weather.sun_rise && weather.sun_set) {
+      sunEl.textContent = `🌅 ${weather.sun_rise}  🌇 ${weather.sun_set}`;
+      sunEl.hidden = false;
+    } else {
+      sunEl.hidden = true;
+    }
+  }
+
   if (widget) widget.hidden = false;
 }
 
@@ -240,6 +250,10 @@ function openWeatherModal() {
         ${cur ? `<div class="wt-row wt-current">
           <span>Aktualnie: <strong>${cur.temperature}°C</strong> (odczuw. ${cur.apparent}°C)</span>
           <span>Wil. ${cur.humidity}%</span>
+        </div>` : ""}
+        ${(weather.sun_rise && weather.sun_set) ? `<div class="wt-row">
+          <span>🌅 Wschód: <strong>${weather.sun_rise}</strong></span>
+          <span>🌇 Zachód: <strong>${weather.sun_set}</strong></span>
         </div>` : ""}
       </div>
     `;

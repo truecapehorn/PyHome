@@ -41,12 +41,12 @@
     <label>
       <span>Nazwa kontrolera</span>
       <input type="text" name="controller_name" value="{{ device.controller_name }}" list="ctrl-name-list">
-      <datalist id="ctrl-name-list">
-        {% for name in controller_name_options %}
-        <option value="{{ name }}">
-        {% endfor %}
-      </datalist>
     </label>
+    <datalist id="ctrl-name-list">
+      {% for name in controller_name_options %}
+      <option value="{{ name }}">
+      {% endfor %}
+    </datalist>
     <label>
       <span>Protokół</span>
       {% set protocol_value = (device.protocol or 'rest_http')|lower|replace(' ', '_') %}
