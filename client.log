@@ -1,28 +1,16 @@
  * Serving Flask app 'run'
  * Debug mode: on
-[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
  * Running on all addresses (0.0.0.0)
  * Running on http://127.0.0.1:5001
- * Running on http://192.168.1.101:5001
-[33mPress CTRL+C to quit[0m
+ * Running on http://172.29.48.66:5001
+Press CTRL+C to quit
  * Restarting with stat
  * Debugger is active!
- * Debugger PIN: 237-149-711
-192.168.1.64 - - [15/Mar/2026 11:20:25] "[36mGET / HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:20:25] "[36mGET /src/styles.css HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:20:25] "GET /src/config.js HTTP/1.1" 200 -
-192.168.1.64 - - [15/Mar/2026 11:20:25] "[36mGET /src/app.js HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:24:39] "[36mGET / HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:24:39] "GET /src/config.js HTTP/1.1" 200 -
-192.168.1.64 - - [15/Mar/2026 11:24:39] "[36mGET /src/styles.css HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:24:39] "[36mGET /src/app.js HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:24:54] "[36mGET /src/styles.css HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:25:10] "[36mGET / HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:25:10] "[36mGET /src/styles.css HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:25:10] "GET /src/config.js HTTP/1.1" 200 -
-192.168.1.64 - - [15/Mar/2026 11:25:10] "[36mGET /src/app.js HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:25:27] "[36mGET /src/styles.css HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:26:02] "[36mGET / HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:26:02] "[36mGET /src/styles.css HTTP/1.1[0m" 304 -
-192.168.1.64 - - [15/Mar/2026 11:26:02] "GET /src/config.js HTTP/1.1" 200 -
-192.168.1.64 - - [15/Mar/2026 11:26:02] "[36mGET /src/app.js HTTP/1.1[0m" 304 -
+ * Debugger PIN: 729-324-459
+172.29.48.1 - - [17/Mar/2026 17:32:51] "GET / HTTP/1.1" 200 -
+172.29.48.1 - - [17/Mar/2026 17:32:51] "GET /src/config.js HTTP/1.1" 200 -
+172.29.48.1 - - [17/Mar/2026 17:32:51] "GET /src/styles.css HTTP/1.1" 200 -
+172.29.48.1 - - [17/Mar/2026 17:32:51] "GET /src/socket.io.min.js HTTP/1.1" 200 -
+172.29.48.1 - - [17/Mar/2026 17:32:51] "GET /src/app.js HTTP/1.1" 200 -
+172.29.48.1 - - [17/Mar/2026 17:32:52] "GET /favicon.ico HTTP/1.1" 404 -

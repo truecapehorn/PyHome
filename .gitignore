@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 # Srodowisko wirtualne Linux/RPI
 .venv_linux/
+client.log
+server.log
