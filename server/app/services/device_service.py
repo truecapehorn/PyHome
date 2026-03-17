@@ -29,6 +29,29 @@ def get_tuya_client() -> TuyaClient:
     return TuyaClient(timeout=3.0)
 
 
+# Mapa marka -> zbiór możliwych wartości pola controller_model
+_BRAND_MODELS: dict[str, set[str]] = {
+    "BleBox": {
+        "wLightBox", "wLightBoxS", "dimmerBox", "switchBox", "switchBoxD",
+        "switchBox Light", "shutterBox", "shutterBoxDC", "gateBox", "gateBoxPro",
+        "doorBox", "airSensor", "tempSensor", "humiditySensor", "rainSensor",
+        "windSensor", "proximitySensor", "openSensor", "inputSensor", "inBox",
+        "actionBox", "uRemote", "sRemote", "µWiFi", "BleBox",
+    },
+    "Yeelight": {"Yeelight LED Bulb 1S", "Yeelight"},
+    "Fatek PLC": {"Sterownik PLC", "Fatek PLC"},
+}
+
+
+def _device_brand_enabled(device: Device, brand_flags: dict) -> bool:
+    model = device.controller_model or ""
+    for brand, models in _BRAND_MODELS.items():
+        if model in models:
+            key = brand.lower().replace(" ", "_") + "_enabled"
+            return brand_flags.get(key, True)
+    return True
+
+
 def build_home_payload(home: Home | None) -> dict:
     if home is None:
         return {}
@@ -55,12 +78,14 @@ def build_device_payload(device: Device) -> dict:
     }
 
 
-def build_room_payload(room: Room) -> dict:
+def build_room_payload(room: Room, brand_flags: dict | None = None) -> dict:
+    bf = brand_flags or {}
+    filtered = [d for d in room.devices if _device_brand_enabled(d, bf)]
     return {
         "id": room.id,
         "name": room.name,
         "type": room.type,
-        "devices": [build_device_payload(device) for device in sorted(room.devices, key=lambda item: item.name)],
+        "devices": [build_device_payload(device) for device in sorted(filtered, key=lambda item: item.name)],
     }
 
 
@@ -193,6 +218,21 @@ def build_dashboard_payload() -> dict:
     yamaha_cfg = _Config.query.filter_by(key="yamaha_enabled").first()
     yamaha_enabled = (yamaha_cfg.value == "1") if yamaha_cfg else True
 
+    blebox_cfg = _Config.query.filter_by(key="blebox_enabled").first()
+    blebox_enabled = (blebox_cfg.value == "1") if blebox_cfg else True
+
+    yeelight_cfg = _Config.query.filter_by(key="yeelight_enabled").first()
+    yeelight_enabled = (yeelight_cfg.value == "1") if yeelight_cfg else True
+
+    fatek_plc_cfg = _Config.query.filter_by(key="fatek_plc_enabled").first()
+    fatek_plc_enabled = (fatek_plc_cfg.value == "1") if fatek_plc_cfg else True
+
+    brand_flags = {
+        "blebox_enabled": blebox_enabled,
+        "yeelight_enabled": yeelight_enabled,
+        "fatek_plc_enabled": fatek_plc_enabled,
+    }
+
     # Pogoda – z cache serwera (nie wykonuje HTTP tutaj)
     from .weather import get_cached_weather, get_weather
     weather = get_cached_weather()
@@ -202,13 +242,16 @@ def build_dashboard_payload() -> dict:
 
     return {
         "home": build_home_payload(home),
-        "rooms": [build_room_payload(room) for room in rooms],
+        "rooms": [build_room_payload(room, brand_flags) for room in rooms],
         "scenes": [build_scene_payload(scene) for scene in scenes],
         "groups": [build_group_payload(group) for group in groups],
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
         "logs": [build_log_payload(log) for log in logs],
         "amplifier": [build_yamaha_payload(amp) for amp in amps],
         "yamaha_enabled": yamaha_enabled,
+        "blebox_enabled": blebox_enabled,
+        "yeelight_enabled": yeelight_enabled,
+        "fatek_plc_enabled": fatek_plc_enabled,
         "weather": weather,
         "stats": {
             "rooms": len(rooms),

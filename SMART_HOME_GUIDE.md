@@ -405,16 +405,17 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - [x] Nadal nie monitoruje na bieżąco parametrów amplitunera. Użytkownik może zmienić np. głośność za pomoca pilota a program nadal wisi na starej wartości.
     - W konfiguracji na stronie serwera dodaj przełącznik toggle z opisem Amplituner Yamaha. Jak jest OFF to nie wyświetlaj wszystkich informacji na stronie klienta odnośnie amplitunera. Czyli dodatkowego linka, mozliwosci dodawania scen, harmonogramu itp. . Jak jest ON to wyswietlaj wszystkie możliwości.
   
-  - [ ] Dodać na stronie wyświetlanie aktualnej i prognozowanej na 5 dni do przodu pogody.(Oczywiescie dla adresu domu jaki jest ustawiony w bazie danych )
+  - [x] Dodać na stronie wyświetlanie aktualnej i prognozowanej na 5 dni do przodu pogody.(Oczywiescie dla adresu domu jaki jest ustawiony w bazie danych )
     - Na stronie kilenta wyswietlanie aktualnej pogody u góry ekranu, a po kliknięciu na nią otwiera sie okno z prognozą. 
     - Oczywiście serwer ma ją monitorowac nie klient . Klient ma tylko ją wyświetlac. 
   
-  - [ ] Dodac sterowanie zmierzchowe do harmonogramów. 
+  - [x] Dodac sterowanie zmierzchowe do harmonogramów. 
     - Chciałbym włączac i wyłączać urządzenia w zależności od wschodu i zachodu słońca.
     -  Czyli chce np. o zachodzie słońca właczyć jakies lampy i o zachodzie wyłączyć.
     - Trzeba dodać jeszcze w miniutach przesunięcie +/-, właczenia i wyłaczenia tych urządzeń.
   
-  - [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toogle odnośnie urządzeń jakie są używane w domu.
-  - Jezli są na off to chce aby były wyswietlane informacje o tych urządzeniach na kliencie
-  - Dotyczy to dodanych urzadzeć wpisanych do pola wyboru ...
+  - [ ] Na serwerze na stronie "Edytuj Device" i "Dodaj nowe urządzenie". Wartosci pola wyboru "Model kontrolera" przesunąc na pole "Nazwa kontrolera" (usunąc urządzenia marki Tuya). A model kontrolera ma być też polem wyboru ale z wartosciami: Fatek PLC, BleBox, Yeelight. 
+  - [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toogle odnośnie urządzeń jakie są używane w domu. Dotyczy to urządzeń wpisanych do pola wyboru "Model kontrolera" czyli urządzeń Fatek PLC, BleBox, Yeelight.
+    - Jeżli są na off to nie chce aby były wyswietlane informacje o tych urządzeniach na kliencie i na serwerze w "Edytuj Device" i "Dodaj nowe urządzenie". 
+    - Przełacznik toogle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
  

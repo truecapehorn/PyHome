@@ -23,6 +23,42 @@
       <small style="color:#888;">Gdy OFF — ukrywa aplet amplitunera na stronie klienta.</small>
     </div>
 
+    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
+      <label for="blebox_toggle" style="font-weight:500; cursor:pointer;">BleBox</label>
+      <label class="toggle-switch">
+        <input type="checkbox" id="blebox_toggle"
+               {% if blebox_cfg.value == "1" %}checked{% endif %}
+               onchange="document.getElementById('blebox_enabled').value = this.checked ? '1' : '0'">
+        <span class="toggle-slider"></span>
+      </label>
+      <input type="hidden" name="blebox_enabled" id="blebox_enabled" value="{{ blebox_cfg.value }}">
+      <small style="color:#888;">Gdy OFF — ukrywa urządzenia BleBox na stronie klienta.</small>
+    </div>
+
+    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
+      <label for="yeelight_toggle" style="font-weight:500; cursor:pointer;">Yeelight</label>
+      <label class="toggle-switch">
+        <input type="checkbox" id="yeelight_toggle"
+               {% if yeelight_cfg.value == "1" %}checked{% endif %}
+               onchange="document.getElementById('yeelight_enabled').value = this.checked ? '1' : '0'">
+        <span class="toggle-slider"></span>
+      </label>
+      <input type="hidden" name="yeelight_enabled" id="yeelight_enabled" value="{{ yeelight_cfg.value }}">
+      <small style="color:#888;">Gdy OFF — ukrywa urządzenia Yeelight na stronie klienta.</small>
+    </div>
+
+    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
+      <label for="fatek_plc_toggle" style="font-weight:500; cursor:pointer;">Fatek PLC</label>
+      <label class="toggle-switch">
+        <input type="checkbox" id="fatek_plc_toggle"
+               {% if fatek_plc_cfg.value == "1" %}checked{% endif %}
+               onchange="document.getElementById('fatek_plc_enabled').value = this.checked ? '1' : '0'">
+        <span class="toggle-slider"></span>
+      </label>
+      <input type="hidden" name="fatek_plc_enabled" id="fatek_plc_enabled" value="{{ fatek_plc_cfg.value }}">
+      <small style="color:#888;">Gdy OFF — ukrywa urządzenia Fatek PLC na stronie klienta.</small>
+    </div>
+
     <button type="submit">Zapisz</button>
   </form>
 </section>

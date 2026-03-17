@@ -9,6 +9,9 @@ const state = {
   stats: {},
   amplifier: [],
   yamaha_enabled: true,
+  blebox_enabled: true,
+  yeelight_enabled: true,
+  fatek_plc_enabled: true,
   weather: null,
 };
 // Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
@@ -153,6 +156,9 @@ async function bootstrapDashboard() {
     state.stats = payload.stats;
     state.amplifier = payload.amplifier || [];
     state.yamaha_enabled = payload.yamaha_enabled !== false;
+    state.blebox_enabled = payload.blebox_enabled !== false;
+    state.yeelight_enabled = payload.yeelight_enabled !== false;
+    state.fatek_plc_enabled = payload.fatek_plc_enabled !== false;
     if (payload.weather) {
       state.weather = payload.weather;
     }

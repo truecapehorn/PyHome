@@ -28,7 +28,15 @@ admin_bp = Blueprint("admin", __name__)
 BUTTON_MODES = {"bistable", "monostable", "smooth"}
 SUPPORTED_PROTOCOLS = {"rest_http", "modbus_tcp"}
 MODBUS_AREAS = {"coil", "discrete_input", "input_register", "holding_register"}
+# Marki/producenci kontrolerów — pole wyboru "Model kontrolera"
 CONTROLLER_MODELS = [
+    "Fatek PLC",
+    "BleBox",
+    "Yeelight",
+]
+
+# Konkretne modele kontrolerów — podpowiedzi do pola "Nazwa kontrolera"
+CONTROLLER_NAME_OPTIONS = [
     "Sterownik PLC",
     "wLightBox",
     "wLightBoxS",
@@ -55,11 +63,6 @@ CONTROLLER_MODELS = [
     "sRemote",
     "µWiFi",
     "Yeelight LED Bulb 1S",
-    "Tuya Smart Switch",
-    "Tuya Smart Dimmer",
-    "Tuya Smart RGB",
-    "Tuya Smart Plug",
-    "Tuya Smart Sensor",
 ]
 
 
@@ -119,6 +122,7 @@ def devices_new():
         rooms=rooms,
         protocol_options=_protocol_options(),
         controller_model_options=CONTROLLER_MODELS,
+        controller_name_options=CONTROLLER_NAME_OPTIONS,
         modbus_area_options=_modbus_area_options(),
         **_layout_context(),
     )
@@ -134,6 +138,7 @@ def devices_edit(device_id: int):
         rooms=rooms,
         protocol_options=_protocol_options(),
         controller_model_options=CONTROLLER_MODELS,
+        controller_name_options=CONTROLLER_NAME_OPTIONS,
         modbus_area_options=_modbus_area_options(),
         **_layout_context(),
     )
@@ -809,6 +814,24 @@ def config_page():
         db.session.add(yamaha_cfg)
         db.session.commit()
 
+    blebox_cfg = Config.query.filter_by(key="blebox_enabled").first()
+    if not blebox_cfg:
+        blebox_cfg = Config(key="blebox_enabled", value="1", description="Włącz urządzenia BleBox")
+        db.session.add(blebox_cfg)
+        db.session.commit()
+
+    yeelight_cfg = Config.query.filter_by(key="yeelight_enabled").first()
+    if not yeelight_cfg:
+        yeelight_cfg = Config(key="yeelight_enabled", value="1", description="Włącz urządzenia Yeelight")
+        db.session.add(yeelight_cfg)
+        db.session.commit()
+
+    fatek_plc_cfg = Config.query.filter_by(key="fatek_plc_enabled").first()
+    if not fatek_plc_cfg:
+        fatek_plc_cfg = Config(key="fatek_plc_enabled", value="1", description="Włącz urządzenia Fatek PLC")
+        db.session.add(fatek_plc_cfg)
+        db.session.commit()
+
     if request.method == "POST":
         new_value = request.form.get("sensor_log_interval", "").strip()
         if new_value.isdigit() and int(new_value) >= 1:
@@ -818,11 +841,21 @@ def config_page():
         else:
             flash("Podaj poprawną wartość w sekundach (liczba całkowita ≥ 1).", "error")
 
-        yamaha_enabled = "1" if request.form.get("yamaha_enabled") == "1" else "0"
-        yamaha_cfg.value = yamaha_enabled
+        yamaha_cfg.value = "1" if request.form.get("yamaha_enabled") == "1" else "0"
+        blebox_cfg.value = "1" if request.form.get("blebox_enabled") == "1" else "0"
+        yeelight_cfg.value = "1" if request.form.get("yeelight_enabled") == "1" else "0"
+        fatek_plc_cfg.value = "1" if request.form.get("fatek_plc_enabled") == "1" else "0"
         db.session.commit()
 
-    return render_template("admin/config.html", config=config, yamaha_cfg=yamaha_cfg, **_layout_context())
+    return render_template(
+        "admin/config.html",
+        config=config,
+        yamaha_cfg=yamaha_cfg,
+        blebox_cfg=blebox_cfg,
+        yeelight_cfg=yeelight_cfg,
+        fatek_plc_cfg=fatek_plc_cfg,
+        **_layout_context(),
+    )
 
 
 # ============================================================

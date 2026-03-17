@@ -38,7 +38,15 @@
         {% endfor %}
       </select>
     </label>
-    <label><span>Nazwa kontrolera</span><input type="text" name="controller_name" value="{{ device.controller_name }}"></label>
+    <label>
+      <span>Nazwa kontrolera</span>
+      <input type="text" name="controller_name" value="{{ device.controller_name }}" list="ctrl-name-list">
+      <datalist id="ctrl-name-list">
+        {% for name in controller_name_options %}
+        <option value="{{ name }}">
+        {% endfor %}
+      </datalist>
+    </label>
     <label>
       <span>Protokół</span>
       {% set protocol_value = (device.protocol or 'rest_http')|lower|replace(' ', '_') %}
