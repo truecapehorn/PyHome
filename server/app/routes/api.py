@@ -535,7 +535,7 @@ def import_devices():
         return jsonify({"error": "Plik musi być w formacie .xlsx lub .xls"}), 400
 
     try:
-        wb = openpyxl.load_workbook(file.stream, read_only=True, data_only=True)
+        wb = openpyxl.load_workbook(io.BytesIO(file.read()), read_only=True, data_only=True)
     except Exception as exc:
         return jsonify({"error": f"Nie można wczytać pliku Excel: {exc}"}), 400
 

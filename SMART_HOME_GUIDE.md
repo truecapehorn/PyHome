@@ -384,38 +384,40 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Możliwość dodawania i edycji i usunięcia scen grupowych z poziomu serwera i klienta.
     - Osobne okno na serwerze do zarządzania tymi scenami.
   
-  - [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
-  - [x] Dodac sterowanie amplitunerem yamaha rx-v671 192.168.1.102 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...).
-    - Aplet sterowania w oddzielnym oknie w stylu okna harmonogramów 
-    - Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu, nastawa głośności). Dodanie nowego pliku py do services.
-    - Możiwośc uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośności).
-    - Dodaj możliwośc nastawienia głośnośc przy starcie dla harmonogramu.
-    - Dodaj mozliwośc wyboru czestotliwości radiowej jeżli wejście jest ustawione na tuner.
-    - Jak ustawiłem w harmonogramie godzine startu i godzine stopu i włacz przy starcie. To yamha sie uruchomila ale nie wyłaczyła sie o godzinie stopu.
-    - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwośc nastawienia czestotliwosci radiowej.
-    - Dla ustawionej sceny dla yamha  na przycisku pokazuje 0 urządzen 
-    - Zmień limit głośności do obecnych 80%
-    - W aplecie Yamaha zmien kolor dla stanu On z Zielonego na taki sam jak w przyciskach bistabilnych.
-    - Nie odświeża głośności, stanu uruchomienia, wejscia jeżli zmieniłem je za pomocą pilota.
+- [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
+- [x] Dodac sterowanie amplitunerem yamaha rx-v671 192.168.1.102 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...).
+  - Aplet sterowania w oddzielnym oknie w stylu okna harmonogramów 
+  - Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu, nastawa głośności). Dodanie nowego pliku py do services.
+  - Możiwośc uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośności).
+  - Dodaj możliwośc nastawienia głośnośc przy starcie dla harmonogramu.
+  - Dodaj mozliwośc wyboru czestotliwości radiowej jeżli wejście jest ustawione na tuner.
+  - Jak ustawiłem w harmonogramie godzine startu i godzine stopu i włacz przy starcie. To yamha sie uruchomila ale nie wyłaczyła sie o godzinie stopu.
+  - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwośc nastawienia czestotliwosci radiowej.
+  - Dla ustawionej sceny dla yamha  na przycisku pokazuje 0 urządzen 
+  - Zmień limit głośności do obecnych 80%
+  - W aplecie Yamaha zmien kolor dla stanu On z Zielonego na taki sam jak w przyciskach bistabilnych.
+  - Nie odświeża głośności, stanu uruchomienia, wejscia jeżli zmieniłem je za pomocą pilota.
   
-    - Nie nastawia częstotliwości radiowej na wybraną wartość i dla scen i dla harmonogramu.
-    - Nie ma wyboru częstotliwości radiowej przy wyborze wejścia na tuner  na stronie amplitunera. Amplituner musi sie wtedy też przestraiać na inną częstotliwość jak wybiore inną.
+  - Nie nastawia częstotliwości radiowej na wybraną wartość i dla scen i dla harmonogramu.
+  - Nie ma wyboru częstotliwości radiowej przy wyborze wejścia na tuner  na stronie amplitunera. Amplituner musi sie wtedy też przestraiać na inną częstotliwość jak wybiore inną.
   
-    - [x] Nadal wszędzie amplituner nie przestraja się na wybraną częstotliwość radiową.
-    - [x] Nadal nie monitoruje na bieżąco parametrów amplitunera. Użytkownik może zmienić np. głośność za pomoca pilota a program nadal wisi na starej wartości.
-    - W konfiguracji na stronie serwera dodaj przełącznik toggle z opisem Amplituner Yamaha. Jak jest OFF to nie wyświetlaj wszystkich informacji na stronie klienta odnośnie amplitunera. Czyli dodatkowego linka, mozliwosci dodawania scen, harmonogramu itp. . Jak jest ON to wyswietlaj wszystkie możliwości.
+  - [x] Nadal wszędzie amplituner nie przestraja się na wybraną częstotliwość radiową.
+  - [x] Nadal nie monitoruje na bieżąco parametrów amplitunera. Użytkownik może zmienić np. głośność za pomoca pilota a program nadal wisi na starej wartości.
+  - W konfiguracji na stronie serwera dodaj przełącznik toggle z opisem Amplituner Yamaha. Jak jest OFF to nie wyświetlaj wszystkich informacji na stronie klienta odnośnie amplitunera. Czyli dodatkowego linka, mozliwosci dodawania scen, harmonogramu itp. . Jak jest ON to wyswietlaj wszystkie możliwości.
   
-  - [x] Dodać na stronie wyświetlanie aktualnej i prognozowanej na 5 dni do przodu pogody.(Oczywiescie dla adresu domu jaki jest ustawiony w bazie danych )
-    - Na stronie kilenta wyswietlanie aktualnej pogody u góry ekranu, a po kliknięciu na nią otwiera sie okno z prognozą. 
-    - Oczywiście serwer ma ją monitorowac nie klient . Klient ma tylko ją wyświetlac. 
+- [x] Dodać na stronie wyświetlanie aktualnej i prognozowanej na 5 dni do przodu pogody.(Oczywiescie dla adresu domu jaki jest ustawiony w bazie danych )
+  - Na stronie kilenta wyswietlanie aktualnej pogody u góry ekranu, a po kliknięciu na nią otwiera sie okno z prognozą. 
+  - Oczywiście serwer ma ją monitorowac nie klient . Klient ma tylko ją wyświetlac. 
   
-  - [x] Dodac sterowanie zmierzchowe do harmonogramów. 
-    - Chciałbym włączac i wyłączać urządzenia w zależności od wschodu i zachodu słońca.
-    -  Czyli chce np. o zachodzie słońca właczyć jakies lampy i o zachodzie wyłączyć.
-    - Trzeba dodać jeszcze w miniutach przesunięcie +/-, właczenia i wyłaczenia tych urządzeń.
+- [x] Dodac sterowanie zmierzchowe do harmonogramów. 
+  - Chciałbym włączac i wyłączać urządzenia w zależności od wschodu i zachodu słońca.
+  -  Czyli chce np. o zachodzie słońca właczyć jakies lampy i o zachodzie wyłączyć.
+  - Trzeba dodać jeszcze w miniutach przesunięcie +/-, właczenia i wyłaczenia tych urządzeń.
   
-  - [ ] Na serwerze na stronie "Edytuj Device" i "Dodaj nowe urządzenie". Wartosci pola wyboru "Model kontrolera" przesunąc na pole "Nazwa kontrolera" (usunąc urządzenia marki Tuya). A model kontrolera ma być też polem wyboru ale z wartosciami: Fatek PLC, BleBox, Yeelight. 
-  - [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toogle odnośnie urządzeń jakie są używane w domu. Dotyczy to urządzeń wpisanych do pola wyboru "Model kontrolera" czyli urządzeń Fatek PLC, BleBox, Yeelight.
-    - Jeżli są na off to nie chce aby były wyswietlane informacje o tych urządzeniach na kliencie i na serwerze w "Edytuj Device" i "Dodaj nowe urządzenie". 
-    - Przełacznik toogle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
- 
+- [ ] Na serwerze na stronie "Edytuj Device" i "Dodaj nowe urządzenie". Wartosci pola wyboru "Model kontrolera" przesunąc na pole "Nazwa kontrolera" (usunąc urządzenia marki Tuya). A model kontrolera ma być też polem wyboru ale z wartosciami: Fatek PLC, BleBox, Yeelight. 
+- [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toogle odnośnie urządzeń jakie są używane w domu. Dotyczy to urządzeń wpisanych do pola wyboru "Model kontrolera" czyli urządzeń Fatek PLC, BleBox, Yeelight.
+  - Jeżli są na off to nie chce aby były wyswietlane informacje o tych urządzeniach na kliencie i na serwerze w "Edytuj Device" i "Dodaj nowe urządzenie". 
+  - Przełacznik toogle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
+  - 
+- [x] Bład na raspbery pi podczas importowania excela : "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowany ze nie pobieram pliku z przegladarki otwartej na rpi.
+- [ ] 
