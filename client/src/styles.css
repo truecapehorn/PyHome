@@ -725,6 +725,14 @@ body.modal-open {
   gap: 8px;
 }
 
+/* Upewniamy się, że atrybut HTML `hidden` faktycznie ukrywa pola formularzy
+   — autor CSS może nadpisać domyślne UA style, więc dodajemy selektor o większej
+   specyficzności, by zachować expected behavior. */
+.form-group[hidden],
+#automation-trigger-value-group[hidden] {
+  display: none;
+}
+
 .form-group label {
   font-size: 0.88rem;
   color: var(--muted);
