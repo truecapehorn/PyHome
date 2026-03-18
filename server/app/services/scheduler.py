@@ -136,17 +136,36 @@ def _poll_yamaha_states() -> None:
 
 def _log_sensor_temperatures() -> None:
     from ..models import Config
+    from flask import current_app as _app
     now = datetime.utcnow()
     sensors = Device.query.filter_by(type="temperature_sensor").all()
     config = Config.query.filter_by(key="sensor_log_interval").first()
     interval = int(config.value) if config and config.value.isdigit() else 5
+    mode = _app.config.get("DEVICE_BRIDGE_MODE", "mock")
     for sensor in sensors:
         last_time = _last_temp_log.get(sensor.id)
         if last_time is not None and (now - last_time).total_seconds() < interval:
             continue
+
+        # W trybie live odczytaj aktualną temperaturę z hardware i zapisz do last_state
+        if mode == "live":
+            try:
+                from .device_service import refresh_device
+                refresh_device(sensor, source="scheduler")
+                db.session.refresh(sensor)
+            except Exception as exc:
+                current_app.logger.warning(
+                    "[TempLogger] Błąd odczytu czujnika '%s': %s", sensor.name, exc
+                )
+                continue
+
         try:
             value = float(sensor.last_state)
         except (ValueError, TypeError):
+            current_app.logger.debug(
+                "[TempLogger] Czujnik '%s' nie ma wartości liczbowej w last_state: %r",
+                sensor.name, sensor.last_state,
+            )
             continue
         try:
             temp = Temperature(device_id=sensor.id, value=value, unit="C")

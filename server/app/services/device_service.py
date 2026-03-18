@@ -619,11 +619,30 @@ def evaluate_automations_for_temperature(device: Device, temperature: float) -> 
         Automation.trigger_type.in_(["temp_above", "temp_below"]),
     ).all()
     if not automations:
+        current_app.logger.debug(
+            "[Automation/Temp] Brak aktywnych automatyzacji dla czujnika '%s' (id=%s, temp=%.2f)",
+            device.name, device.id, temperature,
+        )
         return
 
     for auto in automations:
+        current_app.logger.info(
+            "[Automation/Temp] Sprawdzam auto '%s' (id=%s): temp=%.2f, typ=%s, próg=%.2f, cooldown_ok=%s",
+            auto.name, auto.id, temperature, auto.trigger_type, auto.trigger_value or 0,
+            not (auto.last_triggered_at and
+                 (datetime.utcnow() - auto.last_triggered_at).total_seconds() < _TEMP_TRIGGER_COOLDOWN_SECONDS),
+        )
         if _should_fire_temperature(auto, temperature):
+            current_app.logger.info(
+                "[Automation/Temp] WYZWOLONO auto '%s' dla czujnika '%s' (temp=%.2f)",
+                auto.name, device.name, temperature,
+            )
             _fire_automation(auto)
+        else:
+            current_app.logger.info(
+                "[Automation/Temp] Pominięto auto '%s' (warunek niespełniony lub cooldown)",
+                auto.name,
+            )
 
 
 def _should_fire(auto: Automation, device: Device) -> bool:
