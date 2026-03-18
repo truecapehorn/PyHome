@@ -832,6 +832,12 @@ def config_page():
         db.session.add(fatek_plc_cfg)
         db.session.commit()
 
+    automation_cooldown_cfg = Config.query.filter_by(key="automation_temp_cooldown").first()
+    if not automation_cooldown_cfg:
+        automation_cooldown_cfg = Config(key="automation_temp_cooldown", value="300", description="Cooldown wyzwalaczy temperaturowych (sekundy)")
+        db.session.add(automation_cooldown_cfg)
+        db.session.commit()
+
     if request.method == "POST":
         new_value = request.form.get("sensor_log_interval", "").strip()
         if new_value.isdigit() and int(new_value) >= 1:
@@ -840,6 +846,10 @@ def config_page():
             flash("Zmieniono czas logowania czujników na {} sekund.".format(new_value), "success")
         else:
             flash("Podaj poprawną wartość w sekundach (liczba całkowita ≥ 1).", "error")
+
+        cooldown_value = request.form.get("automation_temp_cooldown", "").strip()
+        if cooldown_value.isdigit() and int(cooldown_value) >= 0:
+            automation_cooldown_cfg.value = cooldown_value
 
         yamaha_cfg.value = "1" if request.form.get("yamaha_enabled") == "1" else "0"
         blebox_cfg.value = "1" if request.form.get("blebox_enabled") == "1" else "0"
@@ -854,6 +864,7 @@ def config_page():
         blebox_cfg=blebox_cfg,
         yeelight_cfg=yeelight_cfg,
         fatek_plc_cfg=fatek_plc_cfg,
+        automation_cooldown_cfg=automation_cooldown_cfg,
         **_layout_context(),
     )
 

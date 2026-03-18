@@ -596,8 +596,17 @@ def build_automation_payload(auto: Automation) -> dict:
     }
 
 
-# Cooldown 5 minut dla wyzwalaczy temperaturowych — zapobiega oscylacji
-_TEMP_TRIGGER_COOLDOWN_SECONDS = 300
+# Domyślny cooldown dla wyzwalaczy temperaturowych (fallback gdy brak wpisu w Config)
+_TEMP_TRIGGER_COOLDOWN_DEFAULT = 300
+
+
+def _get_temp_cooldown() -> int:
+    """Odczytuje cooldown z Config DB; fallback: 300 sekund."""
+    from ..models import Config as ConfigModel
+    cfg = ConfigModel.query.filter_by(key="automation_temp_cooldown").first()
+    if cfg and cfg.value.isdigit():
+        return int(cfg.value)
+    return _TEMP_TRIGGER_COOLDOWN_DEFAULT
 
 
 def evaluate_automations_for_device(device: Device) -> None:
@@ -648,7 +657,7 @@ def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
     # Sprawdź cooldown
     if auto.last_triggered_at:
         elapsed = (datetime.utcnow() - auto.last_triggered_at).total_seconds()
-        if elapsed < _TEMP_TRIGGER_COOLDOWN_SECONDS:
+        if elapsed < _get_temp_cooldown():
             return False
 
     if auto.trigger_type == "temp_above" and temperature > auto.trigger_value:

@@ -11,6 +11,12 @@
       <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ config.value }}" required>
     </div>
 
+    <div style="margin-bottom:1rem;">
+      <label for="automation_temp_cooldown">Cooldown akcji temperaturowych (sekundy):</label>
+      <input type="number" min="0" name="automation_temp_cooldown" id="automation_temp_cooldown" value="{{ automation_cooldown_cfg.value }}" required>
+      <small style="color:#888; display:block; margin-top:0.25rem;">Minimalny czas między kolejnymi wyzwoleniami tej samej akcji temperaturowej. 0 = brak ograniczenia.</small>
+    </div>
+
     <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
       <label for="yamaha_toggle" style="font-weight:500; cursor:pointer;">Amplituner Yamaha</label>
       <label class="toggle-switch">
