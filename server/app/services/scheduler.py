@@ -177,7 +177,13 @@ def _log_sensor_temperatures() -> None:
                 value, sensor.name, interval,
             )
             # Sprawdź automatyzacje temperaturowe po odczycie czujnika
-            evaluate_automations_for_temperature(sensor, value)
+            try:
+                evaluate_automations_for_temperature(sensor, value)
+            except Exception as exc:
+                current_app.logger.error(
+                    "[TempLogger] Błąd ewaluacji automatyzacji dla '%s': %s",
+                    sensor.name, exc, exc_info=True,
+                )
         except Exception as exc:
             db.session.rollback()
             current_app.logger.warning(
