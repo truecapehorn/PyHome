@@ -76,6 +76,46 @@ Skrypt:
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
 
+## Uruchamianie i zatrzymywanie PyHome na LINUX (krótka instrukcja)
+
+Po zmianach skrypty `start_pyhome.sh` i `stop_pyhome.sh` uruchamiają i zamykają serwer oraz klienta jako procesy działające w tle. Kilka przydatnych poleceń:
+
+- Uruchom system:
+
+```
+bash start_pyhome.sh
+```
+
+- Sprawdź PID-y zapisane podczas uruchamiania:
+
+```
+cat .pyhome.pids
+```
+
+- Zatrzymaj system (zalecane):
+
+```
+bash stop_pyhome.sh
+```
+
+- Jeśli chcesz zatrzymać ręcznie (awaryjnie):
+
+```
+# Zakończ procesy zapisane w .pyhome.pids (najpierw SIGTERM, potem SIGKILL jeśli potrzeba)
+kill $(cat .pyhome.pids) || true
+sleep 2
+kill -9 $(cat .pyhome.pids) 2>/dev/null || true
+```
+
+- Sprawdź czy porty nasłuchują (np. serwer na 5000):
+
+```
+ss -ltnp | grep 5000 || sudo netstat -ltnp | grep 5000
+```
+
+Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTERM), a jeśli proces nie odpowie, wymusi zabicie (SIGKILL). Jeżeli masz dodatkowe menedżery procesów (systemd, supervisor), rozważ użycie ich do stabilnego uruchamiania usług.
+
+
 *Ostatnia aktualizacja: 16 marca 2026*
 
 ## Ostatnie usprawnienia
