@@ -73,7 +73,10 @@ def _temperature_logger_loop(app) -> None:
     while True:
         with app.app_context():
             _log_sensor_temperatures()
-        socketio.sleep(5)
+            from ..models import Config
+            cfg = Config.query.filter_by(key="sensor_log_interval").first()
+            sleep_s = int(cfg.value) if cfg and cfg.value.isdigit() else 5
+        socketio.sleep(sleep_s)
 
 
 def _yamaha_poller_loop(app) -> None:
