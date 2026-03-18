@@ -277,17 +277,8 @@ def control_device(device: Device, action: str, value: str | None = None, source
     mode = current_app.config["DEVICE_BRIDGE_MODE"]
     target_brightness = _extract_target_brightness(target_state)
 
-    current_app.logger.info(
-        "[control_device] '%s' action=%s value=%s mode=%s target_state=%s source=%s",
-        device.name, action, value, mode, target_state, source,
-    )
-
     if mode == "live" and device.type != "temperature_sensor":
         target_state = _write_live_state(device, target_state)
-        current_app.logger.info(
-            "[control_device] _write_live_state zwróciło: '%s' dla '%s'",
-            target_state, device.name,
-        )
         _sync_live_device_meta(device)
 
     if target_brightness is not None:
@@ -628,30 +619,16 @@ def evaluate_automations_for_temperature(device: Device, temperature: float) -> 
         Automation.trigger_type.in_(["temp_above", "temp_below"]),
     ).all()
     if not automations:
-        current_app.logger.debug(
-            "[Automation/Temp] Brak aktywnych automatyzacji dla czujnika '%s' (id=%s, temp=%.2f)",
-            device.name, device.id, temperature,
-        )
         return
 
     for auto in automations:
-        current_app.logger.info(
-            "[Automation/Temp] Sprawdzam auto '%s' (id=%s): temp=%.2f, typ=%s, próg=%.2f, cooldown_ok=%s",
-            auto.name, auto.id, temperature, auto.trigger_type, auto.trigger_value or 0,
-            not (auto.last_triggered_at and
-                 (datetime.utcnow() - auto.last_triggered_at).total_seconds() < _TEMP_TRIGGER_COOLDOWN_SECONDS),
-        )
         if _should_fire_temperature(auto, temperature):
+            typ_pl = "powyżej" if auto.trigger_type == "temp_above" else "poniżej"
             current_app.logger.info(
-                "[Automation/Temp] WYZWOLONO auto '%s' dla czujnika '%s' (temp=%.2f)",
-                auto.name, device.name, temperature,
+                "[Akcja] Wyzwolono '%s': czujnik '%s' = %.1f°C (próg: %s %.1f°C)",
+                auto.name, device.name, temperature, typ_pl, auto.trigger_value or 0,
             )
             _fire_automation(auto)
-        else:
-            current_app.logger.info(
-                "[Automation/Temp] Pominięto auto '%s' (warunek niespełniony lub cooldown)",
-                auto.name,
-            )
 
 
 def _should_fire(auto: Automation, device: Device) -> bool:
@@ -685,37 +662,22 @@ def _fire_automation(auto: Automation) -> None:
     """Wykonuje wszystkie akcje danej automatyzacji."""
     # Pobierz akcje PRZED commitem, żeby uniknąć lazy-load po wygaszeniu sesji
     actions = list(auto.actions)
-    current_app.logger.info(
-        "[Automation] _fire_automation '%s' (id=%s): liczba akcji=%d",
-        auto.name, auto.id, len(actions),
-    )
 
     auto.last_triggered_at = datetime.utcnow()
     db.session.commit()
 
     for action in actions:
         target_device = action.device
-        if not target_device:
-            current_app.logger.warning("[Automation] Akcja id=%s: brak urządzenia docelowego", action.id)
+        if not target_device or target_device.type == "temperature_sensor":
             continue
-        if target_device.type == "temperature_sensor":
-            current_app.logger.warning(
-                "[Automation] Akcja id=%s: urządzenie '%s' jest czujnikiem temp — pomijam",
-                action.id, target_device.name,
-            )
-            continue
-        current_app.logger.info(
-            "[Automation] Wykonuję akcję: urządzenie='%s' (id=%s) → state='%s'",
-            target_device.name, target_device.id, action.target_state,
-        )
         try:
             control_device(target_device, "set_state", action.target_state, source="automation")
             current_app.logger.info(
-                "[Automation] Akcja wykonana pomyślnie: '%s' → '%s'",
-                target_device.name, action.target_state,
+                "[Akcja] '%s' → urządzenie '%s' ustawione na '%s'",
+                auto.name, target_device.name, action.target_state,
             )
         except Exception as exc:
             current_app.logger.warning(
-                "[Automation] Błąd akcji auto=%s device=%s: %s",
+                "[Akcja] '%s' → BŁĄD urządzenia '%s': %s",
                 auto.name, target_device.name, exc,
             )
