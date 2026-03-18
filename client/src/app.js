@@ -310,7 +310,13 @@ function renderHeaderStats() {
   if (!container) return;
 
   // Jeden zminializowany wiersz tekstu umieszczony bezpośrednio pod adresem domu.
-  container.innerHTML = `<div class="header-stats-inline">Pomieszczenia: ${rooms} • Urządzenia: ${devices} • Aktywne światła: ${activeLights}</div>`;
+  container.innerHTML = `
+    <div class="header-stats-vertical">
+      <div class="header-stat-line">Pomieszczenia: <strong>${rooms}</strong></div>
+      <div class="header-stat-line">Urządzenia: <strong>${devices}</strong></div>
+      <div class="header-stat-line">Aktywne światła: <strong>${activeLights}</strong></div>
+    </div>
+  `;
 }
 
 function renderRooms() {
