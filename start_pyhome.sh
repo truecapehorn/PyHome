@@ -108,9 +108,15 @@ kill_port 5001
 sleep 1
 
 # ---------- Uruchom serwer w tle ----------
-log_info "Startuję PyHome Server (port 5000)..."
-"$VENV_PY" "$SCRIPT_DIR/server/run.py" > "$SERVER_LOG" 2>&1 &
-SERVER_PID=$!
+log_info "Startuję PyHome Server (port 5000) (detached)..."
+start_detached() {
+    local _cmd_pid
+    setsid nohup "$@" > "$SERVER_LOG" 2>&1 < /dev/null &
+    _cmd_pid=$!
+    echo "$_cmd_pid"
+}
+
+SERVER_PID=$(setsid nohup "$VENV_PY" "$SCRIPT_DIR/server/run.py" > "$SERVER_LOG" 2>&1 < /dev/null & echo $!)
 log_ok "Server uruchomiony (PID $SERVER_PID). Logi: server.log"
 
 # ---------- Czekaj aż serwer będzie gotowy (TCP na porcie 5000) ----------
@@ -141,9 +147,8 @@ fi
 log_ok "Server gotowy."
 
 # ---------- Uruchom klienta w tle ----------
-log_info "Startuję PyHome Client (port 5001)..."
-"$VENV_PY" "$SCRIPT_DIR/client/run.py" > "$CLIENT_LOG" 2>&1 &
-CLIENT_PID=$!
+log_info "Startuję PyHome Client (port 5001) (detached)..."
+CLIENT_PID=$(setsid nohup "$VENV_PY" "$SCRIPT_DIR/client/run.py" > "$CLIENT_LOG" 2>&1 < /dev/null & echo $!)
 log_ok "Client uruchomiony (PID $CLIENT_PID). Logi: client.log"
 
 # ---------- Podsumowanie ----------
@@ -159,19 +164,11 @@ echo -e "  Zatrzymaj: Ctrl+C  lub  kill $SERVER_PID $CLIENT_PID"
 echo -e "${CYAN}---------------------------------------------${NC}"
 echo ""
 
-# ---------- Autostart: utwórz plik PID do stop_pyhome.sh ----------
+# ---------- Zapisz PID-y do pliku (używane przez stop_pyhome.sh) ----------
 echo "$SERVER_PID $CLIENT_PID" > "$SCRIPT_DIR/.pyhome.pids"
 
-# ---------- Trap: Ctrl+C lub EXIT zabija oba procesy ----------
-cleanup() {
-    echo ""
-    log_info "Zamykanie PyHome..."
-    kill "$SERVER_PID" "$CLIENT_PID" 2>/dev/null || true
-    rm -f "$SCRIPT_DIR/.pyhome.pids"
-    log_ok "Procesy zatrzymane."
-}
-trap cleanup EXIT INT TERM
+echo ""
+echo -e "${YELLOW}Uruchomione w tle. Użyj: bash stop_pyhome.sh aby zatrzymać.${NC}"
 
-# Czekaj na oba procesy (blokujące - terminal trzyma system)
-wait "$SERVER_PID" "$CLIENT_PID"
+# Nie blokujemy terminala — procesy są uruchomione w tle (detached).
 

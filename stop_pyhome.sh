@@ -14,28 +14,40 @@ PIDS_FILE="$SCRIPT_DIR/.pyhome.pids"
 echo ""
 echo -e "${YELLOW}=== Zatrzymywanie PyHome ===${NC}"
 
-# Zatrzymaj przez zapisane PID-y
+# Zatrzymaj przez zapisane PID-y (graceful, potem SIGKILL jeśli konieczne)
 if [[ -f "$PIDS_FILE" ]]; then
     read -r SERVER_PID CLIENT_PID < "$PIDS_FILE"
     for pid in $SERVER_PID $CLIENT_PID; do
+        if [[ -z "$pid" ]]; then
+            continue
+        fi
         if kill -0 "$pid" 2>/dev/null; then
-            kill "$pid" 2>/dev/null && log_info "Zatrzymano PID $pid." || true
+            log_info "Zatrzymuję PID $pid..."
+            kill "$pid" 2>/dev/null || true
+            sleep 2
+            if kill -0 "$pid" 2>/dev/null; then
+                log_info "PID $pid nie zakończył się, wymuszam..."
+                kill -9 "$pid" 2>/dev/null || true
+            else
+                log_info "Zatrzymano PID $pid."
+            fi
+        else
+            log_info "PID $pid nie istnieje." 
         fi
     done
     rm -f "$PIDS_FILE"
 fi
 
-# Zwolnij porty na wszelki wypadek
-kill_port() {
-    local port="$1"
-    if command -v fuser &>/dev/null; then
-        fuser -k "${port}/tcp" 2>/dev/null || true
-    elif command -v lsof &>/dev/null; then
-        lsof -ti ":$port" 2>/dev/null | xargs kill -9 2>/dev/null || true
+# Dodatkowy fallback: sprawdź procesy run.py i spróbuj je zamknąć
+if command -v pgrep &>/dev/null; then
+    PIDS=$(pgrep -f "server/run.py|client/run.py" || true)
+    if [[ -n "$PIDS" ]]; then
+        log_info "Zatrzymuję dodatkowe procesy: $PIDS"
+        echo "$PIDS" | xargs -r kill 2>/dev/null || true
+        sleep 1
+        echo "$PIDS" | xargs -r kill -9 2>/dev/null || true
     fi
-}
-kill_port 5000
-kill_port 5001
+fi
 
 log_ok "PyHome zatrzymany."
 echo ""

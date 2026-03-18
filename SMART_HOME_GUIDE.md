@@ -1,3 +1,43 @@
+---
+
+## Uruchamianie i zatrzymywanie PyHome (krótka instrukcja)
+ 
+Po zmianach skrypty `start_pyhome.sh` i `stop_pyhome.sh` uruchamiają i zamykają serwer oraz klienta jako procesy działające w tle. Kilka przydatnych poleceń:
+
+- Uruchom system:
+
+```
+bash start_pyhome.sh
+```
+
+- Sprawdź PID-y zapisane podczas uruchamiania:
+
+```
+cat .pyhome.pids
+```
+
+- Zatrzymaj system (zalecane):
+
+```
+bash stop_pyhome.sh
+```
+
+- Jeśli chcesz zatrzymać ręcznie (awaryjnie):
+
+```
+# Zakończ procesy zapisane w .pyhome.pids (najpierw SIGTERM, potem SIGKILL jeśli potrzeba)
+kill $(cat .pyhome.pids) || true
+sleep 2
+kill -9 $(cat .pyhome.pids) 2>/dev/null || true
+```
+
+- Sprawdź czy porty nasłuchują (np. serwer na 5000):
+
+```
+ss -ltnp | grep 5000 || sudo netstat -ltnp | grep 5000
+```
+
+Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTERM), a jeśli proces nie odpowie, wymusi zabicie (SIGKILL). Jeżeli masz dodatkowe menedżery procesów (systemd, supervisor), rozważ użycie ich do stabilnego uruchamiania usług.
 # Przewodnik: Inteligentny Dom na Szynie DIN (Python + Modbus/REST)
 
 Ten dokument opisuje kompleksową architekturę systemu Smart Home opartego na przewodowych oraz bezprzewodowych modułach we/wy, standardzie Modbus TCP oraz czujnikach temperatury, zintegrowanych z autorską aplikacją we Flasku.
