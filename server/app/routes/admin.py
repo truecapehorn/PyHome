@@ -801,70 +801,64 @@ def _modbus_area_options() -> list[dict[str, str]]:
 
 @admin_bp.route("/config", methods=["GET", "POST"])
 def config_page():
-    sensor_log_key = "sensor_log_interval"
-    config = Config.query.filter_by(key=sensor_log_key).first()
-    if not config:
-        config = Config(key=sensor_log_key, value="5", description="Czas logowania czujników w sekundach")
-        db.session.add(config)
-        db.session.commit()
+    def _ensure(key, default, desc=""):
+        cfg = Config.query.filter_by(key=key).first()
+        if not cfg:
+            cfg = Config(key=key, value=str(default), description=desc)
+            db.session.add(cfg)
+            db.session.commit()
+        return cfg
 
-    yamaha_cfg = Config.query.filter_by(key="yamaha_enabled").first()
-    if not yamaha_cfg:
-        yamaha_cfg = Config(key="yamaha_enabled", value="1", description="Włącz obsługę amplitunera Yamaha")
-        db.session.add(yamaha_cfg)
-        db.session.commit()
+    # --- Czasy / interwały ---
+    sensor_log_cfg       = _ensure("sensor_log_interval",        "5",    "Czas logowania czujników (s)")
+    cooldown_cfg         = _ensure("automation_temp_cooldown",    "300",  "Cooldown akcji temperaturowych (s)")
+    device_poll_cfg      = _ensure("device_state_poll_interval",  "2",   "Interwał pollingu urządzeń (s)")
+    weather_poll_cfg     = _ensure("weather_poll_interval",      "1800", "Interwał odświeżania pogody (s)")
+    dashboard_logs_cfg   = _ensure("dashboard_logs_limit",        "12",  "Ilość logów na dashboardzie")
+    yamaha_max_vol_cfg   = _ensure("yamaha_max_volume",           "80",  "Maksymalna głośność Yamaha (%)")
 
-    blebox_cfg = Config.query.filter_by(key="blebox_enabled").first()
-    if not blebox_cfg:
-        blebox_cfg = Config(key="blebox_enabled", value="1", description="Włącz urządzenia BleBox")
-        db.session.add(blebox_cfg)
-        db.session.commit()
-
-    yeelight_cfg = Config.query.filter_by(key="yeelight_enabled").first()
-    if not yeelight_cfg:
-        yeelight_cfg = Config(key="yeelight_enabled", value="1", description="Włącz urządzenia Yeelight")
-        db.session.add(yeelight_cfg)
-        db.session.commit()
-
-    fatek_plc_cfg = Config.query.filter_by(key="fatek_plc_enabled").first()
-    if not fatek_plc_cfg:
-        fatek_plc_cfg = Config(key="fatek_plc_enabled", value="1", description="Włącz urządzenia Fatek PLC")
-        db.session.add(fatek_plc_cfg)
-        db.session.commit()
-
-    automation_cooldown_cfg = Config.query.filter_by(key="automation_temp_cooldown").first()
-    if not automation_cooldown_cfg:
-        automation_cooldown_cfg = Config(key="automation_temp_cooldown", value="300", description="Cooldown wyzwalaczy temperaturowych (sekundy)")
-        db.session.add(automation_cooldown_cfg)
-        db.session.commit()
+    # --- Toggles ---
+    yamaha_cfg     = _ensure("yamaha_enabled",     "1", "Włącz amplituner Yamaha")
+    blebox_cfg     = _ensure("blebox_enabled",     "1", "Włącz urządzenia BleBox")
+    yeelight_cfg   = _ensure("yeelight_enabled",   "1", "Włącz urządzenia Yeelight")
+    fatek_plc_cfg  = _ensure("fatek_plc_enabled",  "1", "Włącz urządzenia Fatek PLC")
 
     if request.method == "POST":
-        new_value = request.form.get("sensor_log_interval", "").strip()
-        if new_value.isdigit() and int(new_value) >= 1:
-            config.value = new_value
-            db.session.commit()
-            flash("Zmieniono czas logowania czujników na {} sekund.".format(new_value), "success")
-        else:
-            flash("Podaj poprawną wartość w sekundach (liczba całkowita ≥ 1).", "error")
+        # Pola numeryczne: (klucz formularza, obiekt Config, minimum)
+        numeric_fields = [
+            ("sensor_log_interval",       sensor_log_cfg,     1),
+            ("automation_temp_cooldown",  cooldown_cfg,       0),
+            ("device_state_poll_interval", device_poll_cfg,   1),
+            ("weather_poll_interval",     weather_poll_cfg,   60),
+            ("dashboard_logs_limit",      dashboard_logs_cfg, 1),
+            ("yamaha_max_volume",         yamaha_max_vol_cfg, 10),
+        ]
+        for field_name, cfg_obj, min_val in numeric_fields:
+            raw = request.form.get(field_name, "").strip()
+            if raw.isdigit() and int(raw) >= min_val:
+                cfg_obj.value = raw
 
-        cooldown_value = request.form.get("automation_temp_cooldown", "").strip()
-        if cooldown_value.isdigit() and int(cooldown_value) >= 0:
-            automation_cooldown_cfg.value = cooldown_value
-
-        yamaha_cfg.value = "1" if request.form.get("yamaha_enabled") == "1" else "0"
-        blebox_cfg.value = "1" if request.form.get("blebox_enabled") == "1" else "0"
-        yeelight_cfg.value = "1" if request.form.get("yeelight_enabled") == "1" else "0"
+        # Toggles
+        yamaha_cfg.value    = "1" if request.form.get("yamaha_enabled") == "1" else "0"
+        blebox_cfg.value    = "1" if request.form.get("blebox_enabled") == "1" else "0"
+        yeelight_cfg.value  = "1" if request.form.get("yeelight_enabled") == "1" else "0"
         fatek_plc_cfg.value = "1" if request.form.get("fatek_plc_enabled") == "1" else "0"
+
         db.session.commit()
+        flash("Konfiguracja zapisana.", "success")
 
     return render_template(
         "admin/config.html",
-        config=config,
+        sensor_log_cfg=sensor_log_cfg,
+        cooldown_cfg=cooldown_cfg,
+        device_poll_cfg=device_poll_cfg,
+        weather_poll_cfg=weather_poll_cfg,
+        dashboard_logs_cfg=dashboard_logs_cfg,
+        yamaha_max_vol_cfg=yamaha_max_vol_cfg,
         yamaha_cfg=yamaha_cfg,
         blebox_cfg=blebox_cfg,
         yeelight_cfg=yeelight_cfg,
         fatek_plc_cfg=fatek_plc_cfg,
-        automation_cooldown_cfg=automation_cooldown_cfg,
         **_layout_context(),
     )
 

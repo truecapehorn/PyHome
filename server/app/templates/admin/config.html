@@ -6,19 +6,72 @@
 <section class="panel">
   <h2>Konfiguracja systemu</h2>
   <form method="post">
-    <div style="margin-bottom:1rem;">
-      <label for="sensor_log_interval">Czas logowania czujników (sekundy):</label>
-      <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ config.value }}" required>
+
+    <!-- ===== Interwały i czasy ===== -->
+    <h3 style="margin:1.5rem 0 0.8rem; border-bottom:1px solid #444; padding-bottom:0.4rem;">Interwały i czasy</h3>
+
+    <div class="cfg-row">
+      <label for="sensor_log_interval">Logowanie czujników temperatury</label>
+      <div class="cfg-input">
+        <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ sensor_log_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Jak często zapisywana jest temperatura z czujników.</small>
     </div>
 
-    <div style="margin-bottom:1rem;">
-      <label for="automation_temp_cooldown">Cooldown akcji temperaturowych (sekundy):</label>
-      <input type="number" min="0" name="automation_temp_cooldown" id="automation_temp_cooldown" value="{{ automation_cooldown_cfg.value }}" required>
-      <small style="color:#888; display:block; margin-top:0.25rem;">Minimalny czas między kolejnymi wyzwoleniami tej samej akcji temperaturowej. 0 = brak ograniczenia.</small>
+    <div class="cfg-row">
+      <label for="device_state_poll_interval">Polling stanu urządzeń</label>
+      <div class="cfg-input">
+        <input type="number" min="1" name="device_state_poll_interval" id="device_state_poll_interval" value="{{ device_poll_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Jak często serwer odpytuje sprzęt o aktualny stan (tryb live).</small>
     </div>
 
-    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
-      <label for="yamaha_toggle" style="font-weight:500; cursor:pointer;">Amplituner Yamaha</label>
+    <div class="cfg-row">
+      <label for="weather_poll_interval">Odświeżanie pogody</label>
+      <div class="cfg-input">
+        <input type="number" min="60" name="weather_poll_interval" id="weather_poll_interval" value="{{ weather_poll_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Jak często pobierane są dane pogodowe z API.</small>
+    </div>
+
+    <div class="cfg-row">
+      <label for="automation_temp_cooldown">Cooldown akcji temperaturowych</label>
+      <div class="cfg-input">
+        <input type="number" min="0" name="automation_temp_cooldown" id="automation_temp_cooldown" value="{{ cooldown_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Minimalny czas między kolejnymi wyzwoleniami tej samej akcji. 0 = brak.</small>
+    </div>
+
+    <!-- ===== Limity ===== -->
+    <h3 style="margin:1.5rem 0 0.8rem; border-bottom:1px solid #444; padding-bottom:0.4rem;">Limity</h3>
+
+    <div class="cfg-row">
+      <label for="dashboard_logs_limit">Logi na dashboardzie</label>
+      <div class="cfg-input">
+        <input type="number" min="1" name="dashboard_logs_limit" id="dashboard_logs_limit" value="{{ dashboard_logs_cfg.value }}" required>
+        <span class="cfg-unit">szt</span>
+      </div>
+      <small>Ile ostatnich logów wyświetlać na stronie głównej klienta.</small>
+    </div>
+
+    <div class="cfg-row">
+      <label for="yamaha_max_volume">Max głośność Yamaha</label>
+      <div class="cfg-input">
+        <input type="number" min="10" max="100" name="yamaha_max_volume" id="yamaha_max_volume" value="{{ yamaha_max_vol_cfg.value }}" required>
+        <span class="cfg-unit">%</span>
+      </div>
+      <small>Górny limit głośności amplitunera (zabezpieczenie).</small>
+    </div>
+
+    <!-- ===== Widoczność modułów ===== -->
+    <h3 style="margin:1.5rem 0 0.8rem; border-bottom:1px solid #444; padding-bottom:0.4rem;">Moduły</h3>
+
+    <div class="cfg-toggle-row">
+      <label for="yamaha_toggle">Amplituner Yamaha</label>
       <label class="toggle-switch">
         <input type="checkbox" id="yamaha_toggle"
                {% if yamaha_cfg.value == "1" %}checked{% endif %}
@@ -26,11 +79,10 @@
         <span class="toggle-slider"></span>
       </label>
       <input type="hidden" name="yamaha_enabled" id="yamaha_enabled" value="{{ yamaha_cfg.value }}">
-      <small style="color:#888;">Gdy OFF — ukrywa aplet amplitunera na stronie klienta.</small>
     </div>
 
-    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
-      <label for="blebox_toggle" style="font-weight:500; cursor:pointer;">BleBox</label>
+    <div class="cfg-toggle-row">
+      <label for="blebox_toggle">BleBox</label>
       <label class="toggle-switch">
         <input type="checkbox" id="blebox_toggle"
                {% if blebox_cfg.value == "1" %}checked{% endif %}
@@ -38,11 +90,10 @@
         <span class="toggle-slider"></span>
       </label>
       <input type="hidden" name="blebox_enabled" id="blebox_enabled" value="{{ blebox_cfg.value }}">
-      <small style="color:#888;">Gdy OFF — ukrywa urządzenia BleBox na stronie klienta.</small>
     </div>
 
-    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
-      <label for="yeelight_toggle" style="font-weight:500; cursor:pointer;">Yeelight</label>
+    <div class="cfg-toggle-row">
+      <label for="yeelight_toggle">Yeelight</label>
       <label class="toggle-switch">
         <input type="checkbox" id="yeelight_toggle"
                {% if yeelight_cfg.value == "1" %}checked{% endif %}
@@ -50,11 +101,10 @@
         <span class="toggle-slider"></span>
       </label>
       <input type="hidden" name="yeelight_enabled" id="yeelight_enabled" value="{{ yeelight_cfg.value }}">
-      <small style="color:#888;">Gdy OFF — ukrywa urządzenia Yeelight na stronie klienta.</small>
     </div>
 
-    <div style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.8rem;">
-      <label for="fatek_plc_toggle" style="font-weight:500; cursor:pointer;">Fatek PLC</label>
+    <div class="cfg-toggle-row">
+      <label for="fatek_plc_toggle">Fatek PLC</label>
       <label class="toggle-switch">
         <input type="checkbox" id="fatek_plc_toggle"
                {% if fatek_plc_cfg.value == "1" %}checked{% endif %}
@@ -62,14 +112,21 @@
         <span class="toggle-slider"></span>
       </label>
       <input type="hidden" name="fatek_plc_enabled" id="fatek_plc_enabled" value="{{ fatek_plc_cfg.value }}">
-      <small style="color:#888;">Gdy OFF — ukrywa urządzenia Fatek PLC na stronie klienta.</small>
     </div>
 
-    <button type="submit">Zapisz</button>
+    <button type="submit" style="margin-top:1.5rem;">Zapisz</button>
   </form>
 </section>
 
 <style>
+.cfg-row { margin-bottom:1rem; }
+.cfg-row label { display:block; font-weight:500; margin-bottom:0.2rem; }
+.cfg-row small { color:#888; display:block; margin-top:0.15rem; }
+.cfg-input { display:flex; align-items:center; gap:0.4rem; }
+.cfg-input input[type="number"] { width:100px; }
+.cfg-unit { color:#aaa; font-size:0.85rem; }
+.cfg-toggle-row { display:flex; align-items:center; gap:0.8rem; margin-bottom:0.8rem; }
+.cfg-toggle-row label:first-child { font-weight:500; min-width:160px; cursor:pointer; }
 .toggle-switch { position:relative; display:inline-block; width:44px; height:24px; }
 .toggle-switch input { opacity:0; width:0; height:0; }
 .toggle-slider { position:absolute; inset:0; background:#555; border-radius:24px; cursor:pointer; transition:.25s; }

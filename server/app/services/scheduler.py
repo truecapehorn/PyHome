@@ -38,7 +38,6 @@ def _scheduler_loop(app) -> None:
 def _device_state_poller_loop(app) -> None:
     """Pętla w tle: cyklicznie odpytuje sprzęt w trybie live i pushuje zmiany przez Socket.IO."""
     with app.app_context():
-        interval = app.config["DEVICE_STATE_POLL_INTERVAL"]
         mode = app.config["DEVICE_BRIDGE_MODE"]
 
     if mode != "live":
@@ -48,6 +47,8 @@ def _device_state_poller_loop(app) -> None:
     while True:
         try:
             with app.app_context():
+                from .device_service import _get_config_int
+                interval = _get_config_int("device_state_poll_interval", 2)
                 result = sync_live_device_states()
                 if result["updated"] > 0:
                     import logging
@@ -58,6 +59,7 @@ def _device_state_poller_loop(app) -> None:
         except Exception as exc:
             import logging
             logging.getLogger(__name__).warning("[Poller] Błąd odpytywania stanów: %s", exc)
+            interval = 2
             try:
                 with app.app_context():
                     from ..extensions import db
@@ -297,7 +299,6 @@ def weekday_matches(spec: str, weekday: int) -> bool:
 # ---------------------------------------------------------------------------
 # Pętla pogodowa
 # ---------------------------------------------------------------------------
-_WEATHER_POLL_INTERVAL = 30 * 60  # 30 minut
 
 
 def _weather_poller_loop(app) -> None:
@@ -306,10 +307,13 @@ def _weather_poller_loop(app) -> None:
         try:
             with app.app_context():
                 _refresh_weather()
+                from .device_service import _get_config_int
+                interval = _get_config_int("weather_poll_interval", 1800)
         except Exception as exc:
             import logging
             logging.getLogger(__name__).warning("[WeatherPoller] Błąd: %s", exc)
-        socketio.sleep(_WEATHER_POLL_INTERVAL)
+            interval = 1800
+        socketio.sleep(interval)
 
 
 def _refresh_weather() -> None:

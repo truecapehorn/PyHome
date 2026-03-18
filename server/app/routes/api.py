@@ -686,7 +686,9 @@ def yamaha_amp_control(amp_id: int):
                 yamaha_service.set_power(amp, normalized)
             amp.last_power = normalized
         elif action == "volume":
-            pct = max(0, min(80, int(value)))
+            from ..services.device_service import _get_config_int
+            max_vol = _get_config_int("yamaha_max_volume", 80)
+            pct = max(0, min(max_vol, int(value)))
             if mode == "live":
                 yamaha_service.set_volume(amp, pct)
             amp.last_volume = yamaha_service._pct_to_api(pct)

@@ -13,6 +13,15 @@ from .tuya import TuyaClient, is_tuya_device
 from . import yamaha as yamaha_service
 
 
+def _get_config_int(key: str, default: int) -> int:
+    """Odczytuje wartość int z Config DB; fallback na default."""
+    from ..models import Config as ConfigModel
+    cfg = ConfigModel.query.filter_by(key=key).first()
+    if cfg and cfg.value.isdigit():
+        return int(cfg.value)
+    return default
+
+
 def get_blebox_client() -> BleBoxClient:
     return BleBoxClient(timeout=current_app.config["BLEBOX_TIMEOUT"])
 
@@ -203,7 +212,9 @@ def build_dashboard_payload() -> dict:
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
-    logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(12).all()
+    logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(
+        _get_config_int("dashboard_logs_limit", 12)
+    ).all()
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
     automations = Automation.query.order_by(Automation.name.asc()).all()
 
@@ -601,12 +612,7 @@ _TEMP_TRIGGER_COOLDOWN_DEFAULT = 300
 
 
 def _get_temp_cooldown() -> int:
-    """Odczytuje cooldown z Config DB; fallback: 300 sekund."""
-    from ..models import Config as ConfigModel
-    cfg = ConfigModel.query.filter_by(key="automation_temp_cooldown").first()
-    if cfg and cfg.value.isdigit():
-        return int(cfg.value)
-    return _TEMP_TRIGGER_COOLDOWN_DEFAULT
+    return _get_config_int("automation_temp_cooldown", _TEMP_TRIGGER_COOLDOWN_DEFAULT)
 
 
 def evaluate_automations_for_device(device: Device) -> None:
