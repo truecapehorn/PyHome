@@ -423,4 +423,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - Przełacznik toogle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
   - 
 - [x] Bład na raspbery pi podczas importowania excela : "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowany ze nie pobieram pliku z przegladarki otwartej na rpi.
-- [ ] 
+- [x] Na cliencie : 
+  - Przeniesc informacje o ilosci pomieszczeń , urzadzen i aktywnych swiatleł pod adres domu u góry z prawej. tylko nie w tych polach. Usunac pole Średnia temperatura.
+.
