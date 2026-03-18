@@ -32,6 +32,7 @@ const elements = {
   homeAddress: document.getElementById("home-address"),
   connectionMode: document.getElementById("connection-mode"),
   lastSync: document.getElementById("last-sync"),
+  headerStats: document.getElementById("header-stats"),
   stats: document.getElementById("stats"),
   roomsGrid: document.getElementById("rooms-grid"),
   scenesList: document.getElementById("scenes-list"),
@@ -168,7 +169,9 @@ async function bootstrapDashboard() {
     elements.connectionMode.textContent = payload.connection_mode;
     elements.lastSync.textContent = formatDate(payload.generated_at);
 
-    renderStats();
+    renderHeaderStats();
+    // Ukrywamy główny obszar statystyk — statystyki pokazujemy w nagłówku.
+    if (elements.stats) elements.stats.hidden = true;
     renderRooms();
     renderScenes();
     renderGroups();
@@ -294,24 +297,27 @@ function _formatWeatherDate(dateStr) {
 }
 
 function renderStats() {
-  // Przygotowanie danych kart, potem zamiana na HTML przez map().
-  const cards = [
+  // Główny blok statystyk jest ukryty — używamy statystyk w nagłówku.
+  if (elements.stats) elements.stats.innerHTML = "";
+}
+
+function renderHeaderStats() {
+  const statsArr = [
     { label: "Pomieszczenia", value: state.stats.rooms ?? "-" },
     { label: "Urządzenia", value: state.stats.devices ?? "-" },
     { label: "Aktywne światła", value: state.stats.active_lights ?? "-" },
-    {
-      label: "Średnia temperatura",
-      value: state.stats.average_temperature != null ? `${state.stats.average_temperature}°C` : "brak",
-    },
   ];
 
-  elements.stats.innerHTML = cards
+  const container = elements.headerStats;
+  if (!container) return;
+
+  container.innerHTML = statsArr
     .map(
-      (card) => `
-        <article class="stat-card">
-          <span>${card.label}</span>
-          <strong>${card.value}</strong>
-        </article>
+      (s) => `
+        <div class="header-stat-card">
+          <span>${s.label}</span>
+          <strong>${s.value}</strong>
+        </div>
       `,
     )
     .join("");
