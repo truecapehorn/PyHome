@@ -371,6 +371,9 @@ def sync_live_device_states() -> dict:
         db.session.commit()
         for device in updated_devices:
             socketio.emit("device:update", build_device_payload(device))
+            # Gdy urządzenie zmieniło stan zewnętrznie (włącznik, inna apka),
+            # sprawdź i odpal powiązane automatyzacje.
+            evaluate_automations_for_device(device)
         socketio.emit("dashboard:stats", build_dashboard_payload()["stats"])
 
     return {

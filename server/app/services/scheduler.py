@@ -6,7 +6,7 @@ from flask import current_app
 
 from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
-from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions, build_yamaha_payload
+from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions, build_yamaha_payload, evaluate_automations_for_temperature
 
 
 _started = False
@@ -157,6 +157,8 @@ def _log_sensor_temperatures() -> None:
                 "Zalogowano temperaturę %.1f°C dla czujnika '%s' (interwał: %ds)",
                 value, sensor.name, interval,
             )
+            # Sprawdź automatyzacje temperaturowe po odczycie czujnika
+            evaluate_automations_for_temperature(sensor, value)
         except Exception as exc:
             db.session.rollback()
             current_app.logger.warning(
