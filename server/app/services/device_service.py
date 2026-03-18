@@ -613,29 +613,16 @@ def evaluate_automations_for_device(device: Device) -> None:
 
 def evaluate_automations_for_temperature(device: Device, temperature: float) -> None:
     """Sprawdza i wykonuje automatyzacje wyzwalane przez zmianę temperatury."""
-    current_app.logger.info(
-        "[Akcja/Debug] evaluate_automations_for_temperature wywołane: sensor='%s' (id=%s), temp=%.1f",
-        device.name, device.id, temperature,
-    )
     automations = Automation.query.filter(
         Automation.is_enabled == True,
         Automation.trigger_device_id == device.id,
         Automation.trigger_type.in_(["temp_above", "temp_below"]),
     ).all()
-    current_app.logger.info(
-        "[Akcja/Debug] Znaleziono %d automatyzacji dla czujnika id=%s",
-        len(automations), device.id,
-    )
     if not automations:
         return
 
     for auto in automations:
-        fires = _should_fire_temperature(auto, temperature)
-        current_app.logger.info(
-            "[Akcja/Debug] auto '%s' (id=%s): should_fire=%s, trigger_value=%s, last_triggered=%s",
-            auto.name, auto.id, fires, auto.trigger_value, auto.last_triggered_at,
-        )
-        if fires:
+        if _should_fire_temperature(auto, temperature):
             typ_pl = "powyżej" if auto.trigger_type == "temp_above" else "poniżej"
             current_app.logger.info(
                 "[Akcja] Wyzwolono '%s': czujnik '%s' = %.1f°C (próg: %s %.1f°C)",
