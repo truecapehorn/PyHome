@@ -35,6 +35,8 @@ class BleBoxClient:
         raise RuntimeError(f"Nie udało się odczytać stanu urządzenia {device.name}")
 
     def write_state(self, device, target_state: str) -> str:
+        import logging
+        _log = logging.getLogger(__name__)
         numeric_state = 1 if target_state == "on" else 0
         candidates = [
             f"/s/{device.address_index}/{numeric_state}",
@@ -47,9 +49,15 @@ class BleBoxClient:
             try:
                 response = self.session.get(url, timeout=self.timeout)
                 response.raise_for_status()
-                if self._confirm_switch_state(device, target_state):
+                confirmed = self._confirm_switch_state(device, target_state)
+                _log.info(
+                    "[BleBox] write_state '%s' url=%s http=%d confirmed=%s",
+                    device.name, url, response.status_code, confirmed,
+                )
+                if confirmed:
                     return target_state
             except requests.RequestException as exc:
+                _log.info("[BleBox] write_state '%s' url=%s błąd=%s", device.name, url, exc)
                 last_error = exc
                 continue
 
@@ -132,17 +140,24 @@ class BleBoxClient:
         return f"{value:.1f}"
 
     def _confirm_switch_state(self, device, expected_state: str) -> bool:
+        import logging
+        _log = logging.getLogger(__name__)
         state_url = self._build_url(device, "/state")
-        for _ in range(3):
+        for attempt in range(3):
             try:
                 response = self.session.get(state_url, timeout=self.timeout)
                 response.raise_for_status()
                 payload = response.json()
                 parsed = self._extract_state(payload, device)
+                _log.info(
+                    "[BleBox] confirm '%s' próba=%d odczytano='%s' oczekiwano='%s' raw=%s",
+                    device.name, attempt + 1, parsed, expected_state,
+                    str(payload)[:200],
+                )
                 if parsed == expected_state:
                     return True
-            except requests.RequestException:
-                pass
+            except requests.RequestException as exc:
+                _log.info("[BleBox] confirm '%s' próba=%d błąd=%s", device.name, attempt + 1, exc)
             time.sleep(0.25)
         return False
 
