@@ -277,8 +277,17 @@ def control_device(device: Device, action: str, value: str | None = None, source
     mode = current_app.config["DEVICE_BRIDGE_MODE"]
     target_brightness = _extract_target_brightness(target_state)
 
+    current_app.logger.info(
+        "[control_device] '%s' action=%s value=%s mode=%s target_state=%s source=%s",
+        device.name, action, value, mode, target_state, source,
+    )
+
     if mode == "live" and device.type != "temperature_sensor":
         target_state = _write_live_state(device, target_state)
+        current_app.logger.info(
+            "[control_device] _write_live_state zwróciło: '%s' dla '%s'",
+            target_state, device.name,
+        )
         _sync_live_device_meta(device)
 
     if target_brightness is not None:
