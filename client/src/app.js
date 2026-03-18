@@ -302,25 +302,15 @@ function renderStats() {
 }
 
 function renderHeaderStats() {
-  const statsArr = [
-    { label: "Pomieszczenia", value: state.stats.rooms ?? "-" },
-    { label: "Urządzenia", value: state.stats.devices ?? "-" },
-    { label: "Aktywne światła", value: state.stats.active_lights ?? "-" },
-  ];
+  const rooms = state.stats.rooms ?? "-";
+  const devices = state.stats.devices ?? "-";
+  const activeLights = state.stats.active_lights ?? "-";
 
   const container = elements.headerStats;
   if (!container) return;
 
-  container.innerHTML = statsArr
-    .map(
-      (s) => `
-        <div class="header-stat-card">
-          <span>${s.label}</span>
-          <strong>${s.value}</strong>
-        </div>
-      `,
-    )
-    .join("");
+  // Jeden zminializowany wiersz tekstu umieszczony bezpośrednio pod adresem domu.
+  container.innerHTML = `<div class="header-stats-inline">Pomieszczenia: ${rooms} • Urządzenia: ${devices} • Aktywne światła: ${activeLights}</div>`;
 }
 
 function renderRooms() {
