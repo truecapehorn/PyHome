@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
-from ..models import Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp
+from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp
 from ..services.device_service import build_dashboard_payload
 
 
@@ -912,3 +912,129 @@ def delete_yamaha(amp_id: int):
     db.session.commit()
     flash(f"Usunięto amplituner: {amp.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
+
+
+# ============================================================
+#  Akcje (automatyzacje)
+# ============================================================
+
+TRIGGER_TYPES = [
+    ("device_on", "Urządzenie włączone"),
+    ("device_off", "Urządzenie wyłączone"),
+    ("temp_above", "Temperatura większa niż"),
+    ("temp_below", "Temperatura mniejsza niż"),
+]
+
+@admin_bp.get("/automations")
+def automations_table():
+    automations = Automation.query.order_by(Automation.name.asc()).all()
+    return render_template("admin/automations.html", automations=automations, **_layout_context())
+
+
+@admin_bp.get("/automations/new")
+def automations_new():
+    devices = Device.query.order_by(Device.name.asc()).all()
+    action_devices = [d for d in devices if d.type != "temperature_sensor"]
+    return render_template(
+        "admin/automation_new.html",
+        devices=devices,
+        action_devices=action_devices,
+        trigger_types=TRIGGER_TYPES,
+        **_layout_context(),
+    )
+
+
+@admin_bp.get("/automations/<int:auto_id>/edit")
+def automations_edit(auto_id: int):
+    auto = Automation.query.get_or_404(auto_id)
+    devices = Device.query.order_by(Device.name.asc()).all()
+    action_devices = [d for d in devices if d.type != "temperature_sensor"]
+    selected_actions = {a.device_id: a.target_state for a in auto.actions}
+    return render_template(
+        "admin/automation_edit.html",
+        auto=auto,
+        devices=devices,
+        action_devices=action_devices,
+        trigger_types=TRIGGER_TYPES,
+        selected_actions=selected_actions,
+        **_layout_context(),
+    )
+
+
+@admin_bp.post("/automations")
+def create_automation():
+    name = request.form.get("name", "").strip()
+    trigger_type = request.form.get("trigger_type", "")
+    trigger_device_id = request.form.get("trigger_device_id", type=int)
+    trigger_value = request.form.get("trigger_value", type=float)
+    is_enabled = "is_enabled" in request.form
+    action_device_ids = request.form.getlist("action_device_ids")
+
+    if not name or not trigger_type or not trigger_device_id:
+        flash("Nazwa, typ wyzwalacza i urządzenie źródłowe są wymagane.", "error")
+        return redirect(url_for("admin.automations_new"))
+
+    auto = Automation(
+        name=name,
+        trigger_type=trigger_type,
+        trigger_device_id=trigger_device_id,
+        trigger_value=trigger_value if trigger_type in ("temp_above", "temp_below") else None,
+        is_enabled=is_enabled,
+    )
+    db.session.add(auto)
+    db.session.flush()
+
+    for did in action_device_ids:
+        target_state = request.form.get(f"action_state_{did}", "on")
+        db.session.add(AutomationAction(
+            automation_id=auto.id,
+            device_id=int(did),
+            target_state=target_state,
+        ))
+
+    db.session.commit()
+    flash(f"Dodano akcję: {name}.", "success")
+    return redirect(url_for("admin.automations_table"))
+
+
+@admin_bp.post("/automations/<int:auto_id>/edit")
+def update_automation(auto_id: int):
+    auto = Automation.query.get_or_404(auto_id)
+    name = request.form.get("name", "").strip()
+    trigger_type = request.form.get("trigger_type", "")
+    trigger_device_id = request.form.get("trigger_device_id", type=int)
+    trigger_value = request.form.get("trigger_value", type=float)
+    is_enabled = "is_enabled" in request.form
+    action_device_ids = request.form.getlist("action_device_ids")
+
+    if not name or not trigger_type or not trigger_device_id:
+        flash("Nazwa, typ wyzwalacza i urządzenie źródłowe są wymagane.", "error")
+        return redirect(url_for("admin.automations_edit", auto_id=auto_id))
+
+    auto.name = name
+    auto.trigger_type = trigger_type
+    auto.trigger_device_id = trigger_device_id
+    auto.trigger_value = trigger_value if trigger_type in ("temp_above", "temp_below") else None
+    auto.is_enabled = is_enabled
+
+    AutomationAction.query.filter_by(automation_id=auto.id).delete(synchronize_session=False)
+    for did in action_device_ids:
+        target_state = request.form.get(f"action_state_{did}", "on")
+        db.session.add(AutomationAction(
+            automation_id=auto.id,
+            device_id=int(did),
+            target_state=target_state,
+        ))
+
+    db.session.commit()
+    flash(f"Zapisano akcję: {auto.name}.", "success")
+    return redirect(url_for("admin.automations_table"))
+
+
+@admin_bp.post("/automations/<int:auto_id>/delete")
+def delete_automation(auto_id: int):
+    auto = Automation.query.get_or_404(auto_id)
+    db.session.delete(auto)
+    db.session.commit()
+    flash(f"Usunięto akcję: {auto.name}.", "success")
+    return redirect(url_for("admin.automations_table"))

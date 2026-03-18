@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Dodaj akcję{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj nową akcję (automatyzację)</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.automations_table') }}">Wróć do akcji</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.create_automation') }}" class="form-grid two-col">
+    <label><span>Nazwa akcji</span><input type="text" name="name" placeholder="np. Gdy salon > 25°C → wyłącz grzejnik" required></label>
+
+    <label class="check-item">
+      <input type="checkbox" name="is_enabled" checked>
+      <span>Aktywna</span>
+    </label>
+
+    <label><span>Typ wyzwalacza</span>
+      <select name="trigger_type" id="trigger_type" onchange="document.getElementById('trigger_value_row').style.display = (this.value==='temp_above'||this.value==='temp_below') ? '' : 'none';">
+        {% for value, label in trigger_types %}
+        <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label><span>Urządzenie źródłowe (wyzwalacz)</span>
+      <select name="trigger_device_id" required>
+        {% for d in devices %}
+        <option value="{{ d.id }}">{{ d.name }} ({{ d.type }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label id="trigger_value_row" style="display:none;"><span>Wartość progowa (°C)</span><input type="number" name="trigger_value" step="0.5" value="22"></label>
+
+    <div>
+      <span>Urządzenia docelowe (akcje)</span>
+      <p class="hint">Zaznacz urządzenia i wybierz stan docelowy (włącz/wyłącz).</p>
+      <div class="checkbox-list">
+        {% for d in action_devices %}
+        <label class="check-item">
+          <input type="checkbox" name="action_device_ids" value="{{ d.id }}">
+          <span>{{ d.name }} • {{ d.room.name if d.room else '—' }}</span>
+          <select name="action_state_{{ d.id }}" style="margin-left:auto; width:auto;">
+            <option value="on">Włącz</option>
+            <option value="off">Wyłącz</option>
+          </select>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Zapisz</button></div>
+  </form>
+</section>
+{% endblock %}

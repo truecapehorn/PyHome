@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Edytuj akcję{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Edytuj akcję #{{ auto.id }}</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.automations_table') }}">Wróć do akcji</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.update_automation', auto_id=auto.id) }}" class="form-grid two-col">
+    <label><span>Nazwa akcji</span><input type="text" name="name" value="{{ auto.name }}" required></label>
+
+    <label class="check-item">
+      <input type="checkbox" name="is_enabled" {% if auto.is_enabled %}checked{% endif %}>
+      <span>Aktywna</span>
+    </label>
+
+    <label><span>Typ wyzwalacza</span>
+      <select name="trigger_type" id="trigger_type" onchange="document.getElementById('trigger_value_row').style.display = (this.value==='temp_above'||this.value==='temp_below') ? '' : 'none';">
+        {% for value, label in trigger_types %}
+        <option value="{{ value }}" {% if auto.trigger_type == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label><span>Urządzenie źródłowe (wyzwalacz)</span>
+      <select name="trigger_device_id" required>
+        {% for d in devices %}
+        <option value="{{ d.id }}" {% if auto.trigger_device_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.type }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label id="trigger_value_row" style="{{ '' if auto.trigger_type in ('temp_above', 'temp_below') else 'display:none;' }}"><span>Wartość progowa (°C)</span><input type="number" name="trigger_value" step="0.5" value="{{ auto.trigger_value if auto.trigger_value is not none else 22 }}"></label>
+
+    <div>
+      <span>Urządzenia docelowe (akcje)</span>
+      <p class="hint">Zaznacz urządzenia i wybierz stan docelowy (włącz/wyłącz).</p>
+      <div class="checkbox-list">
+        {% for d in action_devices %}
+        <label class="check-item">
+          <input type="checkbox" name="action_device_ids" value="{{ d.id }}" {% if d.id in selected_actions %}checked{% endif %}>
+          <span>{{ d.name }} • {{ d.room.name if d.room else '—' }}</span>
+          <select name="action_state_{{ d.id }}" style="margin-left:auto; width:auto;">
+            <option value="on" {% if selected_actions.get(d.id) == 'on' %}selected{% endif %}>Włącz</option>
+            <option value="off" {% if selected_actions.get(d.id) == 'off' %}selected{% endif %}>Wyłącz</option>
+          </select>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+{% endblock %}
