@@ -674,16 +674,38 @@ def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
 
 def _fire_automation(auto: Automation) -> None:
     """Wykonuje wszystkie akcje danej automatyzacji."""
+    # Pobierz akcje PRZED commitem, żeby uniknąć lazy-load po wygaszeniu sesji
+    actions = list(auto.actions)
+    current_app.logger.info(
+        "[Automation] _fire_automation '%s' (id=%s): liczba akcji=%d",
+        auto.name, auto.id, len(actions),
+    )
+
     auto.last_triggered_at = datetime.utcnow()
     db.session.commit()
 
-    for action in auto.actions:
+    for action in actions:
         target_device = action.device
-        if not target_device or target_device.type == "temperature_sensor":
+        if not target_device:
+            current_app.logger.warning("[Automation] Akcja id=%s: brak urządzenia docelowego", action.id)
             continue
+        if target_device.type == "temperature_sensor":
+            current_app.logger.warning(
+                "[Automation] Akcja id=%s: urządzenie '%s' jest czujnikiem temp — pomijam",
+                action.id, target_device.name,
+            )
+            continue
+        current_app.logger.info(
+            "[Automation] Wykonuję akcję: urządzenie='%s' (id=%s) → state='%s'",
+            target_device.name, target_device.id, action.target_state,
+        )
         try:
             control_device(target_device, "set_state", action.target_state, source="automation")
-        except (RuntimeError, ValueError) as exc:
+            current_app.logger.info(
+                "[Automation] Akcja wykonana pomyślnie: '%s' → '%s'",
+                target_device.name, action.target_state,
+            )
+        except Exception as exc:
             current_app.logger.warning(
                 "[Automation] Błąd akcji auto=%s device=%s: %s",
                 auto.name, target_device.name, exc,
