@@ -4,6 +4,7 @@ const state = {
   rooms: [],
   scenes: [],
   groups: [],
+  automations: [],
   schedules: [],
   logs: [],
   stats: {},
@@ -49,6 +50,8 @@ const elements = {
   modalYamaha: document.getElementById("modal-yamaha"),
   modalWeather: document.getElementById("modal-weather"),
   groupsList: document.getElementById("groups-list"),
+  automationsList: document.getElementById("automations-list"),
+  modalAutomationEditor: document.getElementById("modal-automation-editor"),
   wsStatus: document.getElementById("ws-status"),
 };
 
@@ -77,6 +80,7 @@ document.getElementById("weather-widget").addEventListener("click", () => openWe
 document.getElementById("add-scene-button").addEventListener("click", () => openSceneEditor(null));
 document.getElementById("add-schedule-button").addEventListener("click", () => openScheduleEditor(null));
 document.getElementById("add-group-button").addEventListener("click", () => openGroupEditor(null));
+document.getElementById("add-automation-button").addEventListener("click", () => openAutomationEditor(null));
 
 // Zamknięcie modala przez przycisk ✕.
 document.querySelectorAll(".modal-close[data-close]").forEach((btn) => {
@@ -106,6 +110,18 @@ document.getElementById("schedule-editor-form").addEventListener("submit", async
 document.getElementById("group-editor-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   await saveGroupFromForm();
+});
+
+// Formularz zapisu akcji (automatyzacji).
+document.getElementById("automation-editor-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await saveAutomationFromForm();
+});
+
+// Pokaż/ukryj pole wartości progowej w zależności od typu wyzwalacza.
+document.getElementById("automation-trigger-type").addEventListener("change", (e) => {
+  const isTemp = e.target.value === "temp_above" || e.target.value === "temp_below";
+  document.getElementById("automation-trigger-value-group").hidden = !isTemp;
 });
 
 // Przyciski zakresu wykresu temperatury.
@@ -152,6 +168,7 @@ async function bootstrapDashboard() {
     state.rooms = payload.rooms;
     state.scenes = payload.scenes;
     state.groups = payload.groups || [];
+    state.automations = payload.automations || [];
     state.schedules = payload.schedules;
     state.logs = payload.logs;
     state.stats = payload.stats;
@@ -175,6 +192,7 @@ async function bootstrapDashboard() {
     renderRooms();
     renderScenes();
     renderGroups();
+    renderAutomations();
     renderSchedules();
     renderLogs();
     syncSensorRefreshTimers();
@@ -2007,6 +2025,172 @@ async function confirmDeleteGroup(groupId) {
     await bootstrapDashboard();
   } catch (error) {
     showNotice(`Błąd usuwania grupy: ${error.message}`, "error");
+    console.error(error);
+  }
+}
+
+// ============================================================
+//  AKCJE (automatyzacje)
+// ============================================================
+
+const TRIGGER_LABELS = {
+  device_on: "Urządzenie włączone",
+  device_off: "Urządzenie wyłączone",
+  temp_above: "Temp. >",
+  temp_below: "Temp. <",
+};
+
+function renderAutomations() {
+  if (!elements.automationsList) return;
+  elements.automationsList.innerHTML = state.automations.length === 0
+    ? `<p class="empty-hint">Brak akcji. Kliknij „+ Dodaj akcję".</p>`
+    : state.automations.map((auto) => {
+        const triggerLabel = TRIGGER_LABELS[auto.trigger_type] || auto.trigger_type;
+        const valueStr = (auto.trigger_type === "temp_above" || auto.trigger_type === "temp_below")
+          ? ` ${auto.trigger_value ?? ""}°C` : "";
+        const actionsStr = (auto.actions || []).map((a) => `${a.device_name || "?"} → ${a.target_state === "on" ? "wł." : "wył."}`).join(", ");
+        return `
+        <div class="scene-row">
+          <div class="automation-info ${auto.is_enabled ? "" : "automation-disabled"}">
+            <span class="automation-name">${auto.name}</span>
+            <small class="automation-details">GDY ${auto.trigger_device_name || "?"}: ${triggerLabel}${valueStr} → ${actionsStr || "brak akcji"}</small>
+          </div>
+          <div class="scene-actions">
+            <button class="small-button ghost" data-edit-automation="${auto.id}" title="Edytuj">✏️</button>
+            <button class="small-button ghost danger" data-delete-automation="${auto.id}" title="Usuń">🗑️</button>
+          </div>
+        </div>`;
+      }).join("");
+
+  elements.automationsList.querySelectorAll("[data-edit-automation]").forEach((btn) => {
+    btn.addEventListener("click", () => openAutomationEditor(Number(btn.dataset.editAutomation)));
+  });
+
+  elements.automationsList.querySelectorAll("[data-delete-automation]").forEach((btn) => {
+    btn.addEventListener("click", () => confirmDeleteAutomation(Number(btn.dataset.deleteAutomation)));
+  });
+}
+
+async function openAutomationEditor(autoId) {
+  let allDevices = [];
+  try {
+    allDevices = await api("/all-devices-list");
+  } catch (e) {
+    allDevices = [];
+  }
+
+  const form = document.getElementById("automation-editor-form");
+  const idInput = document.getElementById("automation-editor-id");
+  const nameInput = document.getElementById("automation-editor-name");
+  const enabledInput = document.getElementById("automation-editor-enabled");
+  const titleEl = document.getElementById("automation-editor-title");
+  const triggerTypeSelect = document.getElementById("automation-trigger-type");
+  const triggerDeviceSelect = document.getElementById("automation-trigger-device");
+  const triggerValueInput = document.getElementById("automation-trigger-value");
+  const triggerValueGroup = document.getElementById("automation-trigger-value-group");
+  const actionsListEl = document.getElementById("automation-actions-list");
+
+  form.reset();
+  idInput.value = autoId || "";
+  enabledInput.checked = true;
+
+  // Wypełnij listę urządzeń źródłowych (trigger)
+  triggerDeviceSelect.innerHTML = allDevices.map((d) => `<option value="${d.id}">${d.name} (${labelForType(d.type)})</option>`).join("");
+
+  let selectedActions = new Map(); // device_id -> target_state
+  if (autoId) {
+    titleEl.textContent = "Edytuj akcję";
+    try {
+      const auto = await api(`/automations/${autoId}`);
+      nameInput.value = auto.name;
+      enabledInput.checked = auto.is_enabled;
+      triggerTypeSelect.value = auto.trigger_type;
+      triggerDeviceSelect.value = auto.trigger_device_id;
+      triggerValueInput.value = auto.trigger_value ?? 22;
+      (auto.actions || []).forEach((a) => selectedActions.set(a.device_id, a.target_state));
+    } catch (e) {
+      showNotice("Błąd pobierania danych akcji.", "error");
+      return;
+    }
+  } else {
+    titleEl.textContent = "Nowa akcja (automatyzacja)";
+  }
+
+  // Pokaż/ukryj pole wartości progowej
+  const isTemp = triggerTypeSelect.value === "temp_above" || triggerTypeSelect.value === "temp_below";
+  triggerValueGroup.hidden = !isTemp;
+
+  // Wypełnij listę urządzeń docelowych (akcje) z osobnym selectem on/off
+  actionsListEl.innerHTML = allDevices
+    .filter((d) => d.type !== "temperature_sensor")
+    .map((d) => {
+      const checked = selectedActions.has(d.id);
+      const targetState = selectedActions.get(d.id) || "on";
+      return `
+      <label class="checklist-item automation-action-item">
+        <input type="checkbox" name="auto_action_device" value="${d.id}" ${checked ? "checked" : ""}>
+        <span>${d.name}</span>
+        <select name="auto_action_state_${d.id}" class="form-select form-select-inline">
+          <option value="on" ${targetState === "on" ? "selected" : ""}>Włącz</option>
+          <option value="off" ${targetState === "off" ? "selected" : ""}>Wyłącz</option>
+        </select>
+      </label>`;
+    }).join("") || `<p class="empty-hint">Brak dostępnych urządzeń.</p>`;
+
+  openModal(elements.modalAutomationEditor);
+}
+
+async function saveAutomationFromForm() {
+  const autoId = document.getElementById("automation-editor-id").value;
+  const name = document.getElementById("automation-editor-name").value.trim();
+  const isEnabled = document.getElementById("automation-editor-enabled").checked;
+  const triggerType = document.getElementById("automation-trigger-type").value;
+  const triggerDeviceId = Number(document.getElementById("automation-trigger-device").value);
+  const triggerValue = (triggerType === "temp_above" || triggerType === "temp_below")
+    ? parseFloat(document.getElementById("automation-trigger-value").value) : null;
+
+  const checkedDevices = Array.from(document.querySelectorAll("#automation-actions-list input[type=checkbox]:checked"));
+  const actions = checkedDevices.map((cb) => ({
+    device_id: Number(cb.value),
+    target_state: document.querySelector(`select[name="auto_action_state_${cb.value}"]`)?.value || "on",
+  }));
+
+  if (!name) {
+    showNotice("Podaj nazwę akcji.", "error");
+    return;
+  }
+  if (actions.length === 0) {
+    showNotice("Wybierz co najmniej jedno urządzenie docelowe.", "error");
+    return;
+  }
+
+  const body = { name, is_enabled: isEnabled, trigger_type: triggerType, trigger_device_id: triggerDeviceId, trigger_value: triggerValue, actions };
+
+  try {
+    if (autoId) {
+      await api(`/automations/${autoId}`, { method: "PUT", body: JSON.stringify(body) });
+      showNotice("Akcja zapisana.", "success");
+    } else {
+      await api("/automations", { method: "POST", body: JSON.stringify(body) });
+      showNotice("Akcja dodana.", "success");
+    }
+    closeModal(elements.modalAutomationEditor);
+    await bootstrapDashboard();
+  } catch (error) {
+    showNotice(`Błąd zapisu akcji: ${error.message}`, "error");
+    console.error(error);
+  }
+}
+
+async function confirmDeleteAutomation(autoId) {
+  const auto = state.automations.find((a) => a.id === autoId);
+  if (!window.confirm(`Usunąć akcję „${auto?.name || autoId}"?`)) return;
+  try {
+    await api(`/automations/${autoId}`, { method: "DELETE" });
+    showNotice("Akcja usunięta.", "success");
+    await bootstrapDashboard();
+  } catch (error) {
+    showNotice(`Błąd usuwania akcji: ${error.message}`, "error");
     console.error(error);
   }
 }

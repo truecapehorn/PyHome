@@ -87,6 +87,14 @@
         </div>
         <div id="groups-list" class="scene-list"></div>
       </section>
+
+      <section class="panel automations-panel">
+        <div class="panel-header">
+          <h2>Akcje (automatyzacje)</h2>
+          <button class="ghost-button" id="add-automation-button">+ Dodaj akcję</button>
+        </div>
+        <div id="automations-list" class="scene-list"></div>
+      </section>
     </main>
   </div>
 
@@ -274,6 +282,64 @@
             <label>Urządzenia</label>
             <div id="group-devices-list" class="devices-checklist"></div>
           </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edytor automatyzacji (Akcje) -->
+  <div id="modal-automation-editor" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2 id="automation-editor-title">Akcja</h2>
+        <button class="modal-close" data-close="modal-automation-editor">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="automation-editor-form" class="editor-form">
+          <input type="hidden" id="automation-editor-id">
+          <div class="form-group">
+            <label for="automation-editor-name">Nazwa akcji</label>
+            <input type="text" id="automation-editor-name" class="form-input" placeholder="np. Gdy salon > 25°C → wyłącz grzejnik" required>
+          </div>
+          <div class="form-group">
+            <label class="form-checkbox-label">
+              <input type="checkbox" id="automation-editor-enabled" checked> Aktywna
+            </label>
+          </div>
+
+          <!-- Krok 1: GDY (trigger) -->
+          <fieldset class="automation-fieldset">
+            <legend>Gdy (wyzwalacz)</legend>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="automation-trigger-type">Typ wyzwalacza</label>
+                <select id="automation-trigger-type" class="form-select">
+                  <option value="device_on">Urządzenie włączone</option>
+                  <option value="device_off">Urządzenie wyłączone</option>
+                  <option value="temp_above">Temperatura większa niż</option>
+                  <option value="temp_below">Temperatura mniejsza niż</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="automation-trigger-device">Urządzenie źródłowe</label>
+                <select id="automation-trigger-device" class="form-select"></select>
+              </div>
+            </div>
+            <div class="form-group" id="automation-trigger-value-group" hidden>
+              <label for="automation-trigger-value">Wartość progowa (°C)</label>
+              <input type="number" id="automation-trigger-value" class="form-input" step="0.5" value="22">
+            </div>
+          </fieldset>
+
+          <!-- Krok 2: WYKONAJ (target devices) -->
+          <fieldset class="automation-fieldset">
+            <legend>Wykonaj (akcje)</legend>
+            <div id="automation-actions-list" class="devices-checklist"></div>
+          </fieldset>
+
           <div class="form-actions">
             <button type="submit" class="action-button">Zapisz</button>
           </div>

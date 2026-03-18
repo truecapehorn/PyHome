@@ -5,7 +5,7 @@ from datetime import datetime
 from flask import current_app
 
 from ..extensions import db, socketio
-from ..models import Device, DeviceGroup, DeviceLog, Home, Room, Scene, SceneYamahaAction, Schedule, ScheduleYamahaAction, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceLog, Home, Room, Scene, SceneYamahaAction, Schedule, ScheduleYamahaAction, YamahaAmp
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
@@ -205,6 +205,7 @@ def build_dashboard_payload() -> dict:
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
     logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(12).all()
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    automations = Automation.query.order_by(Automation.name.asc()).all()
 
     devices = Device.query.all()
     active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
@@ -248,6 +249,7 @@ def build_dashboard_payload() -> dict:
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
         "logs": [build_log_payload(log) for log in logs],
         "amplifier": [build_yamaha_payload(amp) for amp in amps],
+        "automations": [build_automation_payload(a) for a in automations],
         "yamaha_enabled": yamaha_enabled,
         "blebox_enabled": blebox_enabled,
         "yeelight_enabled": yeelight_enabled,
@@ -291,6 +293,8 @@ def control_device(device: Device, action: str, value: str | None = None, source
         create_device_log(device, target_state, source=source)
     db.session.commit()
     emit_device_update(device)
+    # Sprawdź automatyzacje wyzwalane zmianą stanu tego urządzenia
+    evaluate_automations_for_device(device)
     return device
 
 
@@ -562,3 +566,103 @@ def _get_device_brightness(device: Device) -> int:
     except (TypeError, ValueError):
         return 50
     return max(1, min(100, parsed))
+
+
+# ============================================================
+# Automatyzacje (Akcje warunkowe) — payload + silnik ewaluacji
+# ============================================================
+
+def build_automation_payload(auto: Automation) -> dict:
+    return {
+        "id": auto.id,
+        "name": auto.name,
+        "is_enabled": auto.is_enabled,
+        "trigger_type": auto.trigger_type,
+        "trigger_device_id": auto.trigger_device_id,
+        "trigger_device_name": auto.trigger_device.name if auto.trigger_device else None,
+        "trigger_value": auto.trigger_value,
+        "last_triggered_at": auto.last_triggered_at.isoformat() if auto.last_triggered_at else None,
+        "actions": [
+            {
+                "device_id": a.device_id,
+                "device_name": a.device.name if a.device else None,
+                "target_state": a.target_state,
+            }
+            for a in auto.actions
+        ],
+    }
+
+
+# Cooldown 5 minut dla wyzwalaczy temperaturowych — zapobiega oscylacji
+_TEMP_TRIGGER_COOLDOWN_SECONDS = 300
+
+
+def evaluate_automations_for_device(device: Device) -> None:
+    """Sprawdza i wykonuje automatyzacje wyzwalane przez zmianę stanu danego urządzenia."""
+    automations = Automation.query.filter_by(is_enabled=True, trigger_device_id=device.id).all()
+    if not automations:
+        return
+
+    for auto in automations:
+        if _should_fire(auto, device):
+            _fire_automation(auto)
+
+
+def evaluate_automations_for_temperature(device: Device, temperature: float) -> None:
+    """Sprawdza i wykonuje automatyzacje wyzwalane przez zmianę temperatury."""
+    automations = Automation.query.filter(
+        Automation.is_enabled == True,
+        Automation.trigger_device_id == device.id,
+        Automation.trigger_type.in_(["temp_above", "temp_below"]),
+    ).all()
+    if not automations:
+        return
+
+    for auto in automations:
+        if _should_fire_temperature(auto, temperature):
+            _fire_automation(auto)
+
+
+def _should_fire(auto: Automation, device: Device) -> bool:
+    """Sprawdza czy automatyzacja powinna się wyzwolić na podstawie stanu urządzenia."""
+    if auto.trigger_type == "device_on" and device.last_state == "on":
+        return True
+    if auto.trigger_type == "device_off" and device.last_state == "off":
+        return True
+    return False
+
+
+def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
+    """Sprawdza czy automatyzacja temperaturowa powinna się wyzwolić (z cooldownem)."""
+    if auto.trigger_value is None:
+        return False
+
+    # Sprawdź cooldown
+    if auto.last_triggered_at:
+        elapsed = (datetime.utcnow() - auto.last_triggered_at).total_seconds()
+        if elapsed < _TEMP_TRIGGER_COOLDOWN_SECONDS:
+            return False
+
+    if auto.trigger_type == "temp_above" and temperature > auto.trigger_value:
+        return True
+    if auto.trigger_type == "temp_below" and temperature < auto.trigger_value:
+        return True
+    return False
+
+
+def _fire_automation(auto: Automation) -> None:
+    """Wykonuje wszystkie akcje danej automatyzacji."""
+    auto.last_triggered_at = datetime.utcnow()
+    db.session.commit()
+
+    for action in auto.actions:
+        target_device = action.device
+        if not target_device or target_device.type == "temperature_sensor":
+            continue
+        try:
+            control_device(target_device, "set_state", action.target_state, source="automation")
+        except (RuntimeError, ValueError) as exc:
+            current_app.logger.warning(
+                "[Automation] Błąd akcji auto=%s device=%s: %s",
+                auto.name, target_device.name, exc,
+            )

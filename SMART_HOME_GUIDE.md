@@ -425,4 +425,4 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Bład na raspbery pi podczas importowania excela : "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowany ze nie pobieram pliku z przegladarki otwartej na rpi.
 - [x] Na cliencie : 
   - Przeniesc informacje o ilosci pomieszczeń , urzadzen i aktywnych swiatleł pod adres domu u góry z prawej. tylko nie w tych polach. Usunac pole Średnia temperatura.
-.
+- [ ] Dodac funkcjonalność Akcji  w panelu scen. chce np gdy uruchomie jakieś wyjście A , to chce uruhomiec wyjście B. Lub gdy temperatura na jakimś czujniku spadnie/wzrośnie to chce uruchomieć jakieś urządzenie. Chodzi o warunki if A do B. if temperatura </> to uruhom urzadznie A. Oczywiscie logika na serwerze + przechowywanie w bazie danych tych scen,  a frontend na cliencie. Cos jak ma blebox w swojej aplikacji (img) oczywiscie z istniejacą kolorystyką strony clienta.

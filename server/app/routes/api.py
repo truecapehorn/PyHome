@@ -4,10 +4,11 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, YamahaAmp
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
+    build_automation_payload,
     build_dashboard_payload,
     build_device_payload,
     build_group_payload,
@@ -16,6 +17,7 @@ from ..services.device_service import (
     build_schedule_payload,
     build_yamaha_payload,
     control_device,
+    evaluate_automations_for_temperature,
     refresh_device,
     sync_live_device_states,
 )
@@ -116,6 +118,8 @@ def post_device_temperature(device_id: int):
     from ..extensions import db
     db.session.add(temp)
     db.session.commit()
+    # Sprawdź automatyzacje temperaturowe
+    evaluate_automations_for_temperature(device, value)
     return jsonify({"status": "ok", "device_id": device.id, "temperature_id": temp.id, "value": temp.value, "unit": temp.unit, "timestamp": temp.timestamp.isoformat()})
 
 
@@ -719,3 +723,120 @@ def yamaha_amp_control(amp_id: int):
         return jsonify({"error": str(exc)}), 502
 
     return jsonify(build_yamaha_payload(amp))
+
+
+# ============================================================
+# Automatyzacje (Akcje warunkowe)
+# ============================================================
+
+@api_bp.get("/automations")
+def get_automations():
+    records = Automation.query.order_by(Automation.name.asc()).all()
+    return jsonify([build_automation_payload(a) for a in records])
+
+
+@api_bp.get("/automations/<int:auto_id>")
+def get_automation(auto_id: int):
+    auto = Automation.query.get_or_404(auto_id)
+    return jsonify(build_automation_payload(auto))
+
+
+@api_bp.post("/automations")
+def create_automation():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Nazwa jest wymagana."}), 400
+
+    trigger_type = data.get("trigger_type", "")
+    if trigger_type not in {"device_on", "device_off", "temp_above", "temp_below"}:
+        return jsonify({"error": "Nieprawidłowy typ wyzwalacza."}), 400
+
+    trigger_device_id = data.get("trigger_device_id")
+    if not trigger_device_id:
+        return jsonify({"error": "Urządzenie wyzwalacza jest wymagane."}), 400
+
+    trigger_value = None
+    if trigger_type in {"temp_above", "temp_below"}:
+        try:
+            trigger_value = float(data.get("trigger_value", 0))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Nieprawidłowa wartość progowa."}), 400
+
+    auto = Automation(
+        name=name,
+        is_enabled=bool(data.get("is_enabled", True)),
+        trigger_type=trigger_type,
+        trigger_device_id=int(trigger_device_id),
+        trigger_value=trigger_value,
+    )
+    db.session.add(auto)
+    db.session.flush()
+
+    for action in (data.get("actions") or []):
+        target_state = action.get("target_state", "on")
+        if target_state not in {"on", "off"}:
+            target_state = "on"
+        db.session.add(AutomationAction(
+            automation_id=auto.id,
+            device_id=int(action["device_id"]),
+            target_state=target_state,
+        ))
+
+    db.session.commit()
+    return jsonify(build_automation_payload(auto)), 201
+
+
+@api_bp.put("/automations/<int:auto_id>")
+def update_automation(auto_id: int):
+    auto = Automation.query.get_or_404(auto_id)
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Nazwa jest wymagana."}), 400
+
+    trigger_type = data.get("trigger_type", auto.trigger_type)
+    if trigger_type not in {"device_on", "device_off", "temp_above", "temp_below"}:
+        return jsonify({"error": "Nieprawidłowy typ wyzwalacza."}), 400
+
+    auto.name = name
+    auto.is_enabled = bool(data.get("is_enabled", auto.is_enabled))
+    auto.trigger_type = trigger_type
+    auto.trigger_device_id = int(data.get("trigger_device_id", auto.trigger_device_id))
+
+    if trigger_type in {"temp_above", "temp_below"}:
+        try:
+            auto.trigger_value = float(data.get("trigger_value", 0))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Nieprawidłowa wartość progowa."}), 400
+    else:
+        auto.trigger_value = None
+
+    AutomationAction.query.filter_by(automation_id=auto.id).delete(synchronize_session=False)
+    for action in (data.get("actions") or []):
+        target_state = action.get("target_state", "on")
+        if target_state not in {"on", "off"}:
+            target_state = "on"
+        db.session.add(AutomationAction(
+            automation_id=auto.id,
+            device_id=int(action["device_id"]),
+            target_state=target_state,
+        ))
+
+    db.session.commit()
+    return jsonify(build_automation_payload(auto))
+
+
+@api_bp.delete("/automations/<int:auto_id>")
+def delete_automation(auto_id: int):
+    auto = Automation.query.get_or_404(auto_id)
+    db.session.delete(auto)
+    db.session.commit()
+    return jsonify({"status": "ok"})
+
+
+@api_bp.get("/all-devices-list")
+def all_devices_list():
+    """Lista WSZYSTKICH urządzeń (w tym czujniki temperatury) — dla edytora automatyzacji."""
+    devices = Device.query.order_by(Device.name.asc()).all()
+    return jsonify([{"id": d.id, "name": d.name, "type": d.type, "room_id": d.room_id} for d in devices])

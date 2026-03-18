@@ -287,3 +287,42 @@ class SceneYamahaAction(TimestampMixin, db.Model):
 
     scene = db.relationship("Scene", back_populates="yamaha_actions")
     amp = db.relationship("YamahaAmp", back_populates="scene_actions")
+
+
+# ============================================================
+# Automatyzacje (Akcje warunkowe)
+# ============================================================
+
+class Automation(TimestampMixin, db.Model):
+    """Reguła automatyzacji: GDY warunek → WYKONAJ akcje na urządzeniach."""
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    is_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    # Typ wyzwalacza: device_on, device_off, temp_above, temp_below
+    trigger_type = db.Column(db.String(30), nullable=False)
+    # Urządzenie-wyzwalacz (źródło zdarzenia)
+    trigger_device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+    # Wartość progowa (dla temperature triggers), np. 22.5
+    trigger_value = db.Column(db.Float, nullable=True)
+    # Ostatnie wyzwolenie (anty-oscylacja dla temperatury)
+    last_triggered_at = db.Column(db.DateTime, nullable=True)
+
+    trigger_device = db.relationship("Device", foreign_keys=[trigger_device_id])
+    actions = db.relationship(
+        "AutomationAction",
+        back_populates="automation",
+        cascade="all, delete-orphan",
+    )
+
+
+class AutomationAction(TimestampMixin, db.Model):
+    """Pojedyncza akcja wykonywana przez automatyzację."""
+    __tablename__ = "automation_action"
+
+    id = db.Column(db.Integer, primary_key=True)
+    automation_id = db.Column(db.Integer, db.ForeignKey("automation.id"), nullable=False)
+    device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+    target_state = db.Column(db.String(50), nullable=False)  # "on" / "off"
+
+    automation = db.relationship("Automation", back_populates="actions")
+    device = db.relationship("Device")
