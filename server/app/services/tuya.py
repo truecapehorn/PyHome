@@ -53,9 +53,7 @@ class TuyaClient:
             # DPS 1 to standardowy klucz ON/OFF dla większości urządzeń Tuya
             dp_index = str(device.address_index or 1)
             value = dps.get(dp_index, dps.get("1", False))
-            result = "on" if value else "off"
-            _cl.log_read_ok("tuya", device, result)
-            return result
+            return "on" if value else "off"
         except Exception as exc:
             _cl.log_read_err("tuya", device, exc)
             raise RuntimeError(f"Błąd odczytu Tuya '{device.name}': {exc}") from exc

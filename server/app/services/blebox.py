@@ -29,7 +29,6 @@ class BleBoxClient:
                 payload = response.json()
                 parsed = self._extract_state(payload, device)
                 if parsed is not None:
-                    _cl.log_read_ok("blebox", device, parsed)
                     return parsed
             except requests.RequestException:
                 continue

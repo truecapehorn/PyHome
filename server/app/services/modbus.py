@@ -44,7 +44,6 @@ class ModbusTcpClient:
                 result = self._normalize_register(payload, device)
             else:
                 raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
-            _cl.log_read_ok("modbus", device, result)
             return result
         except Exception as exc:
             _cl.log_read_err("modbus", device, exc)

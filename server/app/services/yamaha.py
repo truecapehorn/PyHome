@@ -41,7 +41,8 @@ def send_command(ip: str, port: int, xml_body: str) -> str:
         raise
 
     is_err = 'rsp="3"' in response.text or "RC>3" in response.text
-    _cl.log_yamaha_cmd(f"{ip}:{port}", xml_body[:100], response.text[:120], ok=not is_err)
+    if is_err:
+        _cl.log_yamaha_cmd(f"{ip}:{port}", xml_body[:100], response.text[:120], ok=False)
     return response.text
 
 
@@ -107,7 +108,13 @@ def set_power(amp, power: str) -> None:
         "</Main_Zone>"
         "</YAMAHA_AV>"
     )
-    send_command(amp.ip_address, amp.port, xml)
+    amp_label = f"{getattr(amp, 'name', amp.ip_address)} ({amp.ip_address}:{amp.port})"
+    try:
+        send_command(amp.ip_address, amp.port, xml)
+        _cl.log_yamaha_cmd(amp_label, f"SET Power={normalized}", "OK", ok=True)
+    except Exception as exc:
+        _cl.log_yamaha_cmd(amp_label, f"SET Power={normalized}", str(exc), ok=False)
+        raise
 
 
 def set_volume(amp, pct: int) -> None:
@@ -126,7 +133,13 @@ def set_volume(amp, pct: int) -> None:
         "</Main_Zone>"
         "</YAMAHA_AV>"
     )
-    send_command(amp.ip_address, amp.port, xml)
+    amp_label = f"{getattr(amp, 'name', amp.ip_address)} ({amp.ip_address}:{amp.port})"
+    try:
+        send_command(amp.ip_address, amp.port, xml)
+        _cl.log_yamaha_cmd(amp_label, f"SET Volume={pct}% (api={val})", "OK", ok=True)
+    except Exception as exc:
+        _cl.log_yamaha_cmd(amp_label, f"SET Volume={pct}% (api={val})", str(exc), ok=False)
+        raise
 
 
 def set_input(amp, input_name: str) -> None:
@@ -140,7 +153,13 @@ def set_input(amp, input_name: str) -> None:
         "</Main_Zone>"
         "</YAMAHA_AV>"
     )
-    send_command(amp.ip_address, amp.port, xml)
+    amp_label = f"{getattr(amp, 'name', amp.ip_address)} ({amp.ip_address}:{amp.port})"
+    try:
+        send_command(amp.ip_address, amp.port, xml)
+        _cl.log_yamaha_cmd(amp_label, f"SET Input={input_name}", "OK", ok=True)
+    except Exception as exc:
+        _cl.log_yamaha_cmd(amp_label, f"SET Input={input_name}", str(exc), ok=False)
+        raise
 
 
 def _ynca_command(ip: str, cmd: str) -> str:
@@ -233,7 +252,13 @@ def set_mute(amp, mute: bool) -> None:
         "</Main_Zone>"
         "</YAMAHA_AV>"
     )
-    send_command(amp.ip_address, amp.port, xml)
+    amp_label = f"{getattr(amp, 'name', amp.ip_address)} ({amp.ip_address}:{amp.port})"
+    try:
+        send_command(amp.ip_address, amp.port, xml)
+        _cl.log_yamaha_cmd(amp_label, f"SET Mute={state}", "OK", ok=True)
+    except Exception as exc:
+        _cl.log_yamaha_cmd(amp_label, f"SET Mute={state}", str(exc), ok=False)
+        raise
 
 
 def _pct_to_api(pct: int) -> int:

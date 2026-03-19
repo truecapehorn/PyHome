@@ -45,7 +45,6 @@ class YeelightClient:
             raise RuntimeError(f"Yeelight zwrócił nieprawidłowy stan zasilania: {power}")
 
         brightness = self._parse_brightness(props.get("bright"), default=(device.meta or {}).get("brightness", 50))
-        _cl.log_read_ok("yeelight", device, f"power={power} brightness={brightness}")
         return {"power": power, "brightness": brightness}
 
     def write_state(self, device, target_state: str) -> str:
