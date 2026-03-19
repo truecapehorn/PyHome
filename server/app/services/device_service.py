@@ -318,14 +318,34 @@ def control_device(device: Device, action: str, value: str | None = None, source
     return device
 
 
+def _update_auto_off_timestamp(device: Device, prev_state: str) -> bool:
+    """Ustawia lub usuwa auto_off_turned_on gdy stan urządzenia zmienił się zewnętrznie.
+    Zwraca True jeśli meta zostało zmienione."""
+    meta = dict(device.meta or {})
+    new_state = device.last_state
+    changed = False
+    if new_state == "on" and prev_state != "on" and meta.get("auto_off_enabled") and meta.get("auto_off_minutes", 0):
+        meta["auto_off_turned_on"] = datetime.utcnow().isoformat()
+        device.meta = meta
+        changed = True
+    elif new_state in ("off", "standby") and prev_state == "on":
+        if "auto_off_turned_on" in meta:
+            meta.pop("auto_off_turned_on", None)
+            device.meta = meta
+            changed = True
+    return changed
+
+
 def refresh_device(device: Device, source: str = "refresh") -> Device:
     if current_app.config["DEVICE_BRIDGE_MODE"] != "live":
         if device.type == "temperature_sensor" and _is_float(device.last_state):
             return device
         return device
 
+    prev_state = device.last_state
     device.last_state = _read_live_state(device)
     _sync_live_device_meta(device)
+    _update_auto_off_timestamp(device, prev_state)
     create_device_log(device, device.last_state, source=source)
     db.session.commit()
     emit_device_update(device)
@@ -355,6 +375,7 @@ def sync_live_device_states() -> dict:
             state_changed = False
             meta_changed = False
 
+            prev_state = device.last_state
             if is_yeelight_device(device):
                 status = get_yeelight_client().read_status(device)
                 live_state = str(status["power"])
@@ -375,6 +396,10 @@ def sync_live_device_states() -> dict:
                 if live_state != device.last_state:
                     device.last_state = live_state
                     state_changed = True
+
+            if state_changed:
+                if _update_auto_off_timestamp(device, prev_state):
+                    meta_changed = True
 
             if state_changed or meta_changed:
                 updated_devices.append(device)
