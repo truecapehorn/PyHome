@@ -72,6 +72,7 @@ class YeelightClient:
                 bulb.turn_on(duration=300)
             except Exception as exc:
                 raise RuntimeError(f"Nie udało się włączyć Yeelight: {device.name} ({exc})") from exc
+            self._verify_yeelight_state(bulb, device, "on")
             return {
                 "power": "on",
                 "brightness": self._parse_brightness((device.meta or {}).get("brightness"), default=50),
@@ -82,6 +83,7 @@ class YeelightClient:
                 bulb.turn_off(duration=300)
             except Exception as exc:
                 raise RuntimeError(f"Nie udało się wyłączyć Yeelight: {device.name} ({exc})") from exc
+            self._verify_yeelight_state(bulb, device, "off")
             return {
                 "power": "off",
                 "brightness": self._parse_brightness((device.meta or {}).get("brightness"), default=50),
@@ -102,3 +104,21 @@ class YeelightClient:
         except (TypeError, ValueError):
             parsed = int(default)
         return max(1, min(100, parsed))
+
+    def _verify_yeelight_state(self, bulb, device, expected: str) -> None:
+        """Weryfikuje stan po wysłaniu komendy. Daje żarówce 0.5 s, potem odczytuje."""
+        import time as _time
+        _time.sleep(0.5)
+        try:
+            props = bulb.get_properties(["power"])
+            actual = str(props.get("power", "")).strip().lower()
+            if actual in ("on", "off") and actual != expected:
+                raise RuntimeError(
+                    f"Yeelight '{device.name}' nie zmieniło stanu "
+                    f"(oczekiwano: {expected}, odczytano: {actual})"
+                )
+        except RuntimeError:
+            raise
+        except Exception:
+            # Błąd odczytu weryfikacji — nie blokuj operacji
+            pass

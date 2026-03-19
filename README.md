@@ -116,9 +116,11 @@ ss -ltnp | grep 5000 || sudo netstat -ltnp | grep 5000
 Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTERM), a jeśli proces nie odpowie, wymusi zabicie (SIGKILL). Jeżeli masz dodatkowe menedżery procesów (systemd, supervisor), rozważ użycie ich do stabilnego uruchamiania usług.
 
 
-*Ostatnia aktualizacja: 19 marca 2026*
+*Ostatnia aktualizacja: 20 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Server] Poprawka: urządzenie "wyłączone" w UI mimo fizycznego działania:** Naprawiono cztery powiązane problemy — Tuya i Yeelight teraz weryfikują stan urządzenia po wysłaniu komendy (readback 0,5 s); poller wykrywa fałszywy odczyt stanu `off` przez podwójne sprawdzenie zanim zaktualizuje bazę; harmonogram auto-off obsługuje teraz wszystkie wyjątki sprzętowe zamiast tylko `ValueError/TypeError`.
 
 - **[Client+Server] Timer auto-wyłączenia urządzenia:** Kliknięcie na nazwę urządzenia na dashboardzie otwiera modal z ustawieniami timera — pole na minuty do auto-wyłączenia (0 = brak limitu) oraz przełącznik aktywności akcji. Serwer (nowy endpoint `PATCH /api/device/<id>/timer`) zapisuje ustawienia w polu `meta` urządzenia, śledzi czas włączenia (`auto_off_turned_on`) i cyklicznie (co 30 s) wyłącza urządzenia po przekroczeniu limitu.
 - **[Client] Większy suwak głośności amplitunera:** Suwak głośności w panelu Yamaha jest teraz wyższy i lepiej dostoswany do obsługi dotykowej. Wartość wyświetlana jest w dB zamiast procentów (0% = −80 dB, 80% ≈ −3 dB). Suwaki głośności w modalu scen i harmonogramów również wyświetlają wartości w dB.

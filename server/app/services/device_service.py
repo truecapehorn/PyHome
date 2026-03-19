@@ -381,8 +381,15 @@ def sync_live_device_states() -> dict:
                 live_state = str(status["power"])
                 live_brightness = int(status["brightness"])
                 if live_state != device.last_state:
-                    device.last_state = live_state
-                    state_changed = True
+                    # Podwójne sprawdzenie przed zaakceptowaniem przejścia on→off
+                    # (chroni przed fałszywymi odczytami przy chwilowym glitchu sieci/sprzętu)
+                    if live_state in ("off", "standby") and device.last_state == "on":
+                        confirm = get_yeelight_client().read_state(device)
+                        if confirm not in ("off", "standby"):
+                            live_state = confirm
+                    if live_state != device.last_state:
+                        device.last_state = live_state
+                        state_changed = True
 
                 current_brightness = _get_device_brightness(device)
                 if live_brightness != current_brightness:
@@ -394,8 +401,14 @@ def sync_live_device_states() -> dict:
             else:
                 live_state = _read_live_state(device)
                 if live_state != device.last_state:
-                    device.last_state = live_state
-                    state_changed = True
+                    # Podwójne sprawdzenie przed zaakceptowaniem przejścia on→off
+                    if live_state in ("off", "standby") and device.last_state == "on":
+                        confirm = _read_live_state(device)
+                        if confirm not in ("off", "standby"):
+                            live_state = confirm
+                    if live_state != device.last_state:
+                        device.last_state = live_state
+                        state_changed = True
 
             if state_changed:
                 if _update_auto_off_timestamp(device, prev_state):

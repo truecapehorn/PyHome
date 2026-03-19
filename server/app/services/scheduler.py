@@ -366,9 +366,9 @@ def _check_auto_off_devices() -> None:
                     device.name, elapsed_minutes, int(minutes),
                 )
                 control_device(device, "set_state", "off", source="auto_off")
-        except (ValueError, TypeError) as exc:
+        except Exception as exc:
             current_app.logger.warning(
-                "[AutoOff] Błąd parsowania czasu dla '%s': %s", device.name, exc
+                "[AutoOff] Błąd dla '%s': %s", device.name, exc
             )
 
 

@@ -73,6 +73,28 @@ class TuyaClient:
             turn_on = target_state == "on"
             dp_index = device.address_index or 1
             d.set_value(dp_index, turn_on)
-            return target_state
         except Exception as exc:
             raise RuntimeError(f"Błąd sterowania Tuya '{device.name}': {exc}") from exc
+
+        # Weryfikacja: odczytaj stan po wysłaniu komendy (daj urządzeniu 0.5 s na reakcję)
+        import time as _time
+        _time.sleep(0.5)
+        try:
+            d2 = OutletDevice(dev_id=dev_id, address=device.ip_address, local_key=local_key, version=version)
+            d2.set_socketTimeout(self.timeout)
+            status = d2.status()
+            dps = status.get("dps", {})
+            actual = dps.get(str(dp_index), dps.get("1", None))
+            if actual is not None and bool(actual) != turn_on:
+                raise RuntimeError(
+                    f"Urządzenie Tuya '{device.name}' nie zmieniło stanu "
+                    f"(oczekiwano: {'on' if turn_on else 'off'}, "
+                    f"odczytano: {'on' if actual else 'off'})"
+                )
+        except RuntimeError:
+            raise
+        except Exception:
+            # Nie udało się zweryfikować — zakładamy sukces (lepsza obsługa błędu sieciowego)
+            pass
+
+        return target_state
