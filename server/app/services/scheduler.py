@@ -143,6 +143,7 @@ def _poll_yamaha_states() -> None:
 def _log_sensor_temperatures() -> None:
     from ..models import Config
     from flask import current_app as _app
+    from .device_service import create_device_error_log
     now = datetime.utcnow()
     sensors = Device.query.filter_by(type="temperature_sensor").all()
     config = Config.query.filter_by(key="sensor_log_interval").first()
@@ -153,16 +154,27 @@ def _log_sensor_temperatures() -> None:
         if last_time is not None and (now - last_time).total_seconds() < interval:
             continue
 
-        # W trybie live odczytaj aktualną temperaturę z hardware i zapisz do last_state
+        # W trybie live odczytaj aktualną temperaturę z hardware
+        # refresh_device NIE zapisuje już DeviceLog dla czujników temp — tylko aktualizuje last_state
         if mode == "live":
             try:
                 from .device_service import refresh_device
-                refresh_device(sensor, source="scheduler")
+                refresh_device(sensor, source="scheduler:temp")
                 db.session.refresh(sensor)
             except Exception as exc:
-                current_app.logger.warning(
-                    "[TempLogger] Błąd odczytu czujnika '%s': %s", sensor.name, exc
+                current_app.logger.error(
+                    "[TempLogger] Błąd komunikacji z czujnikiem '%s' (%s:%s): %s",
+                    sensor.name,
+                    getattr(sensor, "ip_address", "?"),
+                    getattr(sensor, "port", "?"),
+                    exc,
                 )
+                # Błąd komunikacji z czujnikiem zapisujemy do DeviceLog żeby był widoczny w UI
+                try:
+                    create_device_error_log(sensor, str(exc), source="scheduler:temp")
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
                 continue
 
         try:
@@ -178,10 +190,6 @@ def _log_sensor_temperatures() -> None:
             db.session.add(temp)
             db.session.commit()
             _last_temp_log[sensor.id] = now
-            current_app.logger.info(
-                "Zalogowano temperaturę %.1f°C dla czujnika '%s' (interwał: %ds)",
-                value, sensor.name, interval,
-            )
             # Sprawdź automatyzacje temperaturowe po odczycie czujnika
             try:
                 evaluate_automations_for_temperature(sensor, value)

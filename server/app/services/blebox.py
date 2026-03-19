@@ -5,6 +5,8 @@ from typing import Any
 
 import requests
 
+from . import comm_logger as _cl
+
 
 MODEL_STATE_PATHS = {
     "switchBox": ["/state", "/api/switchBox/state", "/api/switch/state"],
@@ -27,11 +29,13 @@ class BleBoxClient:
                 payload = response.json()
                 parsed = self._extract_state(payload, device)
                 if parsed is not None:
+                    _cl.log_read_ok("blebox", device, parsed)
                     return parsed
             except requests.RequestException:
                 continue
             except ValueError:
                 continue
+        _cl.log_read_err("blebox", device, "Nie udało się odczytać stanu (wszystkie URL kandydaci zawiodły)")
         raise RuntimeError(f"Nie udało się odczytać stanu urządzenia {device.name}")
 
     def write_state(self, device, target_state: str) -> str:
@@ -51,6 +55,7 @@ class BleBoxClient:
                 # Nie próbuj kolejnych kandydatów, żeby nie wysłać sprzecznego polecenia
                 # (np. /s/0 na switchBoxD może być interpretowane jako toggle przekaźnika 0).
                 if self._confirm_switch_state(device, target_state):
+                    _cl.log_write_ok("blebox", device, target_state, target_state)
                     return target_state
                 break  # polecenie wysłane, ale stan nie potwierdził się – nie ryzykuj kolejnym URL
             except requests.RequestException as exc:
@@ -58,7 +63,9 @@ class BleBoxClient:
                 continue
 
         reason = f" ({last_error})" if last_error else ""
-        raise RuntimeError(f"Nie udało się ustawić stanu urządzenia {device.name}{reason}")
+        error_msg = f"Nie udało się ustawić stanu urządzenia {device.name}{reason}"
+        _cl.log_write_err("blebox", device, target_state, error_msg)
+        raise RuntimeError(error_msg)
 
     def _build_url(self, device, path: str) -> str:
         return f"http://{device.ip_address}:{device.port}{path}"

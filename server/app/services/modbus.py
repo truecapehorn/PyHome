@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from . import comm_logger as _cl
+
 try:
     from pyModbusTCP.client import ModbusClient
 except ImportError:  # pragma: no cover - handled at runtime in live mode only
@@ -23,30 +25,37 @@ class ModbusTcpClient:
     def read_state(self, device) -> str:
         client = self._create_client(device)
         if not client.open():
+            _cl.log_connect_err("modbus", device, "client.open() zwrócił False")
             raise RuntimeError(f"Nie udało się połączyć z urządzeniem Modbus {device.name}")
 
         try:
             area, offset = self._resolve_area_and_offset(device)
             if area == "coil":
                 payload = client.read_coils(offset, 1)
-                return self._normalize_binary(payload, device)
-            if area == "discrete_input":
+                result = self._normalize_binary(payload, device)
+            elif area == "discrete_input":
                 payload = client.read_discrete_inputs(offset, 1)
-                return self._normalize_binary(payload, device)
-            if area == "input_register":
+                result = self._normalize_binary(payload, device)
+            elif area == "input_register":
                 payload = client.read_input_registers(offset, 1)
-                return self._normalize_register(payload, device)
-            if area == "holding_register":
+                result = self._normalize_register(payload, device)
+            elif area == "holding_register":
                 payload = client.read_holding_registers(offset, 1)
-                return self._normalize_register(payload, device)
-
-            raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
+                result = self._normalize_register(payload, device)
+            else:
+                raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
+            _cl.log_read_ok("modbus", device, result)
+            return result
+        except Exception as exc:
+            _cl.log_read_err("modbus", device, exc)
+            raise
         finally:
             client.close()
 
     def write_state(self, device, target_state: str) -> str:
         client = self._create_client(device)
         if not client.open():
+            _cl.log_connect_err("modbus", device, "client.open() zwrócił False")
             raise RuntimeError(f"Nie udało się połączyć z urządzeniem Modbus {device.name}")
 
         try:
@@ -62,7 +71,9 @@ class ModbusTcpClient:
                 result = client.write_single_coil(offset, value == 1)
                 if not result:
                     raise RuntimeError(f"Błąd zapisu Coils dla urządzenia {device.name}")
-                return "on" if value == 1 else "off"
+                actual = "on" if value == 1 else "off"
+                _cl.log_write_ok("modbus", device, target_state, actual)
+                return actual
 
             if area == "holding_register":
                 register_value = self._target_to_register(target_state)
@@ -70,10 +81,16 @@ class ModbusTcpClient:
                 if not result:
                     raise RuntimeError(f"Błąd zapisu Holding Registers dla urządzenia {device.name}")
                 if register_value in (0, 1) and device.type != "temperature_sensor":
-                    return "on" if register_value == 1 else "off"
-                return str(register_value)
+                    actual = "on" if register_value == 1 else "off"
+                else:
+                    actual = str(register_value)
+                _cl.log_write_ok("modbus", device, target_state, actual)
+                return actual
 
             raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
+        except Exception as exc:
+            _cl.log_write_err("modbus", device, target_state, exc)
+            raise
         finally:
             client.close()
 

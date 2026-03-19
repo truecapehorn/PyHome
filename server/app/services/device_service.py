@@ -11,6 +11,7 @@ from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
 from .tuya import TuyaClient, is_tuya_device
 from . import yamaha as yamaha_service
+from . import comm_logger
 
 
 def _get_config_int(key: str, default: int) -> int:
@@ -277,9 +278,25 @@ def build_dashboard_payload() -> dict:
     }
 
 
-def create_device_log(device: Device, value: str, source: str = "system") -> DeviceLog:
+def create_device_log(device: Device, value: str, source: str = "system") -> DeviceLog | None:
+    """Zapisuje wpis w DeviceLog — pomija czujniki temperatury (mają własną tabelę Temperature),
+    chyba że value zaczyna się od 'error:' (awaria komunikacji).
+    """
+    if device.type == "temperature_sensor" and not str(value).startswith("error:"):
+        return None
     log = DeviceLog(device_id=device.id, value=str(value), source=source)
     db.session.add(log)
+    return log
+
+
+def create_device_error_log(device: Device, error_msg: str, source: str = "system") -> DeviceLog:
+    """Zawsze zapisuje błąd komunikacji jako DeviceLog (niezależnie od typu urządzenia)."""
+    value = f"error:{error_msg[:100]}"
+    log = DeviceLog(device_id=device.id, value=value, source=source)
+    db.session.add(log)
+    current_app.logger.error(
+        "[DeviceError] '%s' | source=%s | %s", device.name, source, error_msg
+    )
     return log
 
 
@@ -290,7 +307,12 @@ def control_device(device: Device, action: str, value: str | None = None, source
     prev_state = device.last_state
 
     if mode == "live" and device.type != "temperature_sensor":
-        target_state = _write_live_state(device, target_state)
+        try:
+            target_state = _write_live_state(device, target_state)
+        except (RuntimeError, ValueError) as exc:
+            create_device_error_log(device, str(exc), source=source)
+            db.session.commit()
+            raise
         _sync_live_device_meta(device)
 
     if target_brightness is not None:
@@ -301,6 +323,10 @@ def control_device(device: Device, action: str, value: str | None = None, source
         meta["brightness"] = target_brightness
         device.meta = meta
         create_device_log(device, f"brightness:{target_brightness}", source=source)
+        current_app.logger.info(
+            "[StateChange] '%s' brightness=%d | prev=%s | source=%s",
+            device.name, target_brightness, prev_state, source,
+        )
     else:
         device.last_state = target_state
         meta = dict(device.meta or {})
@@ -311,6 +337,11 @@ def control_device(device: Device, action: str, value: str | None = None, source
             meta.pop("auto_off_turned_on", None)
             device.meta = meta
         create_device_log(device, target_state, source=source)
+        if target_state != prev_state:
+            current_app.logger.info(
+                "[StateChange] '%s' %s -> %s | source=%s",
+                device.name, prev_state, target_state, source,
+            )
     db.session.commit()
     emit_device_update(device)
     # Sprawdź automatyzacje wyzwalane zmianą stanu tego urządzenia
@@ -343,10 +374,21 @@ def refresh_device(device: Device, source: str = "refresh") -> Device:
         return device
 
     prev_state = device.last_state
-    device.last_state = _read_live_state(device)
+    try:
+        device.last_state = _read_live_state(device)
+    except (RuntimeError, ValueError) as exc:
+        create_device_error_log(device, str(exc), source=source)
+        db.session.commit()
+        raise
     _sync_live_device_meta(device)
     _update_auto_off_timestamp(device, prev_state)
-    create_device_log(device, device.last_state, source=source)
+    # DeviceLog tylko przy zmianie stanu (nie temp — te mają tabelę Temperature)
+    if device.last_state != prev_state:
+        create_device_log(device, device.last_state, source=source)
+        current_app.logger.info(
+            "[StateChange] '%s' %s -> %s | source=%s",
+            device.name, prev_state, device.last_state, source,
+        )
     db.session.commit()
     emit_device_update(device)
     return device
@@ -422,6 +464,12 @@ def sync_live_device_states() -> dict:
             if state_changed:
                 if _update_auto_off_timestamp(device, prev_state):
                     meta_changed = True
+                # Zmiana stanu z zewnątrz (fizyczny przełącznik / inna aplikacja)
+                create_device_log(device, device.last_state, source="poller:external")
+                current_app.logger.info(
+                    "[StateChange] '%s' %s -> %s | source=poller:external",
+                    device.name, prev_state, device.last_state,
+                )
 
             if state_changed or meta_changed:
                 updated_devices.append(device)
@@ -432,6 +480,9 @@ def sync_live_device_states() -> dict:
                     "device_name": device.name,
                     "error": str(exc),
                 }
+            )
+            current_app.logger.warning(
+                "[Poller] Błąd odczytu '%s': %s", device.name, exc
             )
 
     if updated_devices:

@@ -1,5 +1,6 @@
 server/instance/
 server/.env
+server/logs/
 __pycache__/
 *.pyc
 # Srodowisko wirtualne - kazda platforma tworzy je lokalnie

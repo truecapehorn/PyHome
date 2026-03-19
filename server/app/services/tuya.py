@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
+from . import comm_logger as _cl
+
 
 TUYA_MODELS = {
     "Tuya Smart Switch",
@@ -51,8 +53,11 @@ class TuyaClient:
             # DPS 1 to standardowy klucz ON/OFF dla większości urządzeń Tuya
             dp_index = str(device.address_index or 1)
             value = dps.get(dp_index, dps.get("1", False))
-            return "on" if value else "off"
+            result = "on" if value else "off"
+            _cl.log_read_ok("tuya", device, result)
+            return result
         except Exception as exc:
+            _cl.log_read_err("tuya", device, exc)
             raise RuntimeError(f"Błąd odczytu Tuya '{device.name}': {exc}") from exc
 
     def write_state(self, device, target_state: str) -> str:
@@ -74,6 +79,7 @@ class TuyaClient:
             dp_index = device.address_index or 1
             d.set_value(dp_index, turn_on)
         except Exception as exc:
+            _cl.log_write_err("tuya", device, target_state, exc)
             raise RuntimeError(f"Błąd sterowania Tuya '{device.name}': {exc}") from exc
 
         # Weryfikacja: odczytaj stan po wysłaniu komendy (daj urządzeniu 0.5 s na reakcję)
@@ -86,15 +92,18 @@ class TuyaClient:
             dps = status.get("dps", {})
             actual = dps.get(str(dp_index), dps.get("1", None))
             if actual is not None and bool(actual) != turn_on:
-                raise RuntimeError(
+                err = (
                     f"Urządzenie Tuya '{device.name}' nie zmieniło stanu "
                     f"(oczekiwano: {'on' if turn_on else 'off'}, "
                     f"odczytano: {'on' if actual else 'off'})"
                 )
+                _cl.log_write_err("tuya", device, target_state, err)
+                raise RuntimeError(err)
+            _cl.log_write_ok("tuya", device, target_state, target_state)
         except RuntimeError:
             raise
         except Exception:
             # Nie udało się zweryfikować — zakładamy sukces (lepsza obsługa błędu sieciowego)
-            pass
+            _cl.log_write_ok("tuya", device, target_state, "(weryfikacja niedostępna)")
 
         return target_state

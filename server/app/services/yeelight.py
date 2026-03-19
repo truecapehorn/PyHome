@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib
 
+from . import comm_logger as _cl
+
 
 YEELIGHT_MODELS = {
     "Yeelight LED Bulb 1S",
@@ -34,16 +36,17 @@ class YeelightClient:
         try:
             props = bulb.get_properties(["power", "bright"])
         except Exception as exc:
+            _cl.log_read_err("yeelight", device, exc)
             raise RuntimeError(f"Nie udało się odczytać stanu Yeelight: {device.name} ({exc})") from exc
 
         power = str(props.get("power", "")).strip().lower()
         if power not in {"on", "off"}:
+            _cl.log_read_err("yeelight", device, f"Nieprawidłowy stan zasilania: {power!r}")
             raise RuntimeError(f"Yeelight zwrócił nieprawidłowy stan zasilania: {power}")
 
-        return {
-            "power": power,
-            "brightness": self._parse_brightness(props.get("bright"), default=(device.meta or {}).get("brightness", 50)),
-        }
+        brightness = self._parse_brightness(props.get("bright"), default=(device.meta or {}).get("brightness", 50))
+        _cl.log_read_ok("yeelight", device, f"power={power} brightness={brightness}")
+        return {"power": power, "brightness": brightness}
 
     def write_state(self, device, target_state: str) -> str:
         status = self.write_status(device, target_state)
@@ -64,15 +67,19 @@ class YeelightClient:
                 bulb.turn_on(duration=300)
                 bulb.set_brightness(brightness, duration=180)
             except Exception as exc:
+                _cl.log_write_err("yeelight", device, target_state, exc)
                 raise RuntimeError(f"Nie udało się ustawić jasności Yeelight: {device.name} ({exc})") from exc
+            _cl.log_write_ok("yeelight", device, target_state, f"on brightness={brightness}")
             return {"power": "on", "brightness": brightness}
 
         if normalized == "on":
             try:
                 bulb.turn_on(duration=300)
             except Exception as exc:
+                _cl.log_write_err("yeelight", device, target_state, exc)
                 raise RuntimeError(f"Nie udało się włączyć Yeelight: {device.name} ({exc})") from exc
             self._verify_yeelight_state(bulb, device, "on")
+            _cl.log_write_ok("yeelight", device, target_state, "on")
             return {
                 "power": "on",
                 "brightness": self._parse_brightness((device.meta or {}).get("brightness"), default=50),
@@ -82,8 +89,10 @@ class YeelightClient:
             try:
                 bulb.turn_off(duration=300)
             except Exception as exc:
+                _cl.log_write_err("yeelight", device, target_state, exc)
                 raise RuntimeError(f"Nie udało się wyłączyć Yeelight: {device.name} ({exc})") from exc
             self._verify_yeelight_state(bulb, device, "off")
+            _cl.log_write_ok("yeelight", device, target_state, "off")
             return {
                 "power": "off",
                 "brightness": self._parse_brightness((device.meta or {}).get("brightness"), default=50),

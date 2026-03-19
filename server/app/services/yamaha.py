@@ -6,6 +6,8 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+from . import comm_logger as _cl
+
 YAMAHA_INPUTS = [
     "HDMI1", "HDMI2", "HDMI3", "HDMI4", "HDMI5", "HDMI6",
     "AV1", "AV2", "AV3", "AV4", "AV5", "AV6",
@@ -29,16 +31,17 @@ def _build_url(ip: str, port: int) -> str:
 
 def send_command(ip: str, port: int, xml_body: str) -> str:
     """Wysyła komendę XML do amplitunera i zwraca treść odpowiedzi."""
-    import logging
     url = _build_url(ip, port)
     headers = {"Content-Type": "text/xml"}
-    response = requests.post(url, data=xml_body.encode("utf-8"), headers=headers, timeout=_TIMEOUT)
-    response.raise_for_status()
-    # Loguj jeśli Yamaha zwróciła błąd w XML (rsp!="0")
-    if 'rsp="3"' in response.text or "RC>3" in response.text:
-        logging.getLogger(__name__).warning(
-            "[Yamaha] Błąd odpowiedzi XML | CMD: %s | RSP: %s", xml_body[:120], response.text[:200]
-        )
+    try:
+        response = requests.post(url, data=xml_body.encode("utf-8"), headers=headers, timeout=_TIMEOUT)
+        response.raise_for_status()
+    except Exception as exc:
+        _cl.log_yamaha_cmd(f"{ip}:{port}", xml_body[:100], str(exc), ok=False)
+        raise
+
+    is_err = 'rsp="3"' in response.text or "RC>3" in response.text
+    _cl.log_yamaha_cmd(f"{ip}:{port}", xml_body[:100], response.text[:120], ok=not is_err)
     return response.text
 
 
@@ -78,7 +81,11 @@ def get_status(amp) -> dict:
             "input": current_input,
             "mute": mute,
         }
-    except Exception:
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "[Yamaha] get_status błąd dla %s:%s – %s", amp.ip_address, amp.port, exc
+        )
         return {
             "power": amp.last_power,
             "volume_api": amp.last_volume,
