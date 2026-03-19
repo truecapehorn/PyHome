@@ -339,7 +339,7 @@ def _auto_off_loop(app) -> None:
                     db.session.rollback()
             except Exception:
                 pass
-        socketio.sleep(30)
+        socketio.sleep(10)  # co 10 s zamiast 30 s – mniejsze przekroczenie timera
 
 
 def _check_auto_off_devices() -> None:
@@ -366,6 +366,7 @@ def _check_auto_off_devices() -> None:
                     device.name, elapsed_minutes, int(minutes),
                 )
                 control_device(device, "set_state", "off", source="auto_off")
+                current_app.logger.info("[AutoOff] Wyłączono '%s' pomyślnie.", device.name)
         except Exception as exc:
             current_app.logger.warning(
                 "[AutoOff] Błąd dla '%s': %s", device.name, exc

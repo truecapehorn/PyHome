@@ -47,8 +47,12 @@ class BleBoxClient:
             try:
                 response = self.session.get(url, timeout=self.timeout)
                 response.raise_for_status()
+                # Polecenie przyjęte (HTTP 2xx) – to właściwy format URL dla tego urządzenia.
+                # Nie próbuj kolejnych kandydatów, żeby nie wysłać sprzecznego polecenia
+                # (np. /s/0 na switchBoxD może być interpretowane jako toggle przekaźnika 0).
                 if self._confirm_switch_state(device, target_state):
                     return target_state
+                break  # polecenie wysłane, ale stan nie potwierdził się – nie ryzykuj kolejnym URL
             except requests.RequestException as exc:
                 last_error = exc
                 continue
@@ -133,7 +137,8 @@ class BleBoxClient:
 
     def _confirm_switch_state(self, device, expected_state: str) -> bool:
         state_url = self._build_url(device, "/state")
-        for _ in range(3):
+        # 10 prób × 0.25 s = 2.5 s – wystarczające okno dla wolniejszego sprzętu
+        for _ in range(10):
             try:
                 response = self.session.get(state_url, timeout=self.timeout)
                 response.raise_for_status()

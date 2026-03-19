@@ -381,11 +381,15 @@ def sync_live_device_states() -> dict:
                 live_state = str(status["power"])
                 live_brightness = int(status["brightness"])
                 if live_state != device.last_state:
-                    # Podwójne sprawdzenie przed zaakceptowaniem przejścia on→off
+                    # Podwójne sprawdzenie przed zaakceptowaniem zmiany stanu
                     # (chroni przed fałszywymi odczytami przy chwilowym glitchu sieci/sprzętu)
                     if live_state in ("off", "standby") and device.last_state == "on":
                         confirm = get_yeelight_client().read_state(device)
                         if confirm not in ("off", "standby"):
+                            live_state = confirm
+                    elif live_state == "on" and device.last_state in ("off", "standby"):
+                        confirm = get_yeelight_client().read_state(device)
+                        if confirm != "on":
                             live_state = confirm
                     if live_state != device.last_state:
                         device.last_state = live_state
@@ -401,10 +405,15 @@ def sync_live_device_states() -> dict:
             else:
                 live_state = _read_live_state(device)
                 if live_state != device.last_state:
-                    # Podwójne sprawdzenie przed zaakceptowaniem przejścia on→off
+                    # Podwójne sprawdzenie przed zaakceptowaniem zmiany stanu
+                    # (chroni przed fałszywymi odczytami przy chwilowym glitchu sprzętu)
                     if live_state in ("off", "standby") and device.last_state == "on":
                         confirm = _read_live_state(device)
                         if confirm not in ("off", "standby"):
+                            live_state = confirm
+                    elif live_state == "on" and device.last_state in ("off", "standby"):
+                        confirm = _read_live_state(device)
+                        if confirm != "on":
                             live_state = confirm
                     if live_state != device.last_state:
                         device.last_state = live_state
