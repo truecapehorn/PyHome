@@ -815,7 +815,7 @@ def config_page():
     device_poll_cfg      = _ensure("device_state_poll_interval",  "2",   "Interwał pollingu urządzeń (s)")
     weather_poll_cfg     = _ensure("weather_poll_interval",      "1800", "Interwał odświeżania pogody (s)")
     dashboard_logs_cfg   = _ensure("dashboard_logs_limit",        "12",  "Ilość logów na dashboardzie")
-    yamaha_max_vol_cfg   = _ensure("yamaha_max_volume",           "80",  "Maksymalna głośność Yamaha (%)")
+    yamaha_max_vol_cfg   = _ensure("yamaha_max_volume",           "80",  "Maksymalna głośność Amplituner (% wewnętrznie)")
 
     # --- Toggles ---
     yamaha_cfg     = _ensure("yamaha_enabled",     "1", "Włącz amplituner Yamaha")
@@ -831,12 +831,21 @@ def config_page():
             ("device_state_poll_interval", device_poll_cfg,   1),
             ("weather_poll_interval",     weather_poll_cfg,   60),
             ("dashboard_logs_limit",      dashboard_logs_cfg, 1),
-            ("yamaha_max_volume",         yamaha_max_vol_cfg, 10),
         ]
         for field_name, cfg_obj, min_val in numeric_fields:
             raw = request.form.get(field_name, "").strip()
             if raw.isdigit() and int(raw) >= min_val:
                 cfg_obj.value = raw
+
+        # Max głośność Amplituner: podawana w dB, przeliczana na % do zapisu
+        raw_db = request.form.get("yamaha_max_volume_db", "").strip()
+        try:
+            db_val = float(raw_db)
+            pct_val = max(0, min(100, round((db_val + 80) / 0.96)))
+            if pct_val >= 0:
+                yamaha_max_vol_cfg.value = str(pct_val)
+        except (ValueError, TypeError):
+            pass
 
         # Toggles
         yamaha_cfg.value    = "1" if request.form.get("yamaha_enabled") == "1" else "0"
@@ -855,6 +864,7 @@ def config_page():
         weather_poll_cfg=weather_poll_cfg,
         dashboard_logs_cfg=dashboard_logs_cfg,
         yamaha_max_vol_cfg=yamaha_max_vol_cfg,
+        yamaha_max_vol_db=round(-80 + 0.96 * (int(yamaha_max_vol_cfg.value) if yamaha_max_vol_cfg.value.isdigit() else 80), 1),
         yamaha_cfg=yamaha_cfg,
         blebox_cfg=blebox_cfg,
         yeelight_cfg=yeelight_cfg,

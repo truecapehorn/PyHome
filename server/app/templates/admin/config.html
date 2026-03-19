@@ -59,12 +59,12 @@
     </div>
 
     <div class="cfg-row">
-      <label for="yamaha_max_volume">Max głośność Yamaha</label>
+      <label for="yamaha_max_volume_db">Max głośność Amplituner</label>
       <div class="cfg-input">
-        <input type="number" min="10" max="100" name="yamaha_max_volume" id="yamaha_max_volume" value="{{ yamaha_max_vol_cfg.value }}" required>
-        <span class="cfg-unit">%</span>
+        <input type="number" min="-80" max="-3" step="1" name="yamaha_max_volume_db" id="yamaha_max_volume_db" value="{{ yamaha_max_vol_db }}" required>
+        <span class="cfg-unit">dB</span>
       </div>
-      <small>Górny limit głośności amplitunera (zabezpieczenie).</small>
+      <small>Górny limit głośności amplitunera (zabezpieczenie). 0%=−80 dB, 80%≈−3 dB.</small>
     </div>
 
     <!-- ===== Widoczność modułów ===== -->

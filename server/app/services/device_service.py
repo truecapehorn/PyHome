@@ -287,6 +287,7 @@ def control_device(device: Device, action: str, value: str | None = None, source
     target_state = resolve_target_state(device, action, value)
     mode = current_app.config["DEVICE_BRIDGE_MODE"]
     target_brightness = _extract_target_brightness(target_state)
+    prev_state = device.last_state
 
     if mode == "live" and device.type != "temperature_sensor":
         target_state = _write_live_state(device, target_state)
@@ -294,13 +295,21 @@ def control_device(device: Device, action: str, value: str | None = None, source
 
     if target_brightness is not None:
         device.last_state = "on"
-        device.meta = {
-            **(device.meta or {}),
-            "brightness": target_brightness,
-        }
+        meta = dict(device.meta or {})
+        if prev_state != "on":
+            meta["auto_off_turned_on"] = datetime.utcnow().isoformat()
+        meta["brightness"] = target_brightness
+        device.meta = meta
         create_device_log(device, f"brightness:{target_brightness}", source=source)
     else:
         device.last_state = target_state
+        meta = dict(device.meta or {})
+        if target_state == "on" and prev_state != "on":
+            meta["auto_off_turned_on"] = datetime.utcnow().isoformat()
+            device.meta = meta
+        elif target_state in ("off", "standby") and prev_state == "on":
+            meta.pop("auto_off_turned_on", None)
+            device.meta = meta
         create_device_log(device, target_state, source=source)
     db.session.commit()
     emit_device_update(device)

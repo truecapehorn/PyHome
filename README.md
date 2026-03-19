@@ -116,9 +116,13 @@ ss -ltnp | grep 5000 || sudo netstat -ltnp | grep 5000
 Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTERM), a jeśli proces nie odpowie, wymusi zabicie (SIGKILL). Jeżeli masz dodatkowe menedżery procesów (systemd, supervisor), rozważ użycie ich do stabilnego uruchamiania usług.
 
 
-*Ostatnia aktualizacja: 16 marca 2026*
+*Ostatnia aktualizacja: 19 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Client+Server] Timer auto-wyłączenia urządzenia:** Kliknięcie na nazwę urządzenia na dashboardzie otwiera modal z ustawieniami timera — pole na minuty do auto-wyłączenia (0 = brak limitu) oraz przełącznik aktywności akcji. Serwer (nowy endpoint `PATCH /api/device/<id>/timer`) zapisuje ustawienia w polu `meta` urządzenia, śledzi czas włączenia (`auto_off_turned_on`) i cyklicznie (co 30 s) wyłącza urządzenia po przekroczeniu limitu.
+- **[Client] Większy suwak głośności amplitunera:** Suwak głośności w panelu Yamaha jest teraz wyższy i lepiej dostoswany do obsługi dotykowej. Wartość wyświetlana jest w dB zamiast procentów (0% = −80 dB, 80% ≈ −3 dB). Suwaki głośności w modalu scen i harmonogramów również wyświetlają wartości w dB.
+- **[Server] Konfiguracja max głośności Amplituner w dB:** Pole „Max głośność Amplituner" na stronie konfiguracji serwera przyjmuje teraz wartości w dB (np. −3 dB) zamiast procentów. Wewnętrzne przeliczanie dB ↔ % odbywa się transparentnie.
 
 - **[Client+Server] Wyświetlanie pogody:** serwer cyklicznie (co 30 min) pobiera aktualną pogodę i 5-dniową prognozę z Open-Meteo API (bezpłatne, bez klucza) na podstawie adresu domu geokodowanego przez Nominatim. Widget pogody (ikona, temperatura, opis, wiatr, wilgotność) wyświetlany jest w nagłówku dashboardu klienta. Kliknięcie otwiera modal z kartą "Dziś" i siatką 5-dniowej prognozy. Dane pushowane przez Socket.IO (`weather:update`); endpoint `GET /api/weather` udostępnia cache serwera.
 - **[Server] Nastawianie częstotliwości FM przez YNCA TCP (port 50000) dla Yamaha RX-V671:** Yamaha RX-V671 nie obsługuje HTTP XML dla tunera (400 Bad Request). Nowy serwis YNCA przez TCP port 50000 (`@TUN:BAND=FM`, `@TUN:FMFREQ={val}`) umożliwia poprawne nastawianie i odczyt częstotliwości radiowej z dokładnością do 0,1 MHz.

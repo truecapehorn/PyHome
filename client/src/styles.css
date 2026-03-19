@@ -270,6 +270,53 @@ body {
   display: block;
 }
 
+/* Klikalny przycisk nazwy urządzenia */
+.device-name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  display: block;
+  width: 100%;
+  transition: color 0.15s;
+}
+
+.device-name-btn:hover {
+  color: #a5b4fc;
+}
+
+.device-name-btn.has-timer {
+  color: #fb923c;
+}
+
+.device-name-btn.has-timer:hover {
+  color: #fdba74;
+}
+
+.timer-badge {
+  font-size: 0.72rem;
+  font-weight: 500;
+  background: rgba(251, 146, 60, 0.18);
+  color: #fb923c;
+  border-radius: 999px;
+  padding: 1px 6px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* Podpowiedź w formularzu */
+.form-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--muted, #94a3b8);
+}
+
 .device-card p,
 .schedule-card p {
   margin: 4px 0 0;
@@ -653,6 +700,10 @@ body {
   width: min(820px, 100%);
 }
 
+.modal-box-narrow {
+  width: min(420px, 100%);
+}
+
 .modal-header {
   display: flex;
   justify-content: space-between;
@@ -863,11 +914,43 @@ body.modal-open {
   align-items: center;
   gap: 10px;
   font-size: 0.85rem;
+  flex-wrap: wrap;
 }
 
 .yamaha-volume-slider {
   flex: 1;
   accent-color: #6366f1;
+  height: 36px;
+  cursor: pointer;
+  min-width: 120px;
+  writing-mode: horizontal-tb;
+  appearance: auto;
+}
+
+/* Thumb i track dla Webkit (Chrome/Safari) */
+.yamaha-volume-slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+.yamaha-volume-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+}
+
+/* Track dla Firefox */
+.yamaha-volume-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.yamaha-volume-value {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #a5b4fc;
 }
 
 .yamaha-input-row {

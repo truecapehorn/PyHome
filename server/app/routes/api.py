@@ -101,6 +101,29 @@ def post_device_control(device_id: int):
     return jsonify(build_device_payload(device))
 
 
+@api_bp.patch("/device/<int:device_id>/timer")
+def patch_device_timer(device_id: int):
+    """Zapisuje ustawienia auto-wyłączenia (timer) dla urządzenia."""
+    device = Device.query.get_or_404(device_id)
+    payload = request.get_json(silent=True) or {}
+    meta = dict(device.meta or {})
+
+    minutes = payload.get("auto_off_minutes")
+    if minutes is not None:
+        try:
+            meta["auto_off_minutes"] = max(0, int(minutes))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Nieprawidłowa wartość minut."}), 400
+
+    enabled = payload.get("auto_off_enabled")
+    if enabled is not None:
+        meta["auto_off_enabled"] = bool(enabled)
+
+    device.meta = meta
+    db.session.commit()
+    return jsonify(build_device_payload(device))
+
+
 @api_bp.post("/device/<int:device_id>/temperature")
 def post_device_temperature(device_id: int):
     device = Device.query.get_or_404(device_id)

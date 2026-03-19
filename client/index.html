@@ -380,6 +380,35 @@
     </div>
   </div>
 
+  <!-- Modal: Timer urządzenia (auto-wyłączenie) -->
+  <div id="modal-device-timer" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2 id="modal-device-timer-title">Ustawienia urządzenia</h2>
+        <button class="modal-close" data-close="modal-device-timer">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="device-timer-form" class="editor-form">
+          <input type="hidden" id="device-timer-id">
+          <div class="form-group">
+            <label for="device-timer-minutes">Auto-wyłączenie po (minuty)</label>
+            <input type="number" id="device-timer-minutes" class="form-input" min="0" max="1440" step="1" placeholder="0 = brak limitu">
+            <small class="form-hint">Urządzenie wyłączy się automatycznie po podanej liczbie minut od włączenia. Wpisz 0, aby wyłączyć timer.</small>
+          </div>
+          <div class="form-group">
+            <label class="form-checkbox-label">
+              <input type="checkbox" id="device-timer-enabled"> Akcja aktywna
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+            <button type="button" class="ghost-button" data-close="modal-device-timer">Anuluj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <script src="src/socket.io.min.js"></script>
   <script src="src/config.js"></script>

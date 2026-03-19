@@ -26,6 +26,7 @@ def start_scheduler(app) -> None:
     socketio.start_background_task(_device_state_poller_loop, app)
     socketio.start_background_task(_yamaha_poller_loop, app)
     socketio.start_background_task(_weather_poller_loop, app)
+    socketio.start_background_task(_auto_off_loop, app)
 
 
 def _scheduler_loop(app) -> None:
@@ -317,6 +318,58 @@ def _weather_poller_loop(app) -> None:
             logging.getLogger(__name__).warning("[WeatherPoller] Błąd: %s", exc)
             interval = 1800
         socketio.sleep(interval)
+
+
+# ---------------------------------------------------------------------------
+# Pętla auto-wyłączania urządzeń (timer)
+# ---------------------------------------------------------------------------
+
+
+def _auto_off_loop(app) -> None:
+    """Wyłącza urządzenia, które były włączone dłużej niż skonfigurowany czas (timer auto-off)."""
+    while True:
+        try:
+            with app.app_context():
+                _check_auto_off_devices()
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("[AutoOff] Błąd: %s", exc)
+            try:
+                with app.app_context():
+                    db.session.rollback()
+            except Exception:
+                pass
+        socketio.sleep(30)
+
+
+def _check_auto_off_devices() -> None:
+    """Sprawdza urządzenia z włączonym timerem i wyłącza te, które przekroczyły limit czasu."""
+    now = datetime.utcnow()
+    devices = Device.query.filter(Device.last_state == "on").all()
+
+    for device in devices:
+        meta = device.meta or {}
+        if not meta.get("auto_off_enabled"):
+            continue
+        minutes = meta.get("auto_off_minutes", 0)
+        if not minutes or int(minutes) <= 0:
+            continue
+        turned_on_str = meta.get("auto_off_turned_on")
+        if not turned_on_str:
+            continue
+        try:
+            turned_on = datetime.fromisoformat(turned_on_str)
+            elapsed_minutes = (now - turned_on).total_seconds() / 60
+            if elapsed_minutes >= int(minutes):
+                current_app.logger.info(
+                    "[AutoOff] Wyłączam '%s' (włączone %.1f min, limit: %d min)",
+                    device.name, elapsed_minutes, int(minutes),
+                )
+                control_device(device, "set_state", "off", source="auto_off")
+        except (ValueError, TypeError) as exc:
+            current_app.logger.warning(
+                "[AutoOff] Błąd parsowania czasu dla '%s': %s", device.name, exc
+            )
 
 
 def _refresh_weather() -> None:

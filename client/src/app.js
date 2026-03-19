@@ -26,6 +26,13 @@ const DEVICE_STATE_POLL_INTERVAL_MS = 12000; // Interwał odpytywania stanów ur
 const FULL_DASHBOARD_REFRESH_INTERVAL_MS = 45000; // Co jaki czas odświeżać cały dashboard, nawet bez zdarzeń (np. dla aktualizacji statystyk).
 const DEVICE_STATE_POLL_COOLDOWN_AFTER_CONTROL_MS = 1500;
 
+// Konwersja % (0–80) na wartość w dB dla amplitunera Yamaha.
+// Wzór: dB = -80 + 0.96 * pct (kalibracja: 0%=-80dB, 80%=-3dB)
+function volPctToDb(pct) {
+  const db = -80 + 0.96 * Number(pct);
+  return Math.round(db * 2) / 2; // zaokrągl do 0.5 dB
+}
+
 // Cache referencji do elementów DOM, żeby nie wyszukiwać ich wielokrotnie.
 const elements = {
   shell: document.querySelector(".shell"),
@@ -49,6 +56,7 @@ const elements = {
   modalGroupEditor: document.getElementById("modal-group-editor"),
   modalYamaha: document.getElementById("modal-yamaha"),
   modalWeather: document.getElementById("modal-weather"),
+  modalDeviceTimer: document.getElementById("modal-device-timer"),
   groupsList: document.getElementById("groups-list"),
   automationsList: document.getElementById("automations-list"),
   modalAutomationEditor: document.getElementById("modal-automation-editor"),
@@ -81,6 +89,12 @@ document.getElementById("add-scene-button").addEventListener("click", () => open
 document.getElementById("add-schedule-button").addEventListener("click", () => openScheduleEditor(null));
 document.getElementById("add-group-button").addEventListener("click", () => openGroupEditor(null));
 document.getElementById("add-automation-button").addEventListener("click", () => openAutomationEditor(null));
+
+// Formularz timera urządzenia.
+document.getElementById("device-timer-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await saveDeviceTimer();
+});
 
 // Zamknięcie modala przez przycisk ✕.
 document.querySelectorAll(".modal-close[data-close]").forEach((btn) => {
@@ -362,11 +376,15 @@ function renderDevice(device) {
   // Flagi sterują klasami CSS i typem dostępnych akcji.
   const active = device.last_state === "on";
   const sensor = device.type === "temperature_sensor";
+  const timerEnabled = device.meta?.auto_off_enabled && device.meta?.auto_off_minutes > 0;
+  const nameEl = sensor
+    ? `<strong>${device.name}</strong>`
+    : `<button type="button" class="device-name-btn ${timerEnabled ? "has-timer" : ""}" data-device-id="${device.id}" data-device-name="${device.name}" data-action="open-timer" title="Ustawienia timera">${device.name}${timerEnabled ? ` <span class="timer-badge">⏱${device.meta.auto_off_minutes}min</span>` : ""}</button>`;
 
   return `
     <article class="device-card ${active ? "is-on" : ""} ${sensor ? "is-sensor" : ""}">
       <div>
-        <strong>${device.name}</strong>
+        ${nameEl}
         <p>${labelForType(device.type)} • ${device.controller_name}</p>
       </div>
       <div class="device-footer ${sensor ? "has-status" : "is-control-only"}">
@@ -443,6 +461,13 @@ function bindRoomControls() {
     if (button.dataset.action === "open-chart") {
       button.addEventListener("click", () => {
         openTemperatureModal(button.dataset.deviceId, button.dataset.deviceName);
+      });
+      return;
+    }
+
+    if (button.dataset.action === "open-timer") {
+      button.addEventListener("click", () => {
+        openDeviceTimerModal(button.dataset.deviceId, button.dataset.deviceName);
       });
       return;
     }
@@ -1132,6 +1157,52 @@ function closeModal(modalEl) {
 }
 
 // ============================================================
+// Device timer modal (auto-off)
+// ============================================================
+
+function openDeviceTimerModal(deviceId, deviceName) {
+  // Szukamy aktualnych ustawień z załadowanego stanu
+  let currentMeta = {};
+  for (const room of state.rooms) {
+    for (const device of room.devices) {
+      if (String(device.id) === String(deviceId)) {
+        currentMeta = device.meta || {};
+        break;
+      }
+    }
+  }
+
+  const titleEl = document.getElementById("modal-device-timer-title");
+  if (titleEl) titleEl.textContent = deviceName || "Ustawienia urządzenia";
+
+  document.getElementById("device-timer-id").value = deviceId;
+  document.getElementById("device-timer-minutes").value = currentMeta.auto_off_minutes ?? 0;
+  document.getElementById("device-timer-enabled").checked = !!currentMeta.auto_off_enabled;
+
+  openModal(elements.modalDeviceTimer);
+}
+
+async function saveDeviceTimer() {
+  const deviceId = document.getElementById("device-timer-id").value;
+  const minutes = Number(document.getElementById("device-timer-minutes").value);
+  const enabled = document.getElementById("device-timer-enabled").checked;
+
+  try {
+    const updated = await api(`/device/${deviceId}/timer`, {
+      method: "PATCH",
+      body: JSON.stringify({ auto_off_minutes: minutes, auto_off_enabled: enabled }),
+    });
+    // Zaktualizuj stan lokalnie
+    upsertDevice(updated);
+    closeModal(elements.modalDeviceTimer);
+    showNotice("Ustawienia timera zapisane.", "success");
+  } catch (error) {
+    showNotice(`Nie udało się zapisać ustawień: ${error.message}`, "error");
+    console.error(error);
+  }
+}
+
+// ============================================================
 // Schedules modal
 // ============================================================
 
@@ -1224,7 +1295,7 @@ function renderYamahaAmpCard(amp) {
           value="${vol}"
           aria-label="Głośność amplitunera ${amp.name}"
         >
-        <span class="yamaha-volume-value" id="yamaha-vol-val-${amp.id}">${vol}%</span>
+        <span class="yamaha-volume-value" id="yamaha-vol-val-${amp.id}">${volPctToDb(vol)} dB</span>
       </div>
       <div class="yamaha-input-row">
         <label class="yamaha-input-label" for="yamaha-input-${amp.id}">Wejście</label>
@@ -1279,7 +1350,7 @@ function bindYamahaControls() {
   container.querySelectorAll(".yamaha-volume-slider").forEach((slider) => {
     const valEl = document.getElementById(`yamaha-vol-val-${slider.dataset.ampId}`);
     slider.addEventListener("input", () => {
-      if (valEl) valEl.textContent = `${slider.value}%`;
+      if (valEl) valEl.textContent = `${volPctToDb(slider.value)} dB`;
     });
     slider.addEventListener("change", async () => {
       try {
@@ -1596,7 +1667,7 @@ async function openSceneEditor(sceneId) {
                 </div>
                 <label class="yamaha-vol-inline">
                   Głośność: <input type="range" name="scene_yamaha_vol_${amp.id}" min="0" max="80" value="${volPct}" class="yamaha-inline-slider">
-                  <span class="yamaha-inline-vol-val">${volPct}%</span>
+                  <span class="yamaha-inline-vol-val">${volPctToDb(volPct)} dB</span>
                 </label>
               </div>
             </div>
@@ -1611,7 +1682,7 @@ async function openSceneEditor(sceneId) {
     });
     yamahaEl.querySelectorAll(".yamaha-inline-slider").forEach((slider) => {
       const valEl = slider.nextElementSibling;
-      slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+      slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${volPctToDb(slider.value)} dB`; });
     });
     yamahaEl.querySelectorAll(".yamaha-input-sel").forEach((sel) => {
       const ampId = sel.dataset.ampId;
@@ -1831,8 +1902,8 @@ async function openScheduleEditor(scheduleId) {
                   <input type="number" name="sched_yamaha_freq_${amp.id}" min="87.5" max="108.0" step="0.1" value="${tunerFreq}" class="form-select-inline yamaha-freq-input">
                 </div>
                 <label class="yamaha-vol-inline">
-                  Głośność: <input type="range" name="sched_yamaha_vol_${amp.id}" min="0" max="80" value="${volPct}" class="yamaha-inline-slider">
-                  <span class="yamaha-inline-vol-val">${volPct}%</span>
+                  Głośność: <input type="range" name="sched_yamaha_vol_${amp.id}" min="0" max="80" value="${volPct}" class="yamaha-sched-inline-slider">
+                  <span class="yamaha-inline-vol-val">${volPctToDb(volPct)} dB</span>
                 </label>
               </div>
             </div>
@@ -1844,9 +1915,9 @@ async function openScheduleEditor(scheduleId) {
       const sub = item?.querySelector(".yamaha-sub-controls");
       cb.addEventListener("change", () => sub?.classList.toggle("hidden", !cb.checked));
     });
-    yamahaEl.querySelectorAll(".yamaha-inline-slider").forEach((slider) => {
+    yamahaEl.querySelectorAll(".yamaha-sched-inline-slider").forEach((slider) => {
       const valEl = slider.nextElementSibling;
-      slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+      slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${volPctToDb(slider.value)} dB`; });
     });
     yamahaEl.querySelectorAll(".yamaha-sched-input-sel").forEach((sel) => {
       const ampId = sel.dataset.ampId;
