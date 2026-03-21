@@ -45,8 +45,9 @@ def _apply_column_migrations(app: Flask) -> None:
 
 
 def create_app() -> Flask:
-    env_path = Path(__file__).resolve().parents[1] / ".env"
-    load_dotenv(env_path)
+    # .env wczytane wcześniej w run.py; tu zostawiamy jako fallback
+    # gdy create_app() jest wywołane bez run.py (np. w testach).
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
     app = Flask(__name__)

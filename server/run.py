@@ -1,3 +1,9 @@
+# Wczytaj .env PRZED importem app — klasa Config odczytuje os.getenv()
+# przy imporcie modułu, więc load_dotenv musi być wywołany wcześniej.
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
 # Próba użycia eventlet jako backend WSGI (pełna obsługa WebSocket).
 # Jeśli eventlet nie jest zainstalowany lub nie działa — serwer startuje
 # na Werkzeug (allow_unsafe_werkzeug=True) z polling jako fallback.
