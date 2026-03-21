@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from . import comm_logger as _cl
@@ -19,10 +20,26 @@ AREA_RANGES = {
 
 
 class ModbusTcpClient:
+    _RETRY_COUNT = 2        # łączna liczba prób = 1 + _RETRY_COUNT
+    _RETRY_DELAY = 0.4      # sekund między próbami
+
     def __init__(self, timeout: float = 2.5) -> None:
         self.timeout = timeout
 
     def read_state(self, device) -> str:
+        last_exc: Exception | None = None
+        for attempt in range(1 + self._RETRY_COUNT):
+            try:
+                return self._read_state_once(device)
+            except RuntimeError as exc:
+                last_exc = exc
+                if attempt < self._RETRY_COUNT:
+                    time.sleep(self._RETRY_DELAY)
+        assert last_exc is not None
+        _cl.log_read_err("modbus", device, last_exc)
+        raise last_exc
+
+    def _read_state_once(self, device) -> str:
         client = self._create_client(device)
         if not client.open():
             _cl.log_connect_err("modbus", device, "client.open() zwrócił False")
@@ -45,8 +62,7 @@ class ModbusTcpClient:
             else:
                 raise RuntimeError(f"Nieobsługiwany obszar Modbus: {area}")
             return result
-        except Exception as exc:
-            _cl.log_read_err("modbus", device, exc)
+        except Exception:
             raise
         finally:
             client.close()
