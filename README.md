@@ -159,6 +159,18 @@ Po połączeniu wejdź w przeglądarce telefonu na `http://100.64.12.34:5001` �
 
 ---
 
+#### Ograniczenia Tailscale
+
+Kilka praktycznych rzeczy, o których warto pamiętać przy używaniu Tailscale:
+
+- Wymaga internetu do autoryzacji i zarządzania (control plane). Po autoryzacji urządzenia mogą łączyć się P2P, ale logowanie i panel zarządzania działają przez serwery Tailscale.
+- Darmowy plan ma limity (liczba urządzeń, brak zaawansowanych ACL/SSO); funkcje enterprise są płatne.
+- Jeśli bezpośrednie P2P nie jest możliwe (symetryczny NAT), ruch może iść przez relay (DERP) — większe opóźnienia i przesył przez serwery Tailscale.
+- Subnet routing i exit node wymagają dodatkowej konfiguracji i mogą wystawić część sieci lokalnej — używaj ostrożnie reguł firewall.
+- Tailscale nie wystawia publicznych, certyfikowanych URL (jeśli potrzebujesz publicznego HTTPS → użyj Cloudflare Tunnel lub reverse proxy + Let's Encrypt).
+- Niektóre protokoły multicast/rozgłoszeniowe lub specyficzne usługi sieciowe mogą nie działać bez dodatkowej konfiguracji.
+
+
 ### Konfiguracja `client/src/config.js`
 
 Plik `config.js` automatycznie wybiera właściwy adres serwera w zależności od tego, skąd otwarto stronę:
