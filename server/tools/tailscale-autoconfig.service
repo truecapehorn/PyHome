@@ -1,0 +1,12 @@
+[Unit]
+Description=Tailscale auto-config (one-shot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=no
+ExecStart=/usr/local/bin/tailscale_autoconfig.sh
+
+[Install]
+WantedBy=multi-user.target
