@@ -430,6 +430,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Potrzebuje wiekszego (wyższego) suwaka głośności w amplitunerze. 
 - [x]  Chciałbym aby ten suwak był wyskalowany w dB. Teraz 0% = -80dB, 10% = -70dB 50% = -32dB, 80% = -3dB, Patrz jeszcze ustawienie Max głośność Yamaha w konfiguracji na stronie serwera, tez trzeba zadawac w dB. (Możesz zmienic ta nazwe na Max głośność Amplituner)
 - [ ]  Dodać możliwość zadania jasności dla lamp z tą możliwość (dimmer), przy tworzeniu harmonogramu i scen i akcji.
-- [ ]  Dla protokou modbus ustaw domyślnie port 502
-- [ ]  Daj domyslne sortowanie tabeli device po ID. I jak zmienie te sortowanie to jak odswierze strone to aby pamietało ostanie sortowanie.
-- [ ]  Dla urzadzen takich jak czujniki temperatury dac mozliwosc skalowania czytanej wartosci. no jezeli odczytuje wartosc 1234 to chce na dashbordzie wyswietlic 1.234 lub 123.4 lub 12.34. Dodac nowy typ odpowiedni do czytania nie tylko czujników tempperatury ale np.wartosci z mierników energii, parametrow fotowltaiki i wszystkich innych wartości liczbowych. Dodac tez tam skalowanie odczytanych lub zadanych wartości. A propo zadanych dac mozliwosc wcytwywania do urządzeń na jakiś adres wartosci z poziomu daschbord.
+- [ ]  Dla serwera:
+  - [ ]  Dla protokou modbus ustaw domyślnie port 502
+  - [ ]  Daj domyslne sortowanie tabeli device po ID. I jak zmienie te sortowanie to jak odswierze strone to aby pamietało ostanie sortowanie.
+  - [ ]  Dla urzadzen takich jak czujniki temperatury dac mozliwosc skalowania czytanej wartosci. no jezeli odczytuje wartosc 1234 to chce na dashbordzie wyswietlic 1.234 lub 123.4 lub 12.34. Dodac nowy typ odpowiedni do czytania nie tylko czujników tempperatury ale np.wartosci z mierników energii, parametrow fotowltaiki i wszystkich innych wartości liczbowych. Dodac tez tam skalowanie odczytanych lub zadanych wartości. A propo zadanych dac mozliwosc wczytwywania do urządzeń na jakiś adres wartosci z poziomu daschbord.

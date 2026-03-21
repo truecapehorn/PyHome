@@ -110,7 +110,7 @@ def rooms_edit(room_id: int):
 
 @admin_bp.get("/devices")
 def devices_table():
-    devices = Device.query.order_by(Device.name.asc()).all()
+    devices = Device.query.order_by(Device.id.asc()).all()
     return render_template("admin/devices.html", devices=devices, **_layout_context())
 
 
@@ -341,6 +341,10 @@ def create_device():
         tuya_device_id=request.form.get("tuya_device_id", ""),
         tuya_local_key=request.form.get("tuya_local_key", ""),
         tuya_version=request.form.get("tuya_version", "3.3"),
+        modbus_scale=request.form.get("modbus_scale"),
+        modbus_offset=request.form.get("modbus_offset"),
+        value_unit=request.form.get("value_unit", ""),
+        value_precision=request.form.get("value_precision", type=int) or 1,
     )
 
     device = Device(
@@ -406,6 +410,10 @@ def update_device(device_id: int):
         tuya_device_id=request.form.get("tuya_device_id", (device.meta or {}).get("tuya_device_id", "")),
         tuya_local_key=request.form.get("tuya_local_key", (device.meta or {}).get("tuya_local_key", "")),
         tuya_version=request.form.get("tuya_version", (device.meta or {}).get("tuya_version", "3.3")),
+        modbus_scale=request.form.get("modbus_scale", (device.meta or {}).get("modbus_scale")),
+        modbus_offset=request.form.get("modbus_offset", (device.meta or {}).get("modbus_offset")),
+        value_unit=request.form.get("value_unit", (device.meta or {}).get("value_unit", "")),
+        value_precision=request.form.get("value_precision", type=int) or (device.meta or {}).get("value_precision", 1),
         existing_meta=device.meta,
     )
     db.session.commit()
@@ -656,6 +664,8 @@ def delete_group(group_id: int):
 def _build_capabilities(device_type: str) -> list[str]:
     if device_type == "temperature_sensor":
         return ["read"]
+    if device_type == "analog_sensor":
+        return ["read", "write"]
     return ["read", "toggle", "turn_on", "turn_off"]
 
 
@@ -713,6 +723,10 @@ def _build_device_meta(
     tuya_device_id: str = "",
     tuya_local_key: str = "",
     tuya_version: str = "3.3",
+    modbus_scale: str | None = None,
+    modbus_offset: str | None = None,
+    value_unit: str = "",
+    value_precision: int = 1,
     existing_meta: dict | None = None,
 ) -> dict:
     meta = {
@@ -743,9 +757,21 @@ def _build_device_meta(
         meta.pop("tuya_version", None)
         meta["channel_index"] = address_index
 
-    if device_type == "temperature_sensor":
+    if device_type in ("temperature_sensor", "analog_sensor"):
         meta["refresh_interval_seconds"] = refresh_interval_seconds
         meta.pop("button_mode", None)
+        if modbus_scale is not None:
+            try:
+                meta["modbus_scale"] = float(modbus_scale)
+            except (TypeError, ValueError):
+                pass
+        if modbus_offset is not None:
+            try:
+                meta["modbus_offset"] = float(modbus_offset)
+            except (TypeError, ValueError):
+                pass
+        meta["value_unit"] = value_unit or ""
+        meta["value_precision"] = max(0, min(6, int(value_precision or 1)))
         return meta
 
     meta["button_mode"] = _parse_button_mode(button_mode)

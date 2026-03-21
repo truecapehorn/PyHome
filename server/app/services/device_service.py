@@ -310,7 +310,7 @@ def control_device(device: Device, action: str, value: str | None = None, source
     target_brightness = _extract_target_brightness(target_state)
     prev_state = device.last_state
 
-    if mode == "live" and device.type != "temperature_sensor":
+    if mode == "live" and device.type not in ("temperature_sensor",):
         try:
             target_state = _write_live_state(device, target_state)
         except (RuntimeError, ValueError) as exc:
@@ -584,8 +584,8 @@ def emit_device_update(device: Device) -> None:
 
 
 def resolve_target_state(device: Device, action: str, value: str | None) -> str:
-    if device.type == "temperature_sensor" and action != "refresh":
-        raise ValueError("Czujnik temperatury nie obsługuje sterowania")
+    if device.type in ("temperature_sensor", "analog_sensor") and action not in ("refresh", "set_state"):
+        raise ValueError("Czujnik nie obsługuje tego typu sterowania")
 
     if action in {"set_brightness", "dim_up", "dim_down"}:
         current_brightness = _get_device_brightness(device)

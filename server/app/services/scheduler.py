@@ -145,7 +145,7 @@ def _log_sensor_temperatures() -> None:
     from flask import current_app as _app
     from .device_service import create_device_error_log
     now = datetime.utcnow()
-    sensors = Device.query.filter_by(type="temperature_sensor").all()
+    sensors = Device.query.filter(Device.type.in_(("temperature_sensor", "analog_sensor"))).all()
     config = Config.query.filter_by(key="sensor_log_interval").first()
     interval = int(config.value) if config and config.value.isdigit() else 5
     mode = _app.config.get("DEVICE_BRIDGE_MODE", "mock")
@@ -186,7 +186,8 @@ def _log_sensor_temperatures() -> None:
             )
             continue
         try:
-            temp = Temperature(device_id=sensor.id, value=value, unit="C")
+            unit = (sensor.meta or {}).get("value_unit", "C") or "C"
+            temp = Temperature(device_id=sensor.id, value=value, unit=unit)
             db.session.add(temp)
             db.session.commit()
             _last_temp_log[sensor.id] = now

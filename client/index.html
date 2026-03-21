@@ -409,6 +409,30 @@
     </div>
   </div>
 
+  <!-- Modal: Wpisz wartość do urządzenia -->
+  <div id="modal-write-value" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2 id="modal-write-value-title">Wpisz wartość</h2>
+        <button class="modal-close" data-close="modal-write-value">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="write-value-form" class="editor-form">
+          <input type="hidden" id="write-value-device-id">
+          <div class="form-group">
+            <label for="write-value-input">Wartość do wpisania (0–65535)</label>
+            <input type="number" id="write-value-input" class="form-input" min="0" max="65535" step="1" placeholder="np. 1234" required>
+            <small class="form-hint">Surowa wartość rejestru Holding Register.</small>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Wyślij</button>
+            <button type="button" class="ghost-button" data-close="modal-write-value">Anuluj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <script src="src/socket.io.min.js"></script>
   <script src="src/config.js"></script>

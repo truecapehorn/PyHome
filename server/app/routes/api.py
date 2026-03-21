@@ -509,7 +509,7 @@ def control_group(group_id: int):
 
 @api_bp.get("/devices-list")
 def devices_list():
-    devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
+    devices = Device.query.filter(Device.type.notin_(("temperature_sensor", "analog_sensor"))).order_by(Device.name.asc()).all()
     return jsonify([{"id": d.id, "name": d.name, "room_id": d.room_id, "meta": d.meta or {}} for d in devices])
 
 

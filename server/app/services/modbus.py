@@ -119,7 +119,7 @@ class ModbusTcpClient:
         if inferred is not None:
             return inferred, self._address_to_offset(address, inferred)
 
-        default_area = "input_register" if device.type == "temperature_sensor" else "coil"
+        default_area = "input_register" if device.type in ("temperature_sensor", "analog_sensor") else "coil"
         return default_area, max(address, 0)
 
     def _address_to_offset(self, address: int, area: str) -> int:
@@ -146,7 +146,8 @@ class ModbusTcpClient:
             raise RuntimeError(f"Brak danych rejestru z urządzenia {device.name}")
 
         raw_value = int(payload[0])
-        if raw_value in (0, 1) and device.type != "temperature_sensor":
+        is_sensor = device.type in ("temperature_sensor", "analog_sensor")
+        if raw_value in (0, 1) and not is_sensor:
             return "on" if raw_value == 1 else "off"
 
         meta = device.meta or {}
@@ -155,12 +156,8 @@ class ModbusTcpClient:
         offset = self._to_float(meta.get("modbus_offset"), default=0.0)
         value = (raw_value * scale) + offset
 
-        if device.type == "temperature_sensor":
-            return f"{value:.1f}"
-
-        if float(value).is_integer():
-            return str(int(value))
-        return f"{value:.3f}".rstrip("0").rstrip(".")
+        precision = int(meta.get("value_precision", 1) if is_sensor else 3)
+        return f"{value:.{precision}f}".rstrip("0").rstrip(".")
 
     def _target_to_binary(self, target_state: str) -> int:
         normalized = str(target_state).strip().lower()

@@ -72,13 +72,19 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    restoreSortState(headers, storageKey);
+    restoreSortState(headers, storageKey, table);
   });
 });
 
-function restoreSortState(headers, storageKey) {
+function restoreSortState(headers, storageKey, table) {
   const rawState = localStorage.getItem(storageKey);
   if (!rawState) {
+    // Domyślne sortowanie po pierwszej kolumnie (ID) rosnąco
+    const firstSortable = Array.from(headers).find((h) => h.classList.contains("sortable"));
+    if (firstSortable) {
+      firstSortable.click();
+      if (firstSortable.dataset.sortDir !== "asc") firstSortable.click();
+    }
     return;
   }
 

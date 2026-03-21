@@ -86,12 +86,31 @@
         <option value="heater">Grzejnik</option>
         <option value="kettle">Czajnik</option>
         <option value="temperature_sensor">Czujnik temperatury</option>
+        <option value="analog_sensor">Czujnik analogowy / miernik</option>
       </select>
     </label>
     <label id="refresh-interval-field">
       <span>Interwał odświeżania czujnika (sekundy)</span>
       <input type="number" name="refresh_interval_seconds" value="45" min="5" max="3600">
       <small class="hint">Zalecane dla Wi-Fi LAN: 10-60 s.</small>
+    </label>
+    <label id="modbus-scale-field">
+      <span>Skala odczytu (mnożnik)</span>
+      <input type="text" name="modbus_scale" value="1">
+      <small class="hint">Surowa wartość × skala + offset = wyświetlana wartość. Np. 0.1, 0.01, 0.001</small>
+    </label>
+    <label id="modbus-offset-field">
+      <span>Offset odczytu</span>
+      <input type="text" name="modbus_offset" value="0">
+    </label>
+    <label id="value-unit-field">
+      <span>Jednostka</span>
+      <input type="text" name="value_unit" value="" placeholder="np. kWh, V, A, W, °C">
+      <small class="hint">Jednostka wyświetlana na dashboardzie obok wartości.</small>
+    </label>
+    <label id="value-precision-field">
+      <span>Precyzja (miejsca po przecinku)</span>
+      <input type="number" name="value_precision" value="1" min="0" max="6">
     </label>
     <div class="form-actions"><button type="submit">Zapisz</button></div>
   </form>
@@ -110,23 +129,43 @@
     const tuyaDeviceIdField = document.getElementById("tuya-device-id-field");
     const tuyaLocalKeyField = document.getElementById("tuya-local-key-field");
     const tuyaVersionField = document.getElementById("tuya-version-field");
+    const modbusScaleField = document.getElementById("modbus-scale-field");
+    const modbusOffsetField = document.getElementById("modbus-offset-field");
+    const valueUnitField = document.getElementById("value-unit-field");
+    const valuePrecisionField = document.getElementById("value-precision-field");
     if (!typeInput || !protocolInput || !refreshField || !buttonModeField || !channelIndexField || !modbusRegisterField || !modbusAreaField) {
       return;
     }
+
+    const portInput = document.querySelector('input[name="port"]');
+    let lastAutoPort = null;
 
     const updateFieldVisibility = () => {
       const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
       const isModbus = String(protocolInput.value || "").trim().toLowerCase() === "modbus_tcp";
       const isTuya = String(protocolInput.value || "").trim().toLowerCase() === "tuya";
-      refreshField.hidden = !isSensor;
-      buttonModeField.hidden = isSensor;
       channelIndexField.hidden = isModbus;
       modbusRegisterField.hidden = !isModbus;
       modbusAreaField.hidden = !isModbus;
       if (tuyaDeviceIdField) tuyaDeviceIdField.hidden = !isTuya;
       if (tuyaLocalKeyField) tuyaLocalKeyField.hidden = !isTuya;
       if (tuyaVersionField) tuyaVersionField.hidden = !isTuya;
-      if (channelIndexLabel) channelIndexLabel.textContent = isTuya ? "DPS Index (Tuya)" : "Kanał (BleBox)";
+      if (channelIndexLabel) channelIndexLabel.textContent = isTuya ? "DPS Index (Tuya)" : "Kanał (BleBox)";      const isSensorType = isSensor || String(typeInput.value || "").trim().toLowerCase() === "analog_sensor";
+      refreshField.hidden = !isSensorType;
+      buttonModeField.hidden = isSensorType;
+      if (modbusScaleField) modbusScaleField.hidden = !isSensorType;
+      if (modbusOffsetField) modbusOffsetField.hidden = !isSensorType;
+      if (valueUnitField) valueUnitField.hidden = !isSensorType;
+      if (valuePrecisionField) valuePrecisionField.hidden = !isSensorType;      if (portInput) {
+        const currentPort = portInput.value;
+        if (isModbus && (currentPort === "80" || currentPort === "" || currentPort === String(lastAutoPort))) {
+          portInput.value = "502";
+          lastAutoPort = 502;
+        } else if (!isModbus && currentPort === "502") {
+          portInput.value = "80";
+          lastAutoPort = 80;
+        }
+      }
     };
 
     typeInput.addEventListener("input", updateFieldVisibility);

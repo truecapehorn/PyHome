@@ -57,6 +57,7 @@ const elements = {
   modalYamaha: document.getElementById("modal-yamaha"),
   modalWeather: document.getElementById("modal-weather"),
   modalDeviceTimer: document.getElementById("modal-device-timer"),
+  modalWriteValue: document.getElementById("modal-write-value"),
   groupsList: document.getElementById("groups-list"),
   automationsList: document.getElementById("automations-list"),
   modalAutomationEditor: document.getElementById("modal-automation-editor"),
@@ -94,6 +95,10 @@ document.getElementById("add-automation-button").addEventListener("click", () =>
 document.getElementById("device-timer-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   await saveDeviceTimer();
+});
+document.getElementById("write-value-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await sendWriteValue();
 });
 
 // Zamknięcie modala przez przycisk ✕.
@@ -375,7 +380,7 @@ function renderRooms() {
 function renderDevice(device) {
   // Flagi sterują klasami CSS i typem dostępnych akcji.
   const active = device.last_state === "on";
-  const sensor = device.type === "temperature_sensor";
+  const sensor = device.type === "temperature_sensor" || device.type === "analog_sensor";
   const timerEnabled = device.meta?.auto_off_enabled && device.meta?.auto_off_minutes > 0;
   const nameEl = sensor
     ? `<strong>${device.name}</strong>`
@@ -395,11 +400,18 @@ function renderDevice(device) {
 }
 
 function renderSensorActions(device) {
+  const isAnalog = device.type === "analog_sensor";
+  const isWritable = isAnalog && device.meta?.modbus_area === "holding_register";
   // Czujnik ma ręczne odświeżenie pomiaru oraz kliknięcie otwiera wykres.
-  return `
-    <button class="small-button sensor-chart-btn" data-device-id="${device.id}" data-device-name="${device.name}" data-action="open-chart" title="Pokaż wykres">📈</button>
-    <button class="small-button" data-device-id="${device.id}" data-action="refresh">Odśwież</button>
-  `;
+  let html = '';
+  if (device.type === "temperature_sensor") {
+    html += `<button class="small-button sensor-chart-btn" data-device-id="${device.id}" data-device-name="${device.name}" data-action="open-chart" title="Pokaż wykres">📈</button>`;
+  }
+  if (isWritable) {
+    html += `<button class="small-button" data-device-id="${device.id}" data-device-name="${device.name}" data-action="write-value" title="Wpisz wartość">✏️</button>`;
+  }
+  html += `<button class="small-button" data-device-id="${device.id}" data-action="refresh">Odśwież</button>`;
+  return html;
 }
 
 function renderRelayActions(device) {
@@ -468,6 +480,13 @@ function bindRoomControls() {
     if (button.dataset.action === "open-timer") {
       button.addEventListener("click", () => {
         openDeviceTimerModal(button.dataset.deviceId, button.dataset.deviceName);
+      });
+      return;
+    }
+
+    if (button.dataset.action === "write-value") {
+      button.addEventListener("click", () => {
+        openWriteValueModal(button.dataset.deviceId, button.dataset.deviceName);
       });
       return;
     }
@@ -1198,6 +1217,38 @@ async function saveDeviceTimer() {
     showNotice("Ustawienia timera zapisane.", "success");
   } catch (error) {
     showNotice(`Nie udało się zapisać ustawień: ${error.message}`, "error");
+    console.error(error);
+  }
+}
+
+// ============================================================
+// Write Value modal (analog_sensor → holding_register)
+// ============================================================
+
+function openWriteValueModal(deviceId, deviceName) {
+  const titleEl = document.getElementById("modal-write-value-title");
+  if (titleEl) titleEl.textContent = deviceName || "Wpisz wartość";
+  document.getElementById("write-value-device-id").value = deviceId;
+  document.getElementById("write-value-input").value = "";
+  openModal(elements.modalWriteValue);
+}
+
+async function sendWriteValue() {
+  const deviceId = document.getElementById("write-value-device-id").value;
+  const rawValue = document.getElementById("write-value-input").value.trim();
+  if (!rawValue) { showNotice("Wpisz wartość.", "error"); return; }
+
+  try {
+    const updated = await api(`/device/${deviceId}/control`, {
+      method: "POST",
+      body: JSON.stringify({ action: "set_state", value: rawValue }),
+    });
+    upsertDevice(updated);
+    renderRooms();
+    closeModal(elements.modalWriteValue);
+    showNotice("Wartość wysłana.", "success");
+  } catch (error) {
+    showNotice(`Błąd zapisu wartości: ${error.message}`, "error");
     console.error(error);
   }
 }
@@ -2255,7 +2306,7 @@ async function openAutomationEditor(autoId) {
 
   // Wypełnij listę urządzeń docelowych (akcje) z osobnym selectem on/off
   actionsListEl.innerHTML = allDevices
-    .filter((d) => d.type !== "temperature_sensor")
+    .filter((d) => d.type !== "temperature_sensor" && d.type !== "analog_sensor")
     .map((d) => {
       const checked = selectedActions.has(d.id);
       const targetState = selectedActions.get(d.id) || "on";
@@ -2437,9 +2488,13 @@ function formatDate(value) {
 }
 
 function formatState(device) {
-  // Dla czujnika pokazujemy wartość temperatury, dla reszty etykietę stanu.
+  // Dla czujnika pokazujemy wartość z jednostką, dla reszty etykietę stanu.
   if (device.type === "temperature_sensor") {
     return `${device.last_state}°C`;
+  }
+  if (device.type === "analog_sensor") {
+    const unit = device.meta?.value_unit || "";
+    return unit ? `${device.last_state} ${unit}` : device.last_state;
   }
   return device.last_state === "on" ? "Włączone" : "Wyłączone";
 }
@@ -2451,6 +2506,7 @@ function labelForType(type) {
     fan: "Wentylacja",
     heater: "CO",
     temperature_sensor: "Czujnik",
+    analog_sensor: "Miernik",
     stove: "Piec"
   };
   return map[type] || type;
