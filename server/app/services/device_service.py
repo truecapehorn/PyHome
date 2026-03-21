@@ -305,6 +305,8 @@ def create_device_error_log(device: Device, error_msg: str, source: str = "syste
 
 
 def control_device(device: Device, action: str, value: str | None = None, source: str = "client") -> Device:
+    if not getattr(device, "enabled", True):
+        raise ValueError(f"Urządzenie '{device.name}' jest wyłączone (tryb serwisowy). Odblokuj je w panelu administracyjnym.")
     target_state = resolve_target_state(device, action, value)
     mode = current_app.config["DEVICE_BRIDGE_MODE"]
     target_brightness = _extract_target_brightness(target_state)
@@ -420,6 +422,10 @@ def sync_live_device_states() -> dict:
         try:
             state_changed = False
             meta_changed = False
+
+            # Pomijaj urządzenia wyłączone (tryb serwisowy)
+            if not getattr(device, "enabled", True):
+                continue
 
             prev_state = device.last_state
             if is_yeelight_device(device):

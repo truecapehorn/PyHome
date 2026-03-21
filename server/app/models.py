@@ -66,6 +66,7 @@ class Device(TimestampMixin, db.Model):
     priority = db.Column(db.Integer, default=5, nullable=False)
     controller_model = db.Column(db.String(80), nullable=False)
     controller_name = db.Column(db.String(120), nullable=False)
+    enabled = db.Column(db.Boolean, default=True, nullable=False)
     capabilities = db.Column(db.JSON, default=list, nullable=False)
     meta = db.Column(db.JSON, default=dict, nullable=False)
 

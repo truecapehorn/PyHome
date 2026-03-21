@@ -520,8 +520,29 @@ def devices_list():
 EXCEL_COLUMNS = [
     "id", "name", "room_name", "type", "protocol", "ip_address", "port",
     "address_index", "priority", "controller_model", "controller_name",
-    "last_state", "capabilities", "meta",
+    "last_state", "enabled",
+    # pola z meta (rozwinięte — łatwa edycja w Excelu)
+    "button_mode", "modbus_area", "refresh_interval_seconds",
+    "modbus_scale", "modbus_offset", "value_unit", "value_precision",
+    "tuya_device_id", "tuya_local_key", "tuya_version",
 ]
+
+# Opis nagłówków po polsku (tooltip/komentarz w Excelu)
+_EXCEL_HEADER_COMMENTS = {
+    "id": "ID urządzenia (tylko odczyt)",
+    "room_name": "Nazwa pomieszczenia (musi istnieć w bazie)",
+    "enabled": "Czy urządzenie aktywne? TRUE/FALSE",
+    "button_mode": "bistable / monostable / smooth",
+    "modbus_area": "coil / discrete_input / input_register / holding_register",
+    "refresh_interval_seconds": "Interwał odczytu czujnika [s]",
+    "modbus_scale": "Mnożnik: wartość = (raw * scale) + offset",
+    "modbus_offset": "Offset: wartość = (raw * scale) + offset",
+    "value_unit": "Jednostka wartości (np. °C, kWh, A)",
+    "value_precision": "Liczba miejsc po przecinku",
+    "tuya_device_id": "Device ID z portalu Tuya IoT Platform",
+    "tuya_local_key": "Local Key z portalu Tuya IoT Platform",
+    "tuya_version": "Wersja protokołu Tuya (3.1 / 3.3 / 3.4 / 3.5)",
+}
 
 
 @api_bp.get("/devices/export")
@@ -530,6 +551,7 @@ def export_devices():
     try:
         import openpyxl
         from openpyxl.styles import Font, PatternFill, Alignment
+        from openpyxl.comments import Comment
     except ImportError:
         return jsonify({"error": "Biblioteka openpyxl nie jest zainstalowana."}), 500
 
@@ -546,23 +568,44 @@ def export_devices():
         cell.fill = header_fill
         cell.font = header_font
         cell.alignment = Alignment(horizontal="center")
+        if col_name in _EXCEL_HEADER_COMMENTS:
+            cell.comment = Comment(_EXCEL_HEADER_COMMENTS[col_name], "PyHome")
 
     for row_idx, device in enumerate(devices, start=2):
         room_name = device.room.name if device.room else ""
-        import json
+        meta = device.meta or {}
         row = [
-            device.id, device.name, room_name, device.type, device.protocol,
-            device.ip_address, device.port, device.address_index, device.priority,
-            device.controller_model, device.controller_name, device.last_state,
-            json.dumps(device.capabilities, ensure_ascii=False) if device.capabilities else "",
-            json.dumps(device.meta, ensure_ascii=False) if device.meta else "",
+            device.id,
+            device.name,
+            room_name,
+            device.type,
+            device.protocol,
+            device.ip_address,
+            device.port,
+            device.address_index,
+            device.priority,
+            device.controller_model,
+            device.controller_name,
+            device.last_state,
+            bool(getattr(device, "enabled", True)),
+            # meta — flattened
+            meta.get("button_mode", ""),
+            meta.get("modbus_area", ""),
+            meta.get("refresh_interval_seconds", ""),
+            meta.get("modbus_scale", ""),
+            meta.get("modbus_offset", ""),
+            meta.get("value_unit", ""),
+            meta.get("value_precision", ""),
+            meta.get("tuya_device_id", ""),
+            meta.get("tuya_local_key", ""),
+            meta.get("tuya_version", ""),
         ]
         for col_idx, value in enumerate(row, start=1):
             ws.cell(row=row_idx, column=col_idx, value=value)
 
     for col in ws.columns:
         max_len = max((len(str(cell.value or "")) for cell in col), default=10)
-        ws.column_dimensions[col[0].column_letter].width = min(max_len + 4, 40)
+        ws.column_dimensions[col[0].column_letter].width = min(max_len + 4, 45)
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -602,13 +645,37 @@ def import_devices():
 
     header = [str(h).strip().lower() if h else "" for h in rows[0]]
 
-    def col(row, name):
+    def col(row, name, default=None):
         try:
-            return row[header.index(name)]
+            v = row[header.index(name)]
+            return v if v is not None else default
         except (ValueError, IndexError):
+            return default
+
+    def _safe_int(v, default=0):
+        try:
+            return int(v) if v is not None else default
+        except (TypeError, ValueError):
+            return default
+
+    def _safe_float(v):
+        if v is None or str(v).strip() == "":
+            return None
+        try:
+            return float(v)
+        except (TypeError, ValueError):
             return None
 
-    import json as _json
+    def _safe_bool(v, default=True):
+        if v is None:
+            return default
+        if isinstance(v, bool):
+            return v
+        s = str(v).strip().lower()
+        return s not in ("false", "0", "nie", "no", "n")
+
+    from ..routes.admin import _build_device_meta, _build_capabilities, _parse_refresh_interval_seconds
+
     rooms_by_name = {r.name.lower(): r for r in Room.query.all()}
     created, updated, skipped = 0, 0, 0
     errors = []
@@ -626,56 +693,62 @@ def import_devices():
             skipped += 1
             continue
 
-        def _safe_int(v, default=0):
-            try:
-                return int(v) if v is not None else default
-            except (TypeError, ValueError):
-                return default
+        device_type = str(col(row, "type") or "light")
+        protocol = str(col(row, "protocol") or "rest_http")
+        address_index = _safe_int(col(row, "address_index"), 0)
+        refresh_secs = _parse_refresh_interval_seconds(col(row, "refresh_interval_seconds"), default=45)
 
-        def _safe_json(v):
-            if not v:
-                return None
-            if isinstance(v, (dict, list)):
-                return v
-            try:
-                return _json.loads(str(v))
-            except Exception:
-                return None
+        meta = _build_device_meta(
+            device_type=device_type,
+            protocol=protocol,
+            name=name,
+            address_index=address_index,
+            button_mode=col(row, "button_mode"),
+            modbus_area=col(row, "modbus_area"),
+            refresh_interval_seconds=refresh_secs,
+            tuya_device_id=str(col(row, "tuya_device_id") or ""),
+            tuya_local_key=str(col(row, "tuya_local_key") or ""),
+            tuya_version=str(col(row, "tuya_version") or "3.3"),
+            modbus_scale=col(row, "modbus_scale"),
+            modbus_offset=col(row, "modbus_offset"),
+            value_unit=str(col(row, "value_unit") or ""),
+            value_precision=_safe_int(col(row, "value_precision"), 1),
+        )
 
         device = Device.query.filter_by(name=name, room_id=room.id).first()
         if device is None:
             device = Device(
                 name=name,
                 room_id=room.id,
-                type=str(col(row, "type") or "light"),
-                protocol=str(col(row, "protocol") or "rest_http"),
+                type=device_type,
+                protocol=protocol,
                 ip_address=str(col(row, "ip_address") or "0.0.0.0"),
                 port=_safe_int(col(row, "port"), 80),
-                address_index=_safe_int(col(row, "address_index"), 0),
+                address_index=address_index,
                 priority=_safe_int(col(row, "priority"), 5),
                 controller_model=str(col(row, "controller_model") or ""),
                 controller_name=str(col(row, "controller_name") or ""),
                 last_state="unknown",
-                capabilities=_safe_json(col(row, "capabilities")) or [],
-                meta=_safe_json(col(row, "meta")) or {},
+                enabled=_safe_bool(col(row, "enabled"), True),
+                capabilities=_build_capabilities(device_type),
+                meta=meta,
             )
             db.session.add(device)
             created += 1
         else:
-            device.type = str(col(row, "type") or device.type)
-            device.protocol = str(col(row, "protocol") or device.protocol)
+            device.type = device_type
+            device.protocol = protocol
             device.ip_address = str(col(row, "ip_address") or device.ip_address)
             device.port = _safe_int(col(row, "port"), device.port)
-            device.address_index = _safe_int(col(row, "address_index"), device.address_index)
+            device.address_index = address_index
             device.priority = _safe_int(col(row, "priority"), device.priority)
             device.controller_model = str(col(row, "controller_model") or device.controller_model)
             device.controller_name = str(col(row, "controller_name") or device.controller_name)
-            caps = _safe_json(col(row, "capabilities"))
-            if caps is not None:
-                device.capabilities = caps
-            meta = _safe_json(col(row, "meta"))
-            if meta is not None:
-                device.meta = meta
+            enabled_val = col(row, "enabled")
+            if enabled_val is not None:
+                device.enabled = _safe_bool(enabled_val, True)
+            device.capabilities = _build_capabilities(device.type)
+            device.meta = meta
             updated += 1
 
     db.session.commit()

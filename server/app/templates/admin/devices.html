@@ -3,6 +3,25 @@
 {% block title %}PyHome Server - Devices{% endblock %}
 
 {% block content %}
+<style>
+  .toggle-enabled-btn {
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: bold;
+    min-width: 56px;
+  }
+  .toggle-enabled-btn.enabled {
+    background: #2a7a2a;
+    color: #fff;
+  }
+  .toggle-enabled-btn.disabled {
+    background: #b33;
+    color: #fff;
+  }
+</style>
 <section class="panel">
   <div class="toolbar">
     <h2>Devices tabela</h2>
@@ -24,6 +43,7 @@
         <th>IP</th>
         <th>Kanał</th>
         <th>Stan</th>
+        <th>Aktywne</th>
         <th class="no-sort">Akcje</th>
       </tr>
     </thead>
@@ -37,6 +57,15 @@
         <td>{{ device.ip_address }}</td>
         <td>{{ device.address_index }}</td>
         <td>{{ device.last_state }}</td>
+        <td style="text-align:center;">
+          <form method="post" action="{{ url_for('admin.toggle_device_enabled', device_id=device.id) }}" style="display:inline;">
+            <button type="submit"
+              class="toggle-enabled-btn {% if device.enabled %}enabled{% else %}disabled{% endif %}"
+              title="{% if device.enabled %}Kliknij aby wyłączyć (serwis){% else %}Kliknij aby aktywować{% endif %}">
+              {% if device.enabled %}✔ Tak{% else %}✘ Nie{% endif %}
+            </button>
+          </form>
+        </td>
         <td class="action-row">
           <a class="btn-link secondary" href="{{ url_for('admin.devices_edit', device_id=device.id) }}">Edytuj</a>
           <form method="post" action="{{ url_for('admin.delete_device', device_id=device.id) }}" onsubmit="return confirm('Usunąć urządzenie?');">
@@ -45,7 +74,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="8">Brak urządzeń.</td></tr>
+      <tr><td colspan="9">Brak urządzeń.</td></tr>
       {% endfor %}
     </tbody>
   </table>

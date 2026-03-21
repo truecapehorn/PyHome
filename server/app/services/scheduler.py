@@ -150,6 +150,9 @@ def _log_sensor_temperatures() -> None:
     interval = int(config.value) if config and config.value.isdigit() else 5
     mode = _app.config.get("DEVICE_BRIDGE_MODE", "mock")
     for sensor in sensors:
+        # Pomijaj czujniki wyłączone (tryb serwisowy)
+        if not getattr(sensor, "enabled", True):
+            continue
         last_time = _last_temp_log.get(sensor.id)
         if last_time is not None and (now - last_time).total_seconds() < interval:
             continue

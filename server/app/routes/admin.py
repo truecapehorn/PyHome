@@ -430,6 +430,16 @@ def delete_device(device_id: int):
     return redirect(url_for("admin.devices_table"))
 
 
+@admin_bp.post("/devices/<int:device_id>/toggle-enabled")
+def toggle_device_enabled(device_id: int):
+    device = Device.query.get_or_404(device_id)
+    device.enabled = not getattr(device, "enabled", True)
+    db.session.commit()
+    status = "aktywne" if device.enabled else "wyłączone (serwis)"
+    flash(f"Urządzenie '{device.name}' jest teraz: {status}.", "success")
+    return redirect(url_for("admin.devices_table"))
+
+
 @admin_bp.post("/schedules")
 def create_schedule():
     name = request.form.get("name", "").strip()
