@@ -3,7 +3,7 @@
 //   Sieć lokalna:  192.168.1.101
 //   Tailscale VPN: 100.x.x.x  (sprawdź: tailscale ip -4 na RPi)
 const _LOCAL_HOST = "192.168.1.101";
-const _TAILSCALE_HOST = "100.x.x.x"; // <- WPISZ SWÓJ ADRES TAILSCALE RPi
+const _TAILSCALE_HOST = "100.67.73.77"; // <- WPISZ SWÓJ ADRES TAILSCALE RPi
 
 const _hostname = window.location.hostname;
 
