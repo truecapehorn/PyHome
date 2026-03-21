@@ -28,6 +28,19 @@ from ..services import weather as weather_service
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 
+def _is_valid_target_state(state: str) -> bool:
+    """Czy target_state jest poprawny: 'on', 'off' lub 'brightness:N'."""
+    if state in {"on", "off"}:
+        return True
+    if state.startswith("brightness:"):
+        try:
+            val = int(state.split(":", 1)[1])
+            return 1 <= val <= 100
+        except (IndexError, ValueError):
+            return False
+    return False
+
+
 @api_bp.before_request
 def validate_api_key():
     if request.method == "OPTIONS":
@@ -211,8 +224,16 @@ def create_schedule():
     db.session.add(schedule)
     db.session.flush()
 
-    for device_id in (data.get("device_ids") or []):
-        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+    for item in (data.get("device_ids") or []):
+        if isinstance(item, dict):
+            did = int(item["device_id"])
+            tb = item.get("target_brightness")
+        else:
+            did = int(item)
+            tb = None
+        if tb is not None:
+            tb = max(1, min(100, int(tb)))
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=did, target_brightness=tb))
     for scene_id in (data.get("scene_ids") or []):
         db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=int(scene_id)))
     for ya in (data.get("yamaha_actions") or []):
@@ -249,8 +270,16 @@ def update_schedule(schedule_id: int):
     schedule.is_enabled = bool(data.get("is_enabled", schedule.is_enabled))
 
     ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
-    for device_id in (data.get("device_ids") or []):
-        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=int(device_id)))
+    for item in (data.get("device_ids") or []):
+        if isinstance(item, dict):
+            did = int(item["device_id"])
+            tb = item.get("target_brightness")
+        else:
+            did = int(item)
+            tb = None
+        if tb is not None:
+            tb = max(1, min(100, int(tb)))
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=did, target_brightness=tb))
 
     ScheduleScene.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for scene_id in (data.get("scene_ids") or []):
@@ -304,7 +333,7 @@ def create_scene():
 
     for item in devices:
         target_state = item.get("target_state", "on")
-        if target_state not in {"on", "off"}:
+        if not _is_valid_target_state(target_state):
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=int(item["device_id"]), target_state=target_state))
 
@@ -335,7 +364,7 @@ def update_scene(scene_id: int):
     SceneDevice.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
     for item in devices:
         target_state = item.get("target_state", "on")
-        if target_state not in {"on", "off"}:
+        if not _is_valid_target_state(target_state):
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=int(item["device_id"]), target_state=target_state))
 
@@ -481,7 +510,7 @@ def control_group(group_id: int):
 @api_bp.get("/devices-list")
 def devices_list():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
-    return jsonify([{"id": d.id, "name": d.name, "room_id": d.room_id} for d in devices])
+    return jsonify([{"id": d.id, "name": d.name, "room_id": d.room_id, "meta": d.meta or {}} for d in devices])
 
 
 # ============================================================
@@ -800,7 +829,7 @@ def create_automation():
 
     for action in (data.get("actions") or []):
         target_state = action.get("target_state", "on")
-        if target_state not in {"on", "off"}:
+        if not _is_valid_target_state(target_state):
             target_state = "on"
         db.session.add(AutomationAction(
             automation_id=auto.id,
@@ -840,7 +869,7 @@ def update_automation(auto_id: int):
     AutomationAction.query.filter_by(automation_id=auto.id).delete(synchronize_session=False)
     for action in (data.get("actions") or []):
         target_state = action.get("target_state", "on")
-        if target_state not in {"on", "off"}:
+        if not _is_valid_target_state(target_state):
             target_state = "on"
         db.session.add(AutomationAction(
             automation_id=auto.id,
@@ -864,4 +893,4 @@ def delete_automation(auto_id: int):
 def all_devices_list():
     """Lista WSZYSTKICH urządzeń (w tym czujniki temperatury) — dla edytora automatyzacji."""
     devices = Device.query.order_by(Device.name.asc()).all()
-    return jsonify([{"id": d.id, "name": d.name, "type": d.type, "room_id": d.room_id} for d in devices])
+    return jsonify([{"id": d.id, "name": d.name, "type": d.type, "room_id": d.room_id, "meta": d.meta or {}} for d in devices])

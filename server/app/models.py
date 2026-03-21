@@ -145,6 +145,7 @@ class ScheduleDevice(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     schedule_id = db.Column(db.Integer, db.ForeignKey("schedule.id"), nullable=False)
     device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
+    target_brightness = db.Column(db.Integer, nullable=True)  # 1-100 dla dimmerów
 
     schedule = db.relationship("Schedule", back_populates="devices")
     device = db.relationship("Device", back_populates="schedule_links")

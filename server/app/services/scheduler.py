@@ -267,7 +267,10 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
 
     current_app.logger.info("Uruchomienie harmonogramu %s -> %s", schedule.name, state)
     for link in schedule.devices:
-        control_device(link.device, "set_state", state, source=f"schedule:{schedule.name}")
+        if state == "on" and link.target_brightness is not None:
+            control_device(link.device, "set_brightness", str(link.target_brightness), source=f"schedule:{schedule.name}")
+        else:
+            control_device(link.device, "set_state", state, source=f"schedule:{schedule.name}")
 
     if state == "on":
         for scene_link in schedule.scenes:

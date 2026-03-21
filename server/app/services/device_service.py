@@ -175,7 +175,11 @@ def build_schedule_payload(schedule: Schedule) -> dict:
         "room_id": schedule.room_id,
         "room_name": schedule.room.name if schedule.room else None,
         "devices": [
-            {"device_id": link.device_id, "device_name": link.device.name}
+            {
+                "device_id": link.device_id,
+                "device_name": link.device.name,
+                "target_brightness": link.target_brightness,
+            }
             for link in schedule.devices
         ],
         "scenes": [

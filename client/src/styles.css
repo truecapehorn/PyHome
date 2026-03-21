@@ -1071,6 +1071,45 @@ body.modal-open {
   font-size: 0.95rem;
 }
 
+/* Brightness slider inline controls */
+.brightness-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.brightness-slider-wrap.hidden {
+  display: none;
+}
+.brightness-inline-slider {
+  width: 90px;
+  accent-color: var(--primary, #6ee7b7);
+}
+.brightness-val {
+  font-size: 0.82rem;
+  color: var(--muted, #94a3b8);
+  min-width: 32px;
+  text-align: right;
+  flex: 0 !important;
+}
+.sched-bri-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted, #94a3b8);
+  cursor: pointer;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.sched-bri-toggle span {
+  flex: 0;
+}
+.sched-device-item {
+  flex-wrap: wrap;
+}
+
 /* ============================================================
    Temperature chart
    ============================================================ */

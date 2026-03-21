@@ -538,7 +538,7 @@ def create_scene():
     for device_id in device_ids:
         device_id_int = int(device_id)
         target_state = request.form.get(f"target_state_{device_id_int}", "on")
-        if target_state not in {"on", "off"}:
+        if target_state not in {"on", "off"} and not target_state.startswith("brightness:"):
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=device_id_int, target_state=target_state))
 
@@ -562,7 +562,7 @@ def update_scene(scene_id: int):
     for device_id in device_ids:
         device_id_int = int(device_id)
         target_state = request.form.get(f"target_state_{device_id_int}", "on")
-        if target_state not in {"on", "off"}:
+        if target_state not in {"on", "off"} and not target_state.startswith("brightness:"):
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=device_id_int, target_state=target_state))
 
@@ -1001,6 +1001,8 @@ def create_automation():
 
     for did in action_device_ids:
         target_state = request.form.get(f"action_state_{did}", "on")
+        if target_state not in {"on", "off"} and not target_state.startswith("brightness:"):
+            target_state = "on"
         db.session.add(AutomationAction(
             automation_id=auto.id,
             device_id=int(did),
@@ -1035,6 +1037,8 @@ def update_automation(auto_id: int):
     AutomationAction.query.filter_by(automation_id=auto.id).delete(synchronize_session=False)
     for did in action_device_ids:
         target_state = request.form.get(f"action_state_{did}", "on")
+        if target_state not in {"on", "off"} and not target_state.startswith("brightness:"):
+            target_state = "on"
         db.session.add(AutomationAction(
             automation_id=auto.id,
             device_id=int(did),

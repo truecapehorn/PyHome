@@ -1621,18 +1621,39 @@ async function openSceneEditor(sceneId) {
 
   devicesEl.innerHTML = allDevicesForScene.map((d) => {
     const checked = existingDevices[d.id] !== undefined ? "checked" : "";
-    const targetOn = (existingDevices[d.id] || "on") === "on";
+    const existState = existingDevices[d.id] || "on";
+    const isDimmer = (d.meta || {}).button_mode === "smooth";
+    const hasBrightness = existState.startsWith("brightness:");
+    const targetOn = hasBrightness || existState === "on";
+    const targetOff = existState === "off";
+    const brightnessVal = hasBrightness ? parseInt(existState.split(":")[1], 10) : 50;
+    const selectVal = hasBrightness ? "brightness" : (targetOff ? "off" : "on");
     return `
       <label class="checklist-item">
         <input type="checkbox" name="scene_device" value="${d.id}" ${checked}>
         <span>${d.name}</span>
-        <select class="form-select-inline" name="scene_device_state_${d.id}">
-          <option value="on" ${targetOn ? "selected" : ""}>Włącz</option>
-          <option value="off" ${!targetOn ? "selected" : ""}>Wyłącz</option>
+        <select class="form-select-inline scene-state-sel" name="scene_device_state_${d.id}" data-device-id="${d.id}">
+          <option value="on" ${selectVal === "on" ? "selected" : ""}>Włącz</option>
+          <option value="off" ${selectVal === "off" ? "selected" : ""}>Wyłącz</option>
+          ${isDimmer ? `<option value="brightness" ${selectVal === "brightness" ? "selected" : ""}>Jasność</option>` : ""}
         </select>
+        ${isDimmer ? `<span class="brightness-slider-wrap ${selectVal === "brightness" ? "" : "hidden"}" id="scene-brightness-wrap-${d.id}">
+          <input type="range" min="1" max="100" value="${brightnessVal}" class="brightness-inline-slider" name="scene_device_brightness_${d.id}">
+          <span class="brightness-val">${brightnessVal}%</span>
+        </span>` : ""}
       </label>
     `;
   }).join("") || `<p class="empty-hint">Brak dostępnych urządzeń.</p>`;
+
+  devicesEl.querySelectorAll(".scene-state-sel").forEach((sel) => {
+    const did = sel.dataset.deviceId;
+    const wrap = document.getElementById(`scene-brightness-wrap-${did}`);
+    sel.addEventListener("change", () => { if (wrap) wrap.classList.toggle("hidden", sel.value !== "brightness"); });
+  });
+  devicesEl.querySelectorAll(".brightness-inline-slider").forEach((slider) => {
+    const valEl = slider.nextElementSibling;
+    slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+  });
 
   if (yamahaEl) {
     yamahaEl.innerHTML = allYamahaAmps.length === 0
@@ -1700,10 +1721,17 @@ async function saveSceneFromForm() {
   const sceneId = document.getElementById("scene-editor-id").value;
   const name = document.getElementById("scene-editor-name").value.trim();
   const checkedBoxes = document.querySelectorAll("#scene-devices-list input[type=checkbox]:checked");
-  const devices = Array.from(checkedBoxes).map((cb) => ({
-    device_id: Number(cb.value),
-    target_state: document.querySelector(`[name="scene_device_state_${cb.value}"]`)?.value || "on",
-  }));
+  const devices = Array.from(checkedBoxes).map((cb) => {
+    const stateVal = document.querySelector(`[name="scene_device_state_${cb.value}"]`)?.value || "on";
+    let target_state;
+    if (stateVal === "brightness") {
+      const bri = document.querySelector(`[name="scene_device_brightness_${cb.value}"]`)?.value || "50";
+      target_state = `brightness:${bri}`;
+    } else {
+      target_state = stateVal;
+    }
+    return { device_id: Number(cb.value), target_state };
+  });
 
   const yamahaChecked = document.querySelectorAll("#scene-yamaha-list .yamaha-scene-amp-cb:checked");
   const yamaha_actions = Array.from(yamahaChecked).map((cb) => {
@@ -1815,7 +1843,7 @@ async function openScheduleEditor(scheduleId) {
   roomSelect.innerHTML = `<option value="">Globalny</option>` +
     allRoomsForSchedule.map((r) => `<option value="${r.id}">${r.name}</option>`).join("");
 
-  let selDeviceIds = new Set();
+  let selDeviceBrightness = new Map(); // device_id -> target_brightness | null
   let selSceneIds = new Set();
   let existingYamaha = {};
 
@@ -1835,7 +1863,7 @@ async function openScheduleEditor(scheduleId) {
       applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap);
       enabledInput.checked = sch.is_enabled;
       roomSelect.value = sch.room_id || "";
-      sch.devices.forEach((d) => selDeviceIds.add(d.device_id));
+      sch.devices.forEach((d) => selDeviceBrightness.set(d.device_id, d.target_brightness));
       sch.scenes.forEach((s) => selSceneIds.add(s.scene_id));
       (sch.yamaha_actions || []).forEach((ya) => { existingYamaha[ya.amp_id] = ya; });
     } catch (e) {
@@ -1856,12 +1884,37 @@ async function openScheduleEditor(scheduleId) {
     enabledInput.checked = true;
   }
 
-  devicesEl.innerHTML = allDevicesForSchedule.map((d) => `
-    <label class="checklist-item">
-      <input type="checkbox" name="sched_device" value="${d.id}" ${selDeviceIds.has(d.id) ? "checked" : ""}>
+  devicesEl.innerHTML = allDevicesForSchedule.map((d) => {
+    const checked = selDeviceBrightness.has(d.id);
+    const tb = selDeviceBrightness.get(d.id);
+    const isDimmer = d.meta?.button_mode === "smooth";
+    const hasBri = tb != null;
+    const briVal = hasBri ? tb : 50;
+    return `
+    <label class="checklist-item sched-device-item">
+      <input type="checkbox" name="sched_device" value="${d.id}" ${checked ? "checked" : ""}>
       <span>${d.name}</span>
-    </label>
-  `).join("") || `<p class="empty-hint">Brak urządzeń.</p>`;
+      ${isDimmer ? `
+        <label class="sched-bri-toggle">
+          <input type="checkbox" class="sched-bri-cb" data-device="${d.id}" ${hasBri ? "checked" : ""}>
+          <span>Jasność</span>
+        </label>
+        <span class="brightness-slider-wrap ${hasBri ? "" : "hidden"}" data-bri-wrap="${d.id}">
+          <input type="range" min="1" max="100" value="${briVal}" name="sched_device_brightness_${d.id}" class="brightness-inline-slider">
+          <span class="brightness-val">${briVal}%</span>
+        </span>
+      ` : ""}
+    </label>`;
+  }).join("") || `<p class="empty-hint">Brak urządzeń.</p>`;
+
+  devicesEl.querySelectorAll(".sched-bri-cb").forEach((cb) => {
+    const wrap = devicesEl.querySelector(`[data-bri-wrap="${cb.dataset.device}"]`);
+    cb.addEventListener("change", () => wrap?.classList.toggle("hidden", !cb.checked));
+  });
+  devicesEl.querySelectorAll(".brightness-inline-slider").forEach((slider) => {
+    const valEl = slider.nextElementSibling;
+    slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+  });
 
   scenesEl.innerHTML = allScenesForSchedule.map((s) => `
     <label class="checklist-item">
@@ -1943,7 +1996,16 @@ async function saveScheduleFromForm() {
   const stopTime = document.getElementById("schedule-editor-stop").value;
   const stopOffset = parseInt(document.getElementById("schedule-editor-stop-offset")?.value || "0", 10);
   const isEnabled = document.getElementById("schedule-editor-enabled").checked;
-  const deviceIds = Array.from(document.querySelectorAll("#schedule-devices-list input:checked")).map((cb) => Number(cb.value));
+  const deviceChecked = Array.from(document.querySelectorAll("#schedule-devices-list input[name='sched_device']:checked"));
+  const deviceIds = deviceChecked.map((cb) => {
+    const did = Number(cb.value);
+    const briCb = document.querySelector(`.sched-bri-cb[data-device="${did}"]`);
+    if (briCb && briCb.checked) {
+      const bri = Number(document.querySelector(`[name="sched_device_brightness_${did}"]`)?.value || 50);
+      return { device_id: did, target_brightness: bri };
+    }
+    return did;
+  });
   const sceneIds = Array.from(document.querySelectorAll("#schedule-scenes-list input:checked")).map((cb) => Number(cb.value));
 
   const yamahaChecked = document.querySelectorAll("#schedule-yamaha-list .yamaha-sched-amp-cb:checked");
@@ -2197,16 +2259,37 @@ async function openAutomationEditor(autoId) {
     .map((d) => {
       const checked = selectedActions.has(d.id);
       const targetState = selectedActions.get(d.id) || "on";
+      const isDimmer = d.meta?.button_mode === "smooth";
+      const isBri = targetState.startsWith("brightness:");
+      const briVal = isBri ? parseInt(targetState.split(":")[1], 10) : 50;
+      const selState = isBri ? "brightness" : targetState;
       return `
       <label class="checklist-item automation-action-item">
         <input type="checkbox" name="auto_action_device" value="${d.id}" ${checked ? "checked" : ""}>
         <span>${d.name}</span>
-        <select name="auto_action_state_${d.id}" class="form-select form-select-inline">
-          <option value="on" ${targetState === "on" ? "selected" : ""}>Włącz</option>
-          <option value="off" ${targetState === "off" ? "selected" : ""}>Wyłącz</option>
+        <select name="auto_action_state_${d.id}" class="form-select form-select-inline auto-action-state-sel" data-device="${d.id}">
+          <option value="on" ${selState === "on" ? "selected" : ""}>Włącz</option>
+          <option value="off" ${selState === "off" ? "selected" : ""}>Wyłącz</option>
+          ${isDimmer ? `<option value="brightness" ${selState === "brightness" ? "selected" : ""}>Jasność</option>` : ""}
         </select>
+        ${isDimmer ? `
+          <span class="brightness-slider-wrap ${selState === "brightness" ? "" : "hidden"}" data-auto-bri-wrap="${d.id}">
+            <input type="range" min="1" max="100" value="${briVal}" name="auto_action_brightness_${d.id}" class="brightness-inline-slider">
+            <span class="brightness-val">${briVal}%</span>
+          </span>
+        ` : ""}
       </label>`;
     }).join("") || `<p class="empty-hint">Brak dostępnych urządzeń.</p>`;
+
+  actionsListEl.querySelectorAll(".auto-action-state-sel").forEach((sel) => {
+    const wrap = actionsListEl.querySelector(`[data-auto-bri-wrap="${sel.dataset.device}"]`);
+    if (!wrap) return;
+    sel.addEventListener("change", () => wrap.classList.toggle("hidden", sel.value !== "brightness"));
+  });
+  actionsListEl.querySelectorAll(".brightness-inline-slider").forEach((slider) => {
+    const valEl = slider.nextElementSibling;
+    slider.addEventListener("input", () => { if (valEl) valEl.textContent = `${slider.value}%`; });
+  });
 
   openModal(elements.modalAutomationEditor);
 }
@@ -2221,10 +2304,17 @@ async function saveAutomationFromForm() {
     ? parseFloat(document.getElementById("automation-trigger-value").value) : null;
 
   const checkedDevices = Array.from(document.querySelectorAll("#automation-actions-list input[type=checkbox]:checked"));
-  const actions = checkedDevices.map((cb) => ({
-    device_id: Number(cb.value),
-    target_state: document.querySelector(`select[name="auto_action_state_${cb.value}"]`)?.value || "on",
-  }));
+  const actions = checkedDevices.map((cb) => {
+    const stateVal = document.querySelector(`select[name="auto_action_state_${cb.value}"]`)?.value || "on";
+    let target_state;
+    if (stateVal === "brightness") {
+      const bri = document.querySelector(`[name="auto_action_brightness_${cb.value}"]`)?.value || "50";
+      target_state = `brightness:${bri}`;
+    } else {
+      target_state = stateVal;
+    }
+    return { device_id: Number(cb.value), target_state };
+  });
 
   if (!name) {
     showNotice("Podaj nazwę akcji.", "error");
