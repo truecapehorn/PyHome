@@ -200,7 +200,7 @@ def build_log_payload(log: DeviceLog) -> dict:
     return {
         "id": log.id,
         "device_id": log.device_id,
-        "device_name": log.device.name,
+        "device_name": log.device.name if log.device else "(usunięte)",
         "value": log.value,
         "source": log.source,
         "timestamp": log.timestamp.isoformat(),
@@ -213,9 +213,9 @@ def build_dashboard_payload() -> dict:
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
-    logs = DeviceLog.query.order_by(DeviceLog.timestamp.desc()).limit(
-        _get_config_int("dashboard_logs_limit", 12)
-    ).all()
+    logs = DeviceLog.query.join(Device, DeviceLog.device_id == Device.id).order_by(
+        DeviceLog.timestamp.desc()
+    ).limit(_get_config_int("dashboard_logs_limit", 12)).all()
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
     automations = Automation.query.order_by(Automation.name.asc()).all()
 
