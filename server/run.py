@@ -1,3 +1,6 @@
+import eventlet
+eventlet.monkey_patch()
+
 from app import create_app, socketio
 
 
@@ -9,6 +12,5 @@ if __name__ == "__main__":
         app,
         host=app.config["HOST"],
         port=app.config["PORT"],
-        debug=True,
-        allow_unsafe_werkzeug=True,
+        debug=False,
     )
