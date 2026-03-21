@@ -66,6 +66,35 @@ Skrypt:
 - Klient może korzystać ze statycznego `client/src/config.js` albo z dynamicznej konfiguracji generowanej przez `client/run.py`.
 - Domyślny tryb integracji z urządzeniami to `mock`, dzięki czemu UI i logika działają bez fizycznego sprzętu.
 - Aby próbować wysyłać komendy do BleBox, ustaw `PYHOME_DEVICE_BRIDGE_MODE=live`.
+ - Konfiguracja serwera znajduje się w [server/.env.example](server/.env.example). Aby nadpisać ustawienia środowiskowe, utwórz plik `server/.env` (w katalogu `server/`) i ustaw tam zmienne, np.:
+
+```bash
+cat > server/.env <<'EOF'
+PYHOME_SECRET_KEY=change-me
+PYHOME_API_KEY=pyhome-local-key
+PYHOME_HOST=0.0.0.0
+PYHOME_PORT=5000
+PYHOME_DEVICE_BRIDGE_MODE=live
+EOF
+```
+
+- Domyślny tryb integracji z urządzeniami to `mock` — działa bez fizycznego sprzętu i jest bezpieczny do rozwoju UI oraz backendu.
+- Aby włączyć komunikację z rzeczywistymi urządzeniami, ustaw `PYHOME_DEVICE_BRIDGE_MODE=live` w `server/.env` i zrestartuj serwer, np.:
+
+```bash
+# Jeśli uruchamiasz serwer ręcznie w venv:
+python server/run.py
+
+# Lub, jeśli korzystasz z systemd (RPi):
+sudo systemctl restart pyhome.service
+```
+
+- Uwaga: zmiany w `server/.env` są wczytywane przy starcie serwera — wymagana jest ponowna inicjalizacja procesu.
+- Dla pełnej obsługi WebSocket (niższe opóźnienia i lepsze zachowanie Socket.IO) zaleca się zainstalowanie `eventlet` w środowisku serwera:
+
+```bash
+pip install eventlet
+```
 
 ## Podział ról aplikacji
 
