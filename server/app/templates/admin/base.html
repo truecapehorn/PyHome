@@ -33,6 +33,7 @@
       <a href="{{ url_for('admin.automations_table') }}">Akcje</a>
       <a href="{{ url_for('admin.yamaha_table') }}">Amplituner</a>
       <a href="{{ url_for('admin.config_page') }}">Konfiguracja</a>
+      <a href="{{ url_for('backup.backup_page') }}">Backup</a>
     </nav>
 
     {% with messages = get_flashed_messages(with_categories=true) %}

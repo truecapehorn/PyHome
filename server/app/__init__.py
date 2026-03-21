@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from .config import Config, INSTANCE_DIR
 from .extensions import db, socketio
-from .routes import admin_bp, api_bp
+from .routes import admin_bp, api_bp, backup_bp
 from .services.scheduler import start_scheduler
 from .services.seed import ensure_seed_data
 
@@ -57,6 +57,7 @@ def create_app() -> Flask:
     socketio.init_app(app, cors_allowed_origins=app.config["CORS_ORIGINS"])
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(backup_bp)
 
     with app.app_context():
         db.create_all()

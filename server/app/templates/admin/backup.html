@@ -1,0 +1,296 @@
+{% extends "admin/base.html" %}
+{% block title %}Backup danych — PyHome Server{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="section-header">
+    <h2>Backup i przywracanie danych</h2>
+    <p class="section-desc">
+      Eksportuj wszystkie dane konfiguracyjne domu do pliku JSON lub importuj wcześniej zapisany backup.
+      Import nie nadpisuje logów historycznych (DeviceLog, Temperature) — tylko dane konfiguracyjne.
+    </p>
+  </div>
+
+  <!-- ── EKSPORT ──────────────────────────────────────────────────────────── -->
+  <div class="backup-card">
+    <h3>📥 Eksport backupu</h3>
+    <p>
+      Pobierz plik JSON zawierający wszystkie dane konfiguracyjne:
+      dom, pomieszczenia, urządzenia, amplituner, sceny, harmonogramy,
+      grupy, automatyzacje, konfigurację i konta użytkowników.
+    </p>
+    <a href="{{ url_for('backup.export_backup') }}" class="btn btn-primary">
+      ⬇ Pobierz backup (JSON)
+    </a>
+  </div>
+
+  <!-- ── IMPORT ──────────────────────────────────────────────────────────── -->
+  <div class="backup-card backup-import-card">
+    <h3>📤 Import backupu</h3>
+    <p>
+      Wgraj plik backupu (.json) pobrany wcześniej z tego panelu. Import działa w dwóch trybach:
+    </p>
+    <ul class="backup-mode-list">
+      <li>
+        <strong>Tryb scalania (domyślny):</strong> Aktualizuje istniejące rekordy (według ID),
+        a brakujące dodaje. Bezpieczny — nie usuwa tego, czego nie ma w backupie.
+      </li>
+      <li>
+        <strong>Tryb pełnego przywracania:</strong> Najpierw kasuje WSZYSTKIE dane
+        konfiguracyjne, a następnie importuje dane z pliku.
+        <span class="warn-text">⚠ Operacja nieodwracalna!</span>
+      </li>
+    </ul>
+
+    <form method="post" action="{{ url_for('backup.import_backup') }}"
+          enctype="multipart/form-data" class="import-form">
+      <div class="form-row">
+        <label for="backup_file">Plik backupu (.json):</label>
+        <input type="file" id="backup_file" name="backup_file" accept=".json" required>
+      </div>
+
+      <div class="form-row checkbox-row">
+        <label class="checkbox-label">
+          <input type="checkbox" name="clear_existing" value="1" id="clear_existing"
+                 onchange="toggleClearWarning(this)">
+          <span>Pełne przywracanie — wyczyść istniejące dane przed importem</span>
+        </label>
+      </div>
+
+      <div id="clear-warning" class="clear-warning" style="display:none">
+        <strong>⚠ UWAGA:</strong> Wszystkie aktualne dane konfiguracyjne (urządzenia, sceny,
+        harmonogramy, pomieszczenia, grupy, automatyzacje itd.) zostaną <strong>trwale usunięte</strong>
+        przed importem! Upewnij się, że plik backupu jest poprawny.
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-warning">📤 Importuj backup</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── WYNIKI IMPORTU ───────────────────────────────────────────────────── -->
+  {% if import_result is not none %}
+  <div class="backup-card backup-result-card">
+    <h3>Wyniki importu</h3>
+
+    <div class="result-stats">
+      <div class="stat-box stat-imported">
+        <span class="stat-number">{{ import_result.imported }}</span>
+        <span class="stat-label">Dodano</span>
+      </div>
+      <div class="stat-box stat-updated">
+        <span class="stat-number">{{ import_result.updated }}</span>
+        <span class="stat-label">Zaktualizowano</span>
+      </div>
+      <div class="stat-box stat-skipped">
+        <span class="stat-number">{{ import_result.skipped }}</span>
+        <span class="stat-label">Pominięto</span>
+      </div>
+      <div class="stat-box stat-errors">
+        <span class="stat-number">{{ import_result.errors | length }}</span>
+        <span class="stat-label">Błędy</span>
+      </div>
+    </div>
+
+    {% if import_result.warnings %}
+    <details class="result-details result-warnings" open>
+      <summary>⚠ Ostrzeżenia ({{ import_result.warnings | length }})</summary>
+      <ul class="result-list">
+        {% for w in import_result.warnings %}
+        <li>{{ w }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+
+    {% if import_result.errors %}
+    <details class="result-details result-errors" open>
+      <summary>✘ Błędy ({{ import_result.errors | length }})</summary>
+      <ul class="result-list">
+        {% for e in import_result.errors %}
+        <li>{{ e }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+
+    {% if not import_result.errors and not import_result.warnings %}
+    <p class="result-ok">✔ Import zakończony pomyślnie bez błędów.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</section>
+
+<style>
+.backup-card {
+  background: var(--card-bg, #1e2230);
+  border: 1px solid var(--border, #2d3044);
+  border-radius: 10px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+}
+.backup-card h3 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  color: var(--accent, #7b8cde);
+}
+.backup-card p {
+  margin: 0 0 14px;
+  color: var(--text-muted, #8b90a7);
+  line-height: 1.6;
+}
+.backup-mode-list {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  color: var(--text-muted, #8b90a7);
+  line-height: 1.7;
+}
+.backup-mode-list li { margin-bottom: 6px; }
+.warn-text { color: #f5a623; font-weight: 600; }
+
+/* Import form */
+.import-form .form-row {
+  margin-bottom: 14px;
+}
+.import-form label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.import-form input[type="file"] {
+  background: var(--input-bg, #12141e);
+  border: 1px solid var(--border, #2d3044);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text, #e2e6f3);
+  width: 100%;
+  max-width: 480px;
+  font-size: 0.9rem;
+}
+.checkbox-row { display: flex; align-items: flex-start; }
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text, #e2e6f3);
+}
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+.clear-warning {
+  background: rgba(245, 99, 66, 0.12);
+  border: 1px solid rgba(245, 99, 66, 0.4);
+  border-radius: 6px;
+  padding: 12px 16px;
+  color: #f5a623;
+  font-size: 0.88rem;
+  margin: 10px 0 14px;
+  line-height: 1.5;
+}
+.form-actions { margin-top: 16px; }
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 9px 20px;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition: opacity .15s;
+}
+.btn:hover { opacity: .85; }
+.btn-primary { background: #4caf7d; color: #fff; }
+.btn-warning { background: #e07b39; color: #fff; }
+
+/* Import results */
+.backup-result-card { border-color: #3a3d5a; }
+.result-stats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.stat-box {
+  flex: 1;
+  min-width: 90px;
+  border-radius: 8px;
+  padding: 14px 16px;
+  text-align: center;
+  background: rgba(255,255,255,0.04);
+}
+.stat-number {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.stat-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted, #8b90a7);
+  margin-top: 4px;
+}
+.stat-imported .stat-number { color: #4caf7d; }
+.stat-updated .stat-number { color: #7b8cde; }
+.stat-skipped .stat-number { color: #f5a623; }
+.stat-errors .stat-number { color: #f5634a; }
+
+.result-details {
+  border-radius: 7px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.result-details summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  user-select: none;
+}
+.result-warnings summary { background: rgba(245, 166, 35, 0.12); color: #f5a623; }
+.result-errors summary { background: rgba(245, 99, 74, 0.12); color: #f5634a; }
+.result-list {
+  margin: 0;
+  padding: 10px 14px 10px 30px;
+  background: rgba(0,0,0,0.2);
+  font-size: 0.83rem;
+  font-family: monospace;
+  color: var(--text-muted, #8b90a7);
+  line-height: 1.7;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.result-list li { margin-bottom: 2px; }
+.result-ok {
+  color: #4caf7d;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+/* section layout */
+.section-header { margin-bottom: 24px; }
+.section-header h2 { margin: 0 0 6px; }
+.section-desc {
+  color: var(--text-muted, #8b90a7);
+  font-size: 0.9rem;
+  margin: 0;
+  line-height: 1.6;
+}
+</style>
+
+<script>
+function toggleClearWarning(checkbox) {
+  document.getElementById('clear-warning').style.display = checkbox.checked ? 'block' : 'none';
+}
+</script>
+{% endblock %}
