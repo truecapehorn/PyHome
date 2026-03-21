@@ -116,7 +116,90 @@ ss -ltnp | grep 5000 || sudo netstat -ltnp | grep 5000
 Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTERM), a jeśli proces nie odpowie, wymusi zabicie (SIGKILL). Jeżeli masz dodatkowe menedżery procesów (systemd, supervisor), rozważ użycie ich do stabilnego uruchamiania usług.
 
 
-*Ostatnia aktualizacja: 20 marca 2026*
+## Dostęp zdalny (spoza sieci domowej)
+
+PyHome działa lokalnie, ale można uzyskać do niego dostęp z telefonu komórkowego lub innego urządzenia poza siecią domową — bez przekierowania portów i bez stałego IP.
+
+### Opcja 1: Tailscale VPN (zalecana)
+
+[Tailscale](https://tailscale.com) to darmowy VPN mesh oparty na WireGuard. Tworzy prywatną sieć między urządzeniami bez żadnej konfiguracji routera.
+
+**Instalacja na Raspberry Pi / Linux:**
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+Terminal wyświetli link autoryzacyjny — otwórz go w przeglądarce i zaloguj się na konto Tailscale.  
+Na urządzeniu bez monitora (headless):
+
+```bash
+sudo tailscale up --qr        # wyświetla kod QR do zeskanowania telefonem
+# lub z kluczem auth (bez interakcji):
+sudo tailscale up --authkey=tskey-auth-XXXXXXXXXXXXXXX
+```
+
+**Sprawdź adres Tailscale RPi:**
+
+```bash
+tailscale ip -4           # np. 100.64.12.34
+tailscale status          # lista podłączonych urządzeń
+```
+
+**Autostart po restarcie:**
+
+```bash
+sudo systemctl enable --now tailscaled
+```
+
+**Instalacja na telefonie:** Pobierz aplikację Tailscale (Android / iOS) i zaloguj się na to samo konto.
+
+Po połączeniu wejdź w przeglądarce telefonu na `http://100.64.12.34:5001` — to panel klienta PyHome.
+
+---
+
+### Konfiguracja `client/src/config.js`
+
+Plik `config.js` automatycznie wybiera właściwy adres serwera w zależności od tego, skąd otwarto stronę:
+
+```js
+const _LOCAL_HOST     = "192.168.1.101";   // adres RPi w sieci lokalnej
+const _TAILSCALE_HOST = "100.64.12.34";    // adres Tailscale RPi — zmień na swój!
+```
+
+- Otwarcie z sieci lokalnej (`192.168.1.101:5001`) → używa lokalnego IP
+- Otwarcie przez Tailscale (`100.x.x.x:5001`) → używa adresu Tailscale
+- Inny host → fallback na port 5000 aktualnego hosta
+
+Adres Tailscale RPi sprawdzisz poleceniem `tailscale ip -4` na RPi.
+
+---
+
+### Opcja 2: Cloudflare Tunnel (bezpłatny, bez konta Tailscale)
+
+Generuje publiczny URL bez przekierowania portów:
+
+```bash
+# Jednorazowy tunel (tymczasowy URL):
+cloudflared tunnel --url http://localhost:5000
+```
+
+Dla stałego URL z własną domeną: skonfiguruj tunnel w panelu Cloudflare.
+
+---
+
+### Opcja 3: Przekierowanie portów na routerze
+
+Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.  
+**Wymagania minimum:** HTTPS (certyfikat Let's Encrypt) + silny klucz API w `.env`.
+
+1. Przekieruj port 5000 i 5001 na IP RPi w ustawieniach routera.
+2. Skorzystaj z DynDNS (np. DuckDNS) jeśli nie masz stałego IP.
+
+---
+
+*Ostatnia aktualizacja: 21 marca 2026*
 
 ## Ostatnie usprawnienia
 
