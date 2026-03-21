@@ -434,3 +434,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [ ]  Dla protokou modbus ustaw domyślnie port 502
   - [ ]  Daj domyslne sortowanie tabeli device po ID. I jak zmienie te sortowanie to jak odswierze strone to aby pamietało ostanie sortowanie.
   - [ ]  Dla urzadzen takich jak czujniki temperatury dac mozliwosc skalowania czytanej wartosci. no jezeli odczytuje wartosc 1234 to chce na dashbordzie wyswietlic 1.234 lub 123.4 lub 12.34. Dodac nowy typ odpowiedni do czytania nie tylko czujników tempperatury ale np.wartosci z mierników energii, parametrow fotowltaiki i wszystkich innych wartości liczbowych. Dodac tez tam skalowanie odczytanych lub zadanych wartości. A propo zadanych dac mozliwosc wczytwywania do urządzeń na jakiś adres wartosci z poziomu daschbord.
+  - [ ]  Na serwerze:
+    - [ ]  Dodac na stronie Device tabela dodatkowa kolumne do zaznaczanie czy dane urządzenie jest uruchomione czy też nie. Dawało by to możliwosc blokady odczytu i sterowania na wypadek serwisu.
+    - [ ]  Dodaj wszyskie pola dla urządzeń w exporcie i imporcie plików excela. Teraz jes tam taka kolumna meta i capabilities, które posiadają wazne ustawienia a nie można ich łatwo edytowac z poziomu excela. 
