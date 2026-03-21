@@ -524,7 +524,6 @@ EXCEL_COLUMNS = [
     # pola z meta (rozwinięte — łatwa edycja w Excelu)
     "button_mode", "modbus_area", "refresh_interval_seconds",
     "modbus_scale", "modbus_offset", "value_unit", "value_precision",
-    "tuya_device_id", "tuya_local_key", "tuya_version",
 ]
 
 # Opis nagłówków po polsku (tooltip/komentarz w Excelu)
@@ -539,9 +538,6 @@ _EXCEL_HEADER_COMMENTS = {
     "modbus_offset": "Offset: wartość = (raw * scale) + offset",
     "value_unit": "Jednostka wartości (np. °C, kWh, A)",
     "value_precision": "Liczba miejsc po przecinku",
-    "tuya_device_id": "Device ID z portalu Tuya IoT Platform",
-    "tuya_local_key": "Local Key z portalu Tuya IoT Platform",
-    "tuya_version": "Wersja protokołu Tuya (3.1 / 3.3 / 3.4 / 3.5)",
 }
 
 
@@ -596,9 +592,6 @@ def export_devices():
             meta.get("modbus_offset", ""),
             meta.get("value_unit", ""),
             meta.get("value_precision", ""),
-            meta.get("tuya_device_id", ""),
-            meta.get("tuya_local_key", ""),
-            meta.get("tuya_version", ""),
         ]
         for col_idx, value in enumerate(row, start=1):
             ws.cell(row=row_idx, column=col_idx, value=value)
@@ -706,9 +699,6 @@ def import_devices():
             button_mode=col(row, "button_mode"),
             modbus_area=col(row, "modbus_area"),
             refresh_interval_seconds=refresh_secs,
-            tuya_device_id=str(col(row, "tuya_device_id") or ""),
-            tuya_local_key=str(col(row, "tuya_local_key") or ""),
-            tuya_version=str(col(row, "tuya_version") or "3.3"),
             modbus_scale=col(row, "modbus_scale"),
             modbus_offset=col(row, "modbus_offset"),
             value_unit=str(col(row, "value_unit") or ""),

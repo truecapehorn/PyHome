@@ -1,7 +1,7 @@
 """comm_logger — logowanie komunikacji ze sprzętem do plików.
 
 Każdy protokół dostaje własny plik w server/logs/:
-  blebox.log, modbus.log, tuya.log, yeelight.log, yamaha.log
+  blebox.log, modbus.log, yeelight.log, yamaha.log
 
 Rotacja: 5 MB / 5 kopii zapasowych.
 Format wpisu:
@@ -19,7 +19,7 @@ from pathlib import Path
 # server/logs/ — obok server/instance/
 _LOGS_DIR = Path(__file__).resolve().parents[3] / "server" / "logs"
 
-_PROTOCOLS = ("blebox", "modbus", "tuya", "yeelight", "yamaha")
+_PROTOCOLS = ("blebox", "modbus", "yeelight", "yamaha")
 
 _loggers: dict[str, logging.Logger] = {}
 

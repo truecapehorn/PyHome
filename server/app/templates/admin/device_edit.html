@@ -77,18 +77,6 @@
     {% set modbus_register_address = (device.meta or {}).get('modbus_register_address', device.address_index) %}
     <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="{{ modbus_register_address }}" min="0"></label>
     <label id="channel-index-field"><span id="channel-index-label">Kanał (BleBox)</span><input type="number" name="channel_index" value="{{ channel_index }}" min="0"></label>
-    <label id="tuya-device-id-field"><span>Tuya Device ID</span><input type="text" name="tuya_device_id" value="{{ (device.meta or {}).get('tuya_device_id', '') }}"><small class="hint">ID urządzenia z aplikacji Tuya / Smart Life.</small></label>
-    <label id="tuya-local-key-field"><span>Tuya Local Key</span><input type="text" name="tuya_local_key" value="{{ (device.meta or {}).get('tuya_local_key', '') }}"><small class="hint">Klucz lokalny z Tuya IoT Platform → Cloud → Devices.</small></label>
-    <label id="tuya-version-field">
-      <span>Wersja protokołu Tuya</span>
-      {% set tuya_ver = (device.meta or {}).get('tuya_version', '3.3') %}
-      <select name="tuya_version">
-        <option value="3.1" {% if tuya_ver == '3.1' %}selected{% endif %}>3.1</option>
-        <option value="3.3" {% if tuya_ver == '3.3' %}selected{% endif %}>3.3</option>
-        <option value="3.4" {% if tuya_ver == '3.4' %}selected{% endif %}>3.4</option>
-        <option value="3.5" {% if tuya_ver == '3.5' %}selected{% endif %}>3.5</option>
-      </select>
-    </label>
     <label><span>Priorytet</span><input type="number" name="priority" value="{{ device.priority }}" min="1" max="10"></label>
     <label>
       <span>Typ</span>
@@ -141,9 +129,6 @@
     const channelIndexLabel = document.getElementById("channel-index-label");
     const modbusRegisterField = document.getElementById("modbus-register-field");
     const modbusAreaField = document.getElementById("modbus-area-field");
-    const tuyaDeviceIdField = document.getElementById("tuya-device-id-field");
-    const tuyaLocalKeyField = document.getElementById("tuya-local-key-field");
-    const tuyaVersionField = document.getElementById("tuya-version-field");
     const modbusScaleField = document.getElementById("modbus-scale-field");
     const modbusOffsetField = document.getElementById("modbus-offset-field");
     const valueUnitField = document.getElementById("value-unit-field");
@@ -158,14 +143,10 @@
     const updateFieldVisibility = () => {
       const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
       const isModbus = String(protocolInput.value || "").trim().toLowerCase() === "modbus_tcp";
-      const isTuya = String(protocolInput.value || "").trim().toLowerCase() === "tuya";
       channelIndexField.hidden = isModbus;
       modbusRegisterField.hidden = !isModbus;
       modbusAreaField.hidden = !isModbus;
-      if (tuyaDeviceIdField) tuyaDeviceIdField.hidden = !isTuya;
-      if (tuyaLocalKeyField) tuyaLocalKeyField.hidden = !isTuya;
-      if (tuyaVersionField) tuyaVersionField.hidden = !isTuya;
-      if (channelIndexLabel) channelIndexLabel.textContent = isTuya ? "DPS Index (Tuya)" : "Kanał (BleBox)";      const isSensorType = isSensor || String(typeInput.value || "").trim().toLowerCase() === "analog_sensor";
+      if (channelIndexLabel) channelIndexLabel.textContent = "Kanał (BleBox)";      const isSensorType = isSensor || String(typeInput.value || "").trim().toLowerCase() === "analog_sensor";
       refreshField.hidden = !isSensorType;
       buttonModeField.hidden = isSensorType;
       if (modbusScaleField) modbusScaleField.hidden = !isSensorType;

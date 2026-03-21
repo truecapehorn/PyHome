@@ -338,9 +338,6 @@ def create_device():
         button_mode=request.form.get("button_mode"),
         modbus_area=request.form.get("modbus_area"),
         refresh_interval_seconds=refresh_interval_seconds,
-        tuya_device_id=request.form.get("tuya_device_id", ""),
-        tuya_local_key=request.form.get("tuya_local_key", ""),
-        tuya_version=request.form.get("tuya_version", "3.3"),
         modbus_scale=request.form.get("modbus_scale"),
         modbus_offset=request.form.get("modbus_offset"),
         value_unit=request.form.get("value_unit", ""),
@@ -407,9 +404,6 @@ def update_device(device_id: int):
         button_mode=request.form.get("button_mode", (device.meta or {}).get("button_mode")),
         modbus_area=request.form.get("modbus_area", (device.meta or {}).get("modbus_area")),
         refresh_interval_seconds=refresh_interval_seconds,
-        tuya_device_id=request.form.get("tuya_device_id", (device.meta or {}).get("tuya_device_id", "")),
-        tuya_local_key=request.form.get("tuya_local_key", (device.meta or {}).get("tuya_local_key", "")),
-        tuya_version=request.form.get("tuya_version", (device.meta or {}).get("tuya_version", "3.3")),
         modbus_scale=request.form.get("modbus_scale", (device.meta or {}).get("modbus_scale")),
         modbus_offset=request.form.get("modbus_offset", (device.meta or {}).get("modbus_offset")),
         value_unit=request.form.get("value_unit", (device.meta or {}).get("value_unit", "")),
@@ -730,9 +724,6 @@ def _build_device_meta(
     button_mode: str | None,
     modbus_area: str | None,
     refresh_interval_seconds: int,
-    tuya_device_id: str = "",
-    tuya_local_key: str = "",
-    tuya_version: str = "3.3",
     modbus_scale: str | None = None,
     modbus_offset: str | None = None,
     value_unit: str = "",
@@ -752,13 +743,6 @@ def _build_device_meta(
         meta.pop("tuya_device_id", None)
         meta.pop("tuya_local_key", None)
         meta.pop("tuya_version", None)
-    elif protocol == "tuya":
-        meta["tuya_device_id"] = tuya_device_id or ""
-        meta["tuya_local_key"] = tuya_local_key or ""
-        meta["tuya_version"] = tuya_version or "3.3"
-        meta["channel_index"] = address_index
-        meta.pop("modbus_area", None)
-        meta.pop("modbus_register_address", None)
     else:
         meta.pop("modbus_area", None)
         meta.pop("modbus_register_address", None)
