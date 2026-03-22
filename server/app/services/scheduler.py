@@ -322,6 +322,7 @@ def weekday_matches(spec: str, weekday: int) -> bool:
 
 def _weather_poller_loop(app) -> None:
     """Cyklicznie pobiera pogodę dla adresu domu i pushuje przez Socket.IO."""
+    socketio.sleep(15)  # odczekaj chwilę, żeby sieć była gotowa po starcie serwera
     while True:
         try:
             with app.app_context():
