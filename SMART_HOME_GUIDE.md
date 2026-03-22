@@ -455,6 +455,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   
 - [x] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik w domie.
 
-- [ ] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwośc edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
-- [ ] Na serwerze zrobic  domyślne sortowanie po ID we wszystkich tabelach. I zrobic poprawne sortowanie  rosnące i malejące dla kazdej kolumny we wszystkich tabelach.
+- [x] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwośc edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
+- [x] Na serwerze zrobic  domyślne sortowanie po ID we wszystkich tabelach. I zrobic poprawne sortowanie  rosnące i malejące dla kazdej kolumny we wszystkich tabelach.
 
