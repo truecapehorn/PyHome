@@ -43,10 +43,10 @@
         {% endfor %}
       </select>
     </div>
-    <fieldset id="permissions-block" style="border:1px solid var(--border,#444);border-radius:8px;padding:12px 16px;margin:12px 0;">
+    <fieldset id="permissions-block" class="checkbox-list" style="margin:12px 0;">
       <legend style="font-weight:600;padding:0 6px;">Uprawnienia (dla roli user)</legend>
       {% for key, label in perm_labels.items() %}
-      <label style="display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer;">
+      <label class="check-item">
         <input type="checkbox" name="perm_{{ key }}" value="1" {{ 'checked' if default_permissions.get(key) }}>
         <span>{{ label }}</span>
       </label>
