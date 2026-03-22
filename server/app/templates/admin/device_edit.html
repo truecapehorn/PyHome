@@ -11,10 +11,19 @@
   <form method="post" action="{{ url_for('admin.update_device', device_id=device.id) }}" class="form-grid three-col">
     <label><span>Nazwa</span><input type="text" name="name" value="{{ device.name }}" required></label>
     <label>
+      <span>Dom</span>
+      <select id="home-filter">
+        <option value="">— wszystkie domy —</option>
+        {% for home in homes %}
+        <option value="{{ home.id }}" {% if device.room and home.id == device.room.home_id %}selected{% endif %}>{{ home.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
       <span>Pomieszczenie</span>
-      <select name="room_name" required>
+      <select name="room_name" id="room-select" required>
         {% for room in rooms %}
-        <option value="{{ room.name }}" {% if device.room and room.name == device.room.name %}selected{% endif %}>{{ room.name }}</option>
+        <option value="{{ room.name }}" data-home-id="{{ room.home_id }}" {% if device.room and room.name == device.room.name %}selected{% endif %}>{{ room.name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -169,6 +178,30 @@
     protocolInput.addEventListener("input", updateFieldVisibility);
     protocolInput.addEventListener("change", updateFieldVisibility);
     updateFieldVisibility();
+  })();
+
+  // Filtrowanie pokoi po wybraniu domu
+  (() => {
+    const homeFilter = document.getElementById("home-filter");
+    const roomSelect = document.getElementById("room-select");
+    if (!homeFilter || !roomSelect) return;
+    const allOptions = Array.from(roomSelect.options);
+    const selectedRoom = roomSelect.value;
+
+    const filterRooms = () => {
+      const hid = homeFilter.value;
+      roomSelect.innerHTML = "";
+      allOptions.forEach(opt => {
+        if (!hid || opt.dataset.homeId === hid) roomSelect.appendChild(opt.cloneNode(true));
+      });
+      // Przywróć wcześniej wybrany pokój jeśli nadal widoczny
+      const exists = Array.from(roomSelect.options).find(o => o.value === selectedRoom);
+      if (exists) exists.selected = true;
+    };
+
+    homeFilter.addEventListener("change", filterRooms);
+    // Przy ładowaniu od razu przefiltruj wg wybranego domu
+    filterRooms();
   })();
 </script>
 {% endblock %}

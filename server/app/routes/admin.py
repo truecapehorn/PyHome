@@ -292,9 +292,11 @@ def devices_table():
 @admin_required
 def devices_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/device_new.html",
         rooms=rooms,
+        homes=homes,
         protocol_options=_protocol_options(),
         controller_model_options=CONTROLLER_MODELS,
         controller_name_options=CONTROLLER_NAME_OPTIONS,
@@ -308,10 +310,12 @@ def devices_new():
 def devices_edit(device_id: int):
     device = Device.query.get_or_404(device_id)
     rooms = Room.query.order_by(Room.name.asc()).all()
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/device_edit.html",
         device=device,
         rooms=rooms,
+        homes=homes,
         protocol_options=_protocol_options(),
         controller_model_options=CONTROLLER_MODELS,
         controller_name_options=CONTROLLER_NAME_OPTIONS,

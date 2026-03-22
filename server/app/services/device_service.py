@@ -214,18 +214,30 @@ def build_dashboard_payload(home_id: int | None = None) -> dict:
     rooms = Room.query.filter_by(home_id=home.id).order_by(Room.name.asc()).all() if home else []
     room_ids = [r.id for r in rooms]
     from sqlalchemy import or_ as _or
-    scenes = Scene.query.order_by(Scene.name.asc()).all()
-    groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
+    devices = Device.query.filter(Device.room_id.in_(room_ids)).all() if room_ids else []
+    device_ids = set(d.id for d in devices)
+
+    # Sceny — tylko te, które zawierają przynajmniej jedno urządzenie z danego domu
+    all_scenes = Scene.query.order_by(Scene.name.asc()).all()
+    scenes = [s for s in all_scenes if any(link.device_id in device_ids for link in s.devices)] if device_ids else []
+
+    # Grupy — tylko te, które zawierają przynajmniej jedno urządzenie z danego domu
+    all_groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
+    groups = [g for g in all_groups if any(m.device_id in device_ids for m in g.members)] if device_ids else []
+
+    # Harmonogramy — prinadleżące do pokoi danego domu + globalne (room_id=NULL)
     schedules = Schedule.query.filter(
         _or(Schedule.room_id == None, Schedule.room_id.in_(room_ids))  # noqa: E711
     ).order_by(Schedule.name.asc()).all() if home else Schedule.query.order_by(Schedule.name.asc()).all()
-    devices = Device.query.filter(Device.room_id.in_(room_ids)).all() if room_ids else []
-    device_ids = [d.id for d in devices]
+
+    # Automatyzacje — tylko te, których trigger_device należy do wybranego domu
+    all_automations = Automation.query.order_by(Automation.name.asc()).all()
+    automations = [a for a in all_automations if a.trigger_device_id in device_ids] if device_ids else []
+
     logs = DeviceLog.query.filter(DeviceLog.device_id.in_(device_ids)).order_by(
         DeviceLog.timestamp.desc()
     ).limit(_get_config_int("dashboard_logs_limit", 12)).all() if device_ids else []
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
-    automations = Automation.query.order_by(Automation.name.asc()).all()
 
     active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
     temperatures = [
