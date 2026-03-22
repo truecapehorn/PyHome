@@ -7,7 +7,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
-from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
+from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, MiBox, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
 from ..services.yamaha import YAMAHA_INPUTS
 from ..services.device_service import build_dashboard_payload
 
@@ -999,6 +999,7 @@ def config_page():
 
     # --- Toggles ---
     yamaha_cfg     = _ensure("yamaha_enabled",     "1", "Włącz amplituner Yamaha")
+    mibox_cfg      = _ensure("mibox_enabled",      "1", "Włącz MI Box / Android TV")
     blebox_cfg     = _ensure("blebox_enabled",     "1", "Włącz urządzenia BleBox")
     yeelight_cfg   = _ensure("yeelight_enabled",   "1", "Włącz urządzenia Yeelight")
     fatek_plc_cfg  = _ensure("fatek_plc_enabled",  "1", "Włącz urządzenia Fatek PLC")
@@ -1038,6 +1039,7 @@ def config_page():
 
         # Toggles
         yamaha_cfg.value    = "1" if request.form.get("yamaha_enabled") == "1" else "0"
+        mibox_cfg.value     = "1" if request.form.get("mibox_enabled") == "1" else "0"
         blebox_cfg.value    = "1" if request.form.get("blebox_enabled") == "1" else "0"
         yeelight_cfg.value  = "1" if request.form.get("yeelight_enabled") == "1" else "0"
         fatek_plc_cfg.value = "1" if request.form.get("fatek_plc_enabled") == "1" else "0"
@@ -1055,6 +1057,7 @@ def config_page():
         yamaha_max_vol_cfg=yamaha_max_vol_cfg,
         yamaha_max_vol_db=round(-80 + 0.96 * (int(yamaha_max_vol_cfg.value) if yamaha_max_vol_cfg.value.isdigit() else 80), 1),
         yamaha_cfg=yamaha_cfg,
+        mibox_cfg=mibox_cfg,
         blebox_cfg=blebox_cfg,
         yeelight_cfg=yeelight_cfg,
         fatek_plc_cfg=fatek_plc_cfg,
@@ -1077,7 +1080,8 @@ def config_page():
 @login_required
 def yamaha_table():
     amps = YamahaAmp.query.order_by(YamahaAmp.id.asc()).all()
-    return render_template("admin/yamaha.html", amps=amps, **_layout_context())
+    miboxes = MiBox.query.order_by(MiBox.id.asc()).all()
+    return render_template("admin/yamaha.html", amps=amps, miboxes=miboxes, **_layout_context())
 
 
 @admin_bp.get("/yamaha/new")
@@ -1132,6 +1136,71 @@ def delete_yamaha(amp_id: int):
     db.session.delete(amp)
     db.session.commit()
     flash(f"Usunięto amplituner: {amp.name}.", "success")
+    return redirect(url_for("admin.yamaha_table"))
+
+
+# ============================================================
+# Odtwarzacz multimedialny (MI Box / Android TV)
+# ============================================================
+
+@admin_bp.get("/mibox")
+@login_required
+def mibox_table():
+    return redirect(url_for("admin.yamaha_table"))
+
+
+@admin_bp.get("/mibox/new")
+@admin_required
+def mibox_new():
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/mibox_new.html", rooms=rooms, **_layout_context())
+
+
+@admin_bp.get("/mibox/<int:device_id>/edit")
+@admin_required
+def mibox_edit(device_id: int):
+    device = MiBox.query.get_or_404(device_id)
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/mibox_edit.html", device=device, rooms=rooms, **_layout_context())
+
+
+@admin_bp.post("/mibox")
+@admin_required
+def create_mibox():
+    name = request.form.get("name", "").strip()
+    ip_address = request.form.get("ip_address", "").strip()
+    if not name or not ip_address:
+        flash("Nazwa i adres IP odtwarzacza są wymagane.", "error")
+        return redirect(url_for("admin.mibox_new"))
+    port = request.form.get("port", type=int) or 5555
+    room_id = request.form.get("room_id", type=int) or None
+    device = MiBox(name=name, ip_address=ip_address, port=port, room_id=room_id)
+    db.session.add(device)
+    db.session.commit()
+    flash(f"Dodano odtwarzacz: {name}.", "success")
+    return redirect(url_for("admin.yamaha_table"))
+
+
+@admin_bp.post("/mibox/<int:device_id>/edit")
+@admin_required
+def update_mibox(device_id: int):
+    device = MiBox.query.get_or_404(device_id)
+    device.name = request.form.get("name", device.name).strip() or device.name
+    device.ip_address = request.form.get("ip_address", device.ip_address).strip() or device.ip_address
+    device.port = request.form.get("port", type=int) or device.port
+    device.room_id = request.form.get("room_id", type=int) or None
+    db.session.commit()
+    flash(f"Zapisano odtwarzacz: {device.name}.", "success")
+    return redirect(url_for("admin.yamaha_table"))
+
+
+@admin_bp.post("/mibox/<int:device_id>/delete")
+@admin_required
+def delete_mibox(device_id: int):
+    device = MiBox.query.get_or_404(device_id)
+    db.session.delete(device)
+    db.session.commit()
+    flash(f"Usunięto odtwarzacz: {device.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
 
 

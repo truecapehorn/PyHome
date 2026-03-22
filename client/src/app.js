@@ -43,7 +43,9 @@ const state = {
   logs: [],
   stats: {},
   amplifier: [],
+  miboxes: [],
   yamaha_enabled: true,
+  mibox_enabled: true,
   blebox_enabled: true,
   yeelight_enabled: true,
   fatek_plc_enabled: true,
@@ -353,7 +355,9 @@ async function bootstrapDashboard() {
     state.logs = payload.logs;
     state.stats = payload.stats;
     state.amplifier = payload.amplifier || [];
+    state.miboxes = payload.miboxes || [];
     state.yamaha_enabled = payload.yamaha_enabled !== false;
+    state.mibox_enabled = payload.mibox_enabled !== false;
     state.blebox_enabled = payload.blebox_enabled !== false;
     state.yeelight_enabled = payload.yeelight_enabled !== false;
     state.fatek_plc_enabled = payload.fatek_plc_enabled !== false;
@@ -377,6 +381,7 @@ async function bootstrapDashboard() {
     renderLogs();
     syncSensorRefreshTimers();
     applyYamahaVisibility(state.yamaha_enabled);
+    applyMiBoxVisibility(state.mibox_enabled);
     renderWeatherWidget(state.weather);
 
     if (elements.navSchedulesCount) {
@@ -384,8 +389,10 @@ async function bootstrapDashboard() {
     }
     const yamahaBadge = document.getElementById("nav-yamaha-badge");
     if (yamahaBadge) {
-      const onCount = state.amplifier.filter((a) => a.last_power === "on").length;
-      yamahaBadge.textContent = state.amplifier.length === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
+      const onCount = state.amplifier.filter((a) => a.last_power === "on").length
+        + state.miboxes.filter((m) => m.last_power === "on").length;
+      const totalCount = state.amplifier.length + state.miboxes.length;
+      yamahaBadge.textContent = totalCount === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
     }
   } catch (error) {
     elements.homeName.textContent = "Błąd połączenia";
@@ -1453,6 +1460,17 @@ async function refreshYamahaPanel() {
   } catch (error) {
     container.innerHTML = `<p class="empty-hint">Błąd pobierania stanu amplitunera: ${error.message}</p>`;
   }
+
+  // Załaduj też MI Box (niezależnie od błędu Yamaha)
+  const miboxContainer = document.getElementById("mibox-panel-content");
+  if (!miboxContainer) return;
+  try {
+    const miboxes = await api("/mibox/devices");
+    state.miboxes = miboxes;
+    renderMiBoxPanel();
+  } catch (error) {
+    miboxContainer.innerHTML = `<p class="empty-hint">Błąd pobierania stanu MI Box: ${error.message}</p>`;
+  }
 }
 
 function renderYamahaPanel() {
@@ -1638,7 +1656,7 @@ function bindYamahaControls() {
 
 function applyYamahaVisibility(enabled) {
   const navBtn = document.getElementById("nav-yamaha");
-  if (navBtn) navBtn.style.display = enabled ? "" : "none";
+  if (navBtn) navBtn.style.display = (enabled || state.mibox_enabled) ? "" : "none";
 
   // Sekcje Yamaha w edytorach scen/harmonogramów (ukrywamy gdy disabled)
   const sceneGroup = document.getElementById("scene-yamaha-group");
@@ -1646,6 +1664,14 @@ function applyYamahaVisibility(enabled) {
 
   const scheduleGroup = document.getElementById("schedule-yamaha-group");
   if (scheduleGroup) scheduleGroup.style.display = enabled ? "" : "none";
+}
+
+function applyMiBoxVisibility(enabled) {
+  // Przycisk nav jest wspólny z Yamaha – widoczny gdy choć jeden moduł włączony
+  const navBtn = document.getElementById("nav-yamaha");
+  if (navBtn) navBtn.style.display = (enabled || state.yamaha_enabled) ? "" : "none";
+  const miboxSection = document.getElementById("mibox-panel-content");
+  if (miboxSection) miboxSection.style.display = enabled ? "" : "none";
 }
 
 function upsertYamahaAmp(amp) {
@@ -1662,8 +1688,127 @@ function upsertYamahaAmp(amp) {
   // Odśwież badge
   const badge = document.getElementById("nav-yamaha-badge");
   if (badge) {
-    const onCount = state.amplifier.filter((a) => a.last_power === "on").length;
-    badge.textContent = state.amplifier.length === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
+    const onCount = state.amplifier.filter((a) => a.last_power === "on").length
+      + state.miboxes.filter((m) => m.last_power === "on").length;
+    const totalCount = state.amplifier.length + state.miboxes.length;
+    badge.textContent = totalCount === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
+  }
+}
+
+// ============================================================
+// MI Box / Android TV panel
+// ============================================================
+
+function renderMiBoxPanel() {
+  const container = document.getElementById("mibox-panel-content");
+  if (!container) return;
+
+  if (!state.mibox_enabled) {
+    container.innerHTML = "";
+    return;
+  }
+
+  if (state.miboxes.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  container.innerHTML = `
+    <hr style="border-color:#444; margin:1.5rem 0 1rem;">
+    <h3 style="margin:0 0 0.8rem; color:#ccc; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.05em;">
+      Odtwarzacze mediów (Android TV)
+    </h3>
+    ${state.miboxes.map((d) => renderMiBoxCard(d)).join("")}
+  `;
+  bindMiBoxControls();
+}
+
+function renderMiBoxCard(device) {
+  const isOn = device.last_power === "on";
+  return `
+    <div class="yamaha-card" data-mibox-id="${device.id}">
+      <div class="yamaha-card-header">
+        <strong class="yamaha-amp-name">${device.name}</strong>
+        <span class="yamaha-ip">${device.ip_address}:${device.port}</span>
+      </div>
+      <div class="yamaha-controls">
+        <button
+          type="button"
+          class="yamaha-power-btn ${isOn ? "is-on" : "is-standby"}"
+          data-mibox-id="${device.id}"
+          data-action="power"
+          data-value="${isOn ? "standby" : "on"}"
+          aria-pressed="${isOn}"
+        >
+          ⏻ ${isOn ? "Włączony" : "Standby"}
+        </button>
+      </div>
+      <div class="yamaha-controls" style="gap:0.5rem; margin-top:0.5rem;">
+        <button
+          type="button"
+          class="yamaha-mute-btn"
+          data-mibox-id="${device.id}"
+          data-action="volume_down"
+          title="Zmniejsz głośność"
+          style="font-size:1.1rem; padding:0.4rem 1rem;"
+        >🔉 −</button>
+        <button
+          type="button"
+          class="yamaha-mute-btn"
+          data-mibox-id="${device.id}"
+          data-action="volume_up"
+          title="Zwiększ głośność"
+          style="font-size:1.1rem; padding:0.4rem 1rem;"
+        >🔊 +</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindMiBoxControls() {
+  const container = document.getElementById("mibox-panel-content");
+  if (!container) return;
+
+  container.querySelectorAll("[data-mibox-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const deviceId = btn.dataset.miboxId;
+      const action = btn.dataset.action;
+      if (!action) return;
+      btn.disabled = true;
+      try {
+        const body = { action };
+        if (action === "power") body.value = btn.dataset.value;
+        const updated = await api(`/mibox/devices/${deviceId}/control`, {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        upsertMiBox(updated);
+      } catch (error) {
+        showNotice(`Błąd sterowania MI Box: ${error.message}`, "error");
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+function upsertMiBox(device) {
+  const idx = state.miboxes.findIndex((d) => d.id === device.id);
+  if (idx >= 0) {
+    state.miboxes[idx] = device;
+  } else {
+    state.miboxes.push(device);
+  }
+  if (elements.modalYamaha && !elements.modalYamaha.hidden) {
+    renderMiBoxPanel();
+  }
+  const badge = document.getElementById("nav-yamaha-badge");
+  if (badge) {
+    const onCount = state.amplifier.filter((a) => a.last_power === "on").length
+      + state.miboxes.filter((m) => m.last_power === "on").length;
+    const totalCount = state.amplifier.length + state.miboxes.length;
+    badge.textContent = totalCount === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
   }
 }
 
@@ -2744,6 +2889,9 @@ function connectSocket() {
   });
   socket.on("yamaha:update", (amp) => {
     upsertYamahaAmp(amp);
+  });
+  socket.on("mibox:update", (device) => {
+    upsertMiBox(device);
   });
   socket.on("weather:update", (weather) => {
     state.weather = weather;

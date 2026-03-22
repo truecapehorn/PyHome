@@ -358,3 +358,19 @@ class AutomationAction(TimestampMixin, db.Model):
 
     automation = db.relationship("Automation", back_populates="actions")
     device = db.relationship("Device")
+
+
+# ============================================================
+# Odtwarzacz multimedialny (Android TV – Xiaomi MI Box S)
+# ============================================================
+
+class MiBox(TimestampMixin, db.Model):
+    __tablename__ = "mibox"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    ip_address = db.Column(db.String(64), nullable=False)
+    port = db.Column(db.Integer, default=5555, nullable=False)
+    room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=True)
+    room = db.relationship("Room", foreign_keys=[room_id])
+    last_power = db.Column(db.String(10), default="standby", nullable=False)

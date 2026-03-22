@@ -131,6 +131,17 @@
     </div>
 
     <div class="cfg-toggle-row">
+      <label for="mibox_toggle">MI Box / Android TV</label>
+      <label class="toggle-switch">
+        <input type="checkbox" id="mibox_toggle"
+               {% if mibox_cfg.value == "1" %}checked{% endif %}
+               onchange="document.getElementById('mibox_enabled').value = this.checked ? '1' : '0'">
+        <span class="toggle-slider"></span>
+      </label>
+      <input type="hidden" name="mibox_enabled" id="mibox_enabled" value="{{ mibox_cfg.value }}">
+    </div>
+
+    <div class="cfg-toggle-row">
       <label for="blebox_toggle">BleBox</label>
       <label class="toggle-switch">
         <input type="checkbox" id="blebox_toggle"

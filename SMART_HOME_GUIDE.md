@@ -457,4 +457,8 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 
 - [x] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwośc edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
 - [x] Na serwerze zrobic  domyślne sortowanie po ID we wszystkich tabelach. I zrobic poprawne sortowanie  rosnące i malejące dla kazdej kolumny we wszystkich tabelach.
+- [x] Dasz rade sterowac urządzeniam takim jak Odtwarzacz multimedialny 4K XIAOMI MI Box S (192.168.1.97). Chodzi mi sterowanie typy wł/wył, zwiększanie i zmniejszanie głośności.?
+  - [x]  Jezeli tak to dodaj dodawanie jego  na strone serwera  na strone Amplitunera.
+  - [x]  A na kliencie wyświetlaj pod sterowaniem amplitunera.
+  - [x]  I zmień nazwe tych stron z Amplituner na "Media".
 

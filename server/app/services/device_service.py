@@ -5,7 +5,7 @@ from datetime import datetime
 from flask import current_app
 
 from ..extensions import db, socketio
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceLog, Room, Scene, SceneYamahaAction, Schedule, ScheduleYamahaAction, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceLog, MiBox, Room, Scene, SceneYamahaAction, Schedule, ScheduleYamahaAction, YamahaAmp
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
@@ -149,6 +149,16 @@ def build_yamaha_payload(amp: YamahaAmp) -> dict:
     }
 
 
+def build_mibox_payload(device: MiBox) -> dict:
+    return {
+        "id": device.id,
+        "name": device.name,
+        "ip_address": device.ip_address,
+        "port": device.port,
+        "last_power": device.last_power,
+    }
+
+
 def build_schedule_payload(schedule: Schedule) -> dict:
     return {
         "id": schedule.id,
@@ -231,9 +241,14 @@ def build_dashboard_payload() -> dict:
         if device.type == "temperature_sensor" and _is_float(device.last_state)
     ]
 
+    miboxes = MiBox.query.order_by(MiBox.name.asc()).all()
+
     from ..models import Config as _Config
     yamaha_cfg = _Config.query.filter_by(key="yamaha_enabled").first()
     yamaha_enabled = (yamaha_cfg.value == "1") if yamaha_cfg else True
+
+    mibox_cfg = _Config.query.filter_by(key="mibox_enabled").first()
+    mibox_enabled = (mibox_cfg.value == "1") if mibox_cfg else True
 
     blebox_cfg = _Config.query.filter_by(key="blebox_enabled").first()
     blebox_enabled = (blebox_cfg.value == "1") if blebox_cfg else True
@@ -289,8 +304,10 @@ def build_dashboard_payload() -> dict:
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
         "logs": [build_log_payload(log) for log in logs],
         "amplifier": [build_yamaha_payload(amp) for amp in amps],
+        "miboxes": [build_mibox_payload(m) for m in miboxes],
         "automations": [build_automation_payload(a) for a in automations],
         "yamaha_enabled": yamaha_enabled,
+        "mibox_enabled": mibox_enabled,
         "blebox_enabled": blebox_enabled,
         "yeelight_enabled": yeelight_enabled,
         "fatek_plc_enabled": fatek_plc_enabled,

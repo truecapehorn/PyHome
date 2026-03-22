@@ -1,6 +1,6 @@
 {% extends "admin/base.html" %}
 
-{% block title %}PyHome Server - Amplituner Yamaha{% endblock %}
+{% block title %}PyHome Server - Media{% endblock %}
 
 {% block content %}
 <section class="panel">
@@ -42,6 +42,46 @@
       </tr>
       {% else %}
       <tr><td colspan="9">Brak skonfigurowanych amplitunerów.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel" style="margin-top:2rem;">
+  <div class="toolbar">
+    <h2>Odtwarzacze mediów (Android TV / MI Box)</h2>
+    <a class="btn-link" href="{{ url_for('admin.mibox_new') }}">Dodaj odtwarzacz</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nazwa</th>
+        <th>Pomieszczenie</th>
+        <th>Adres IP</th>
+        <th>Port ADB</th>
+        <th>Stan</th>
+        <th class="no-sort">Akcja</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for device in miboxes %}
+      <tr>
+        <td>{{ device.id }}</td>
+        <td>{{ device.name }}</td>
+        <td>{{ device.room.name if device.room else '—' }}</td>
+        <td>{{ device.ip_address }}</td>
+        <td>{{ device.port }}</td>
+        <td>{{ device.last_power }}</td>
+        <td class="action-row">
+          <a class="btn-link secondary" href="{{ url_for('admin.mibox_edit', device_id=device.id) }}">Edytuj</a>
+          <form method="post" action="{{ url_for('admin.delete_mibox', device_id=device.id) }}" onsubmit="return confirm('Usunąć odtwarzacz {{ device.name }}?');">
+            <button type="submit" class="danger">Usuń</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">Brak skonfigurowanych odtwarzaczy.</td></tr>
       {% endfor %}
     </tbody>
   </table>

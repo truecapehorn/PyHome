@@ -4,7 +4,7 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, MiBox, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
@@ -13,6 +13,7 @@ from ..services.device_service import (
     build_device_payload,
     build_group_payload,
     build_log_payload,
+    build_mibox_payload,
     build_scene_payload,
     build_schedule_payload,
     build_yamaha_payload,
@@ -22,6 +23,7 @@ from ..services.device_service import (
     sync_live_device_states,
 )
 from ..services import yamaha as yamaha_service
+from ..services import mibox as mibox_service
 from ..services import weather as weather_service
 
 
@@ -884,6 +886,78 @@ def yamaha_amp_control(amp_id: int):
         return jsonify({"error": str(exc)}), 502
 
     return jsonify(build_yamaha_payload(amp))
+
+
+# ============================================================
+# Odtwarzacz multimedialny (MI Box / Android TV)
+# ============================================================
+
+@api_bp.get("/mibox/devices")
+def mibox_list():
+    devices = MiBox.query.order_by(MiBox.name.asc()).all()
+    return jsonify([build_mibox_payload(d) for d in devices])
+
+
+@api_bp.get("/mibox/devices/<int:device_id>")
+def mibox_get(device_id: int):
+    device = MiBox.query.get_or_404(device_id)
+    mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+    if mode == "live":
+        try:
+            status = mibox_service.get_status(device)
+            device.last_power = status["power"]
+            db.session.commit()
+        except Exception as exc:
+            current_app.logger.warning("[MiBox] get_status %s: %s", device.name, exc)
+    return jsonify(build_mibox_payload(device))
+
+
+@api_bp.post("/mibox/devices/<int:device_id>/control")
+def mibox_control(device_id: int):
+    device = MiBox.query.get_or_404(device_id)
+    data = request.get_json(silent=True) or {}
+    action = data.get("action")
+    value = data.get("value")
+    steps = int(data.get("steps", 1))
+
+    mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+
+    try:
+        if action == "power":
+            normalized = str(value).lower()
+            if normalized in {"on", "true", "1"}:
+                if mode == "live":
+                    mibox_service.turn_on(device)
+                device.last_power = "on"
+            elif normalized in {"standby", "off", "false", "0"}:
+                if mode == "live":
+                    mibox_service.turn_off(device)
+                device.last_power = "standby"
+            else:
+                # toggle
+                if mode == "live":
+                    mibox_service.toggle_power(device)
+                device.last_power = "standby" if device.last_power == "on" else "on"
+        elif action == "volume_up":
+            if mode == "live":
+                mibox_service.volume_up(device, max(1, min(10, steps)))
+        elif action == "volume_down":
+            if mode == "live":
+                mibox_service.volume_down(device, max(1, min(10, steps)))
+        elif action == "mute":
+            if mode == "live":
+                mibox_service.volume_mute(device)
+        else:
+            return jsonify({"error": f"Nieznana akcja: {action}"}), 400
+
+        db.session.commit()
+        from ..extensions import socketio as _sio
+        _sio.emit("mibox:update", build_mibox_payload(device))
+    except Exception as exc:
+        current_app.logger.error("[MiBox] Błąd sterowania %s: %s", device.name, exc)
+        return jsonify({"error": str(exc)}), 502
+
+    return jsonify(build_mibox_payload(device))
 
 
 # ============================================================

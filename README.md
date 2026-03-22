@@ -240,9 +240,11 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 ---
 
-*Ostatnia aktualizacja: 28 maja 2026*
+*Ostatnia aktualizacja: 22 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Client+Server] Sterowanie Xiaomi MI Box S (Android TV) + strona Media:** Dodano obsługę odtwarzacza multimedialnego Xiaomi MI Box S przez ADB over WiFi (`adb-shell`). Nowy serwis `mibox.py` umożliwia włączanie/wyłączanie (KEYCODE_WAKEUP/SLEEP) i sterowanie głośnością (przyciski +/−). Na serwerze strona "Amplituner" przemianowana na "Media" — zawiera teraz sekcję odtwarzaczy Android TV (CRUD: dodaj/edytuj/usuń). Na kliencie przycisk nawigacyjny "Amplituner" → "Media"; panel modalny wyświetla sterowanie Yamaha oraz MI Box z przyciskami Wł/Standby i regulacją głośności. Nowy model `MiBox` w bazie, nowe API endpoints `/api/mibox/devices`.
 
 - **[Server] Harmonogram: jasność dimmerów + obsługa Yamaha:** W panelu admina formularze tworzenia i edycji harmonogramu zyskały suwak jasności (1–100%) dla urządzeń dimmer (tryb smooth) oraz sekcję konfiguracji amplitunerów Yamaha (zasilanie, wejście, głośność, częstotliwość tunera).
 - **[Server] Domyślne sortowanie tabel po ID:** Wszystkie tabele w panelu admina (użytkownicy, pokoje, harmonogramy, sceny, grupy, Yamaha, automatyzacje) domyślnie sortowane są rosnąco po ID. Kolumny akcji oznaczone jako `no-sort`.

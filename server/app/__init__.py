@@ -69,5 +69,9 @@ def create_app() -> Flask:
         _apply_column_migrations(app)
         ensure_seed_data(app.config["API_KEY"])
 
+    # Ustaw ścieżkę klucza ADB dla serwisu MI Box
+    from .services import mibox as mibox_service
+    mibox_service._ADB_KEY_PATH = str(INSTANCE_DIR / "adbkey")
+
     start_scheduler(app)
     return app
