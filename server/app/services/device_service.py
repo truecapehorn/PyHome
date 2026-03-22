@@ -272,8 +272,11 @@ def build_dashboard_payload() -> dict:
         "fatek_plc_enabled": fatek_plc_enabled,
     }
 
-    from .weather import get_cached_weather
+    from .weather import get_weather, get_cached_weather
+    # Pobierz pogodę z cache lub sciągnij świeże dane jeśli cache pusty
     weather = get_cached_weather()
+    if weather is None and _home_address_display:
+        weather = get_weather(_home_address_display)
 
     return {
         "home": {

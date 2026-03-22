@@ -129,14 +129,9 @@ function showApp() {
   // Dla zwykłego usera ukryj możliwość klikania w nazwę domu
   const homeNameEl = document.getElementById("home-name");
   if (homeNameEl) {
-    if (session && session.role === "admin") {
-      homeNameEl.classList.add("home-name-clickable");
-      homeNameEl.title = "Kliknij aby zmienić dom";
-    } else {
-      homeNameEl.classList.remove("home-name-clickable");
-      homeNameEl.title = "";
-      homeNameEl.style.cursor = "default";
-    }
+    homeNameEl.classList.remove("home-name-clickable");
+    homeNameEl.title = "";
+    homeNameEl.style.cursor = "default";
   }
 }
 
@@ -2820,52 +2815,8 @@ function startDeviceStatePoll() {
   }, FULL_DASHBOARD_REFRESH_INTERVAL_MS);
 }
 
-// ============================================================
-// Wybór domu
-// ============================================================
-async function fetchHomes() {
-  try {
-    const session = getSession();
-    const userId = session && session.id ? `?user_id=${session.id}` : "";
-    return await api(`/homes${userId}`);
-  } catch {
-    return [];
-  }
-}
-
-async function openHomeSelector() {
-  const homes = await fetchHomes();
-  const listEl = document.getElementById("home-selector-list");
-  const session = getSession();
-  const currentHomeId = session ? session.home_id : null;
-
-  listEl.innerHTML = "";
-  if (homes.length === 0) {
-    listEl.innerHTML = '<p style="color:var(--txt-muted)">Brak dostępnych domów.</p>';
-  } else {
-    homes.forEach((h) => {
-      const item = document.createElement("button");
-      item.className = "home-selector-item" + (h.id === currentHomeId ? " is-active" : "");
-      item.innerHTML = `<strong>${h.name}</strong><span class="home-selector-addr">${h.address || ""}</span>`;
-      item.addEventListener("click", () => {
-        const s = getSession();
-        if (s) {
-          s.home_id = h.id;
-          setSession(s);
-        }
-        closeModal(document.getElementById("modal-home-selector"));
-        bootstrapDashboard();
-      });
-      listEl.appendChild(item);
-    });
-  }
-  openModal(document.getElementById("modal-home-selector"));
-}
-
 document.getElementById("home-name").addEventListener("click", () => {
-  const s = getSession();
-  // Tylko admin może wybierać spośród wielu domów
-  if (s && s.role === "admin") openHomeSelector();
+  // Kliknięcie w nazwę domu — brak akcji (jeden dom per serwer)
 });
 
 // ============================================================
