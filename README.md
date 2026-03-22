@@ -240,9 +240,13 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 ---
 
-*Ostatnia aktualizacja: 23 marca 2026*
+*Ostatnia aktualizacja: 28 maja 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Server] Harmonogram: jasność dimmerów + obsługa Yamaha:** W panelu admina formularze tworzenia i edycji harmonogramu zyskały suwak jasności (1–100%) dla urządzeń dimmer (tryb smooth) oraz sekcję konfiguracji amplitunerów Yamaha (zasilanie, wejście, głośność, częstotliwość tunera).
+- **[Server] Domyślne sortowanie tabel po ID:** Wszystkie tabele w panelu admina (użytkownicy, pokoje, harmonogramy, sceny, grupy, Yamaha, automatyzacje) domyślnie sortowane są rosnąco po ID. Kolumny akcji oznaczone jako `no-sort`.
+- **[Server] Amplituner: pole Dom zastąpione Pomieszczeniem:** Model `YamahaAmp` posiada teraz pole `room_id` (FK do tabeli `room`). Formularze dodawania i edycji amplitunerów wymagają Pomieszczenia zamiast Domu.
 
 - **[Client+Server] Filtrowanie danych dashboardu per dom:** Po zmianie domu na kliencie sceny, grupy, automatyzacje, harmonogramy i logi filtrowane są wyłącznie do urządzeń należących do wybranego domu. W panelu admina formularz urządzenia (nowy/edycja) zawiera dropdown "Dom", który filtruje listę pokoi do wybranego domu.
 
