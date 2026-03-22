@@ -25,6 +25,7 @@ def _apply_column_migrations(app: Flask) -> None:
         ("schedule", "stop_offset", "INTEGER NOT NULL DEFAULT 0"),
         ("user", "email", "VARCHAR(255)"),
         ("user", "permissions", "TEXT DEFAULT '{}'"),
+        ("yamaha_amp", "room_id", "INTEGER REFERENCES room(id)"),
     ]
     with app.app_context():
         for table, column, col_type in migrations:

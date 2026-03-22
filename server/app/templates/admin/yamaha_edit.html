@@ -14,11 +14,11 @@
       <input type="text" name="name" value="{{ amp.name }}" required>
     </label>
     <label>
-      <span>Dom</span>
-      <select name="home_id">
-        <option value="">— globalny (wszystkie domy) —</option>
-        {% for home in homes %}
-        <option value="{{ home.id }}" {% if amp.home_id == home.id %}selected{% endif %}>{{ home.name }}</option>
+      <span>Pomieszczenie</span>
+      <select name="room_id">
+        <option value="">— brak —</option>
+        {% for room in rooms %}
+        <option value="{{ room.id }}" {% if amp.room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
         {% endfor %}
       </select>
     </label>

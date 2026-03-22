@@ -271,6 +271,8 @@ class YamahaAmp(TimestampMixin, db.Model):
     name = db.Column(db.String(120), nullable=False)
     ip_address = db.Column(db.String(64), nullable=False)
     port = db.Column(db.Integer, default=80, nullable=False)
+    room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=True)
+    room = db.relationship("Room", foreign_keys=[room_id])
     last_power = db.Column(db.String(10), default="standby", nullable=False)
     last_volume = db.Column(db.Integer, default=-300, nullable=False)
     last_input = db.Column(db.String(50), default="HDMI1", nullable=False)

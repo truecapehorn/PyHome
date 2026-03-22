@@ -1048,14 +1048,16 @@ def yamaha_table():
 @admin_bp.get("/yamaha/new")
 @admin_required
 def yamaha_new():
-    return render_template("admin/yamaha_new.html", **_layout_context())
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/yamaha_new.html", rooms=rooms, **_layout_context())
 
 
 @admin_bp.get("/yamaha/<int:amp_id>/edit")
 @admin_required
 def yamaha_edit(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
-    return render_template("admin/yamaha_edit.html", amp=amp, **_layout_context())
+    rooms = Room.query.order_by(Room.name.asc()).all()
+    return render_template("admin/yamaha_edit.html", amp=amp, rooms=rooms, **_layout_context())
 
 
 @admin_bp.post("/yamaha")
@@ -1067,7 +1069,8 @@ def create_yamaha():
         flash("Nazwa i adres IP amplitunera są wymagane.", "error")
         return redirect(url_for("admin.yamaha_new"))
     port = request.form.get("port", type=int) or 80
-    amp = YamahaAmp(name=name, ip_address=ip_address, port=port)
+    room_id = request.form.get("room_id", type=int) or None
+    amp = YamahaAmp(name=name, ip_address=ip_address, port=port, room_id=room_id)
     db.session.add(amp)
     db.session.commit()
     flash(f"Dodano amplituner: {name}.", "success")
@@ -1081,6 +1084,7 @@ def update_yamaha(amp_id: int):
     amp.name = request.form.get("name", amp.name).strip() or amp.name
     amp.ip_address = request.form.get("ip_address", amp.ip_address).strip() or amp.ip_address
     amp.port = request.form.get("port", type=int) or amp.port
+    amp.room_id = request.form.get("room_id", type=int) or None
     db.session.commit()
     flash(f"Zapisano amplituner: {amp.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))

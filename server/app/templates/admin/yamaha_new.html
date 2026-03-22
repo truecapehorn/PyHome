@@ -14,10 +14,10 @@
       <input type="text" name="name" placeholder="np. Salon Yamaha RX-V671" required>
     </label>
     <label>
-      <span>Dom</span>
-      <select name="home_id">
-        <option value="">— globalny (wszystkie domy) —</option>
-        {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
+      <span>Pomieszczenie</span>
+      <select name="room_id">
+        <option value="">— brak —</option>
+        {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
       </select>
     </label>
     <label>
