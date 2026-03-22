@@ -442,8 +442,9 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawiniac na innych komputrach kodu projektu.
 
 - [ ] Na cliencie wyswietlanie czasu lokalnego dla "Ostania synchronizacja"
-- [ ] Na cliencie i serwerze. Dodanie obsługi wielu użytkowników
-  - [ ] Poziomy użytkowników.
+- [ ] Na cliencie i serwerze. 
+  - [ ] Dodanie obsługi wielu użytkowników z poziomu serwera. 
+  - [ ] Poziomy użytkowników:
     - [ ]  admin prawo do wchodzenia na wszytskie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejscia i zmian:
       - [ ]  do panelu konafiguracja na serwerze. Jezli nie ma to tylko wejscie na clienta.
       - [ ]  do wszystkich zmian (dotyczy harmonogramów, scen, grup,akcji,auto-wyłączania itp.)
