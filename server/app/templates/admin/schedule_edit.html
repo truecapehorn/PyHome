@@ -52,7 +52,6 @@
         </span>
       </div>
     </div>
-    <label class="checkbox-row"><input type="checkbox" name="is_enabled" {% if schedule.is_enabled %}checked{% endif %}> <span>Aktywny</span></label>
     <div style="grid-column:1/-1">
       <span>Urządzenia</span>
       <p class="hint">Zaznacz urządzenia powiązane z harmonogramem. Dla ściemniaczy (dimmer) możesz ustawić jasność startu.</p>
@@ -98,12 +97,13 @@
     <div style="grid-column:1/-1">
       <span>Amplituner Yamaha (opcjonalnie)</span>
       <p class="hint">Zaznacz amplituner który ma zostać uruchomiony przy starcie harmonogramu.</p>
+      <div class="checkbox-list">
       {% for amp in amps %}
       {% set ya = yamaha_actions_map.get(amp.id) %}
-      <div class="sched-amp-wrap" style="border:1px solid #ddd;border-radius:6px;padding:.75rem 1rem;margin-bottom:.5rem;">
-        <label style="display:flex;align-items:center;gap:.5rem;font-weight:600;margin-bottom:.5rem;">
+      <div class="sched-amp-wrap" style="display:flex;flex-direction:column;gap:.4rem;">
+        <label class="check-item">
           <input type="checkbox" class="sched-amp-cb" name="yamaha_amp_ids" value="{{ amp.id }}" {% if ya %}checked{% endif %}>
-          {{ amp.name }}
+          <span>{{ amp.name }}</span>
         </label>
         <div class="sched-amp-fields" style="display:{% if ya %}block{% else %}none{% endif %};padding-left:1.5rem;">
           <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
@@ -138,6 +138,7 @@
         </div>
       </div>
       {% endfor %}
+      </div>
     </div>
     {% endif %}
 

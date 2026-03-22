@@ -579,7 +579,7 @@ def create_schedule():
         stop_type=request.form.get("stop_type", "time") or "time",
         stop_time=stop_time,
         stop_offset=int(request.form.get("stop_offset") or 0),
-        is_enabled=request.form.get("is_enabled") == "on",
+        is_enabled=True,
     )
     db.session.add(schedule)
     db.session.flush()
@@ -643,7 +643,6 @@ def update_schedule(schedule_id: int):
     schedule.stop_type = request.form.get("stop_type") or getattr(schedule, "stop_type", "time")
     schedule.stop_time = request.form.get("stop_time", schedule.stop_time).strip() or schedule.stop_time
     schedule.stop_offset = int(request.form.get("stop_offset") or 0)
-    schedule.is_enabled = request.form.get("is_enabled") == "on"
 
     ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for device_id in selected_device_ids:
