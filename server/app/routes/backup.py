@@ -23,7 +23,6 @@ from ..models import (
     DeviceGroup,
     DeviceGroupMember,
     DeviceLog,
-    Home,
     Room,
     Scene,
     SceneDevice,
@@ -74,7 +73,6 @@ def _build_export_payload() -> dict:
         "settings": [_model_to_dict(x) for x in Setting.query.all()],
         "users": [_model_to_dict(x) for x in User.query.all()],
         # Infrastruktura
-        "homes": [_model_to_dict(x) for x in Home.query.all()],
         "rooms": [_model_to_dict(x) for x in Room.query.all()],
         "devices": [_model_to_dict(x) for x in Device.query.all()],
         "yamaha_amps": [_model_to_dict(x) for x in YamahaAmp.query.all()],
@@ -143,7 +141,6 @@ def _clear_all_data(result: _ImportResult) -> None:
         DeviceLog, Temperature,
         Device,
         Room,
-        Home,
         Config, Setting, User,
     ]
     try:
@@ -218,66 +215,28 @@ def _import_users(data: dict, result: _ImportResult) -> None:
 
 
 def _import_homes(data: dict, result: _ImportResult) -> dict[int, int]:
-    """Zwraca mapowanie old_id → new_id."""
-    id_map: dict[int, int] = {}
-    for rec in (data.get("homes") or []):
-        try:
-            old_id = rec["id"]
-            existing = Home.query.get(old_id)
-            if existing:
-                for field in ["name", "address", "country", "city", "postal_code",
-                              "street", "house_number", "apartment"]:
-                    if field in rec:
-                        setattr(existing, field, rec[field])
-                db.session.commit()
-                id_map[old_id] = existing.id
-                result.updated += 1
-            else:
-                home = Home(
-                    name=rec.get("name", "Dom"),
-                    address=rec.get("address", ""),
-                    country=rec.get("country"),
-                    city=rec.get("city"),
-                    postal_code=rec.get("postal_code"),
-                    street=rec.get("street"),
-                    house_number=rec.get("house_number"),
-                    apartment=rec.get("apartment"),
-                )
-                db.session.add(home)
-                db.session.commit()
-                id_map[old_id] = home.id
-                result.imported += 1
-        except Exception as exc:
-            result.err(f"[Home] ID={rec.get('id')}: {exc}")
-            db.session.rollback()
-    return id_map
+    """Pomija wpisy home z backupu (model Home usunięty). Zwraca pusty słownik."""
+    count = len(data.get("homes") or [])
+    if count:
+        result.warn(f"Pominięto {count} rekordów 'homes' — model Home został usunięty z systemu.")
+    return {}
 
 
-def _import_rooms(data: dict, home_map: dict, result: _ImportResult) -> dict[int, int]:
+def _import_rooms(data: dict, result: _ImportResult) -> dict[int, int]:
     id_map: dict[int, int] = {}
     for rec in (data.get("rooms") or []):
         try:
             old_id = rec["id"]
-            old_home_id = rec.get("home_id")
-            new_home_id = home_map.get(old_home_id, old_home_id)
-
-            if Home.query.get(new_home_id) is None:
-                result.warn(f"[Room] ID={old_id}: brak domu home_id={new_home_id} — pomijam")
-                result.skipped += 1
-                continue
-
             existing = Room.query.get(old_id)
             if existing:
                 for field in ["name", "type"]:
                     if field in rec:
                         setattr(existing, field, rec[field])
-                existing.home_id = new_home_id
                 db.session.commit()
                 id_map[old_id] = existing.id
                 result.updated += 1
             else:
                 room = Room(
-                    home_id=new_home_id,
                     name=rec.get("name", "Pomieszczenie"),
                     type=rec.get("type", "generic"),
                 )
@@ -741,7 +700,7 @@ def _run_import(data: dict, clear_existing: bool) -> _ImportResult:
         _clear_all_data(result)
 
     home_map = _import_homes(data, result)
-    room_map = _import_rooms(data, home_map, result)
+    room_map = _import_rooms(data, result)
     device_map = _import_devices(data, room_map, result)
     yamaha_map = _import_yamaha(data, result)
     _import_config(data, result)
