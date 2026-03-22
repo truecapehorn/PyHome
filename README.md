@@ -240,9 +240,11 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 ---
 
-*Ostatnia aktualizacja: 22 marca 2026*
+*Ostatnia aktualizacja: 23 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Client+Server] Filtrowanie danych dashboardu per dom:** Po zmianie domu na kliencie sceny, grupy, automatyzacje, harmonogramy i logi filtrowane są wyłącznie do urządzeń należących do wybranego domu. W panelu admina formularz urządzenia (nowy/edycja) zawiera dropdown "Dom", który filtruje listę pokoi do wybranego domu.
 
 - **[Client+Server] Obsługa wielu użytkowników i domów oraz logowanie:** Dodano logowanie po stronie serwera i klienta, szyfrowane hasła (bcrypt), panel zarządzania użytkownikami z rolami i granularnymi uprawnieniami, możliwość zmiany hasła oraz wybór domu w kliencie z filtrowaniem widoku po wybranym domu; poprawiono też wyświetlanie czasu ostatniej synchronizacji w lokalnej strefie czasowej.
 
@@ -293,4 +295,4 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.
 
-*Ostatnia aktualizacja: 22 marca 2026*
+*Ostatnia aktualizacja: 23 marca 2026*
