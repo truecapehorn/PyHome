@@ -6,9 +6,231 @@
 <section class="panel">
   <div class="toolbar">
     <h2>Edytuj harmonogram #{{ schedule.id }}</h2>
-    <a class="btn-link secondary" href="{{ url_for('admin.schedules_table') }}">Wróć do Schedule tabela</a>
+    <a class="btn-link secondary" href="{{ url_for('admin.schedules_table') }}">Wróć do listy</a>
   </div>
   <form method="post" action="{{ url_for('admin.update_schedule', schedule_id=schedule.id) }}" class="form-grid two-col">
+    <label><span>Nazwa</span><input type="text" name="name" value="{{ schedule.name }}" required></label>
+    <label>
+      <span>Pomieszczenie</span>
+      <select name="room_id" id="schedule-room-id">
+        <option value="">Globalny</option>
+        {% for room in rooms %}
+        <option value="{{ room.id }}" {% if schedule.room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>Dni tygodnia</span><input type="text" name="week_day" value="{{ schedule.week_day }}" placeholder="np. 1-7 lub 1-5"></label>
+    <div>
+      <span>Wyzwalacz Start</span>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <select name="start_type" id="start-type-sel">
+          <option value="time" {% if (schedule.start_type or 'time') == 'time' %}selected{% endif %}>Godzina stała</option>
+          <option value="sunrise" {% if schedule.start_type == 'sunrise' %}selected{% endif %}>Wschód słońca</option>
+          <option value="sunset" {% if schedule.start_type == 'sunset' %}selected{% endif %}>Zachód słońca</option>
+        </select>
+        <input type="time" name="start_time" id="start-time-inp" value="{{ schedule.start_time }}"
+               {% if schedule.start_type and schedule.start_type != 'time' %}style="display:none"{% endif %}>
+        <span id="start-offset-wrap"
+              style="{% if not schedule.start_type or schedule.start_type == 'time' %}display:none{% else %}display:flex{% endif %};gap:.4rem;align-items:center;">
+          offset <input type="number" name="start_offset" id="start-offset-inp" value="{{ schedule.start_offset or 0 }}" min="-120" max="120" style="width:70px"> min
+        </span>
+      </div>
+    </div>
+    <div>
+      <span>Wyzwalacz Stop</span>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <select name="stop_type" id="stop-type-sel">
+          <option value="time" {% if (schedule.stop_type or 'time') == 'time' %}selected{% endif %}>Godzina stała</option>
+          <option value="sunrise" {% if schedule.stop_type == 'sunrise' %}selected{% endif %}>Wschód słońca</option>
+          <option value="sunset" {% if schedule.stop_type == 'sunset' %}selected{% endif %}>Zachód słońca</option>
+        </select>
+        <input type="time" name="stop_time" id="stop-time-inp" value="{{ schedule.stop_time }}"
+               {% if schedule.stop_type and schedule.stop_type != 'time' %}style="display:none"{% endif %}>
+        <span id="stop-offset-wrap"
+              style="{% if not schedule.stop_type or schedule.stop_type == 'time' %}display:none{% else %}display:flex{% endif %};gap:.4rem;align-items:center;">
+          offset <input type="number" name="stop_offset" id="stop-offset-inp" value="{{ schedule.stop_offset or 0 }}" min="-120" max="120" style="width:70px"> min
+        </span>
+      </div>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" name="is_enabled" {% if schedule.is_enabled %}checked{% endif %}> <span>Aktywny</span></label>
+    <div style="grid-column:1/-1">
+      <span>Urządzenia</span>
+      <p class="hint">Zaznacz urządzenia powiązane z harmonogramem. Dla ściemniaczy (dimmer) możesz ustawić jasność startu.</p>
+      <p class="hint" id="schedule-visible-count"></p>
+      <div class="checkbox-list" id="schedule-device-list">
+        {% for device in devices %}
+        {% set is_dimmer = device.meta and device.meta.get('button_mode') == 'smooth' %}
+        {% set saved_bri = device_brightness_map.get(device.id) %}
+        <div class="check-item sched-dev-wrap" data-room-id="{{ device.room_id }}" data-device-id="{{ device.id }}">
+          <label style="display:flex;align-items:center;gap:.5rem;min-width:0">
+            <input type="checkbox" class="sched-dev-cb" name="device_ids" value="{{ device.id }}"
+                   {% if device.id in selected_device_ids %}checked{% endif %}>
+            <span>{{ device.name }}{% if device.room %} • {{ device.room.name }}{% endif %}</span>
+          </label>
+          {% if is_dimmer %}
+          {% set bri_val = saved_bri if saved_bri else 100 %}
+          <span class="sched-bri-wrap" style="display:{% if device.id in selected_device_ids %}flex{% else %}none{% endif %};align-items:center;gap:.4rem;margin-left:1.5rem;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:.4rem;font-size:.85em;">
+              Jasność:
+              <input type="range" class="sched-bri-range" name="device_brightness_{{ device.id }}"
+                     min="1" max="100" value="{{ bri_val }}" style="width:110px">
+              <span class="sched-bri-val">{{ bri_val }}%</span>
+            </label>
+          </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div style="grid-column:1/-1">
+      <span>Sceny (opcjonalnie)</span>
+      <p class="hint">Wybrane sceny zostaną uruchomione przy starcie harmonogramu.</p>
+      <div class="checkbox-list" id="schedule-scene-list">
+        {% for scene in scenes %}
+        <label class="check-item scene-item"><input type="checkbox" name="scene_ids" value="{{ scene.id }}" {% if scene.id in selected_scene_ids %}checked{% endif %}> <span>{{ scene.name }}</span></label>
+        {% else %}
+        <p class="hint">Brak dostępnych scen.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if amps %}
+    <div style="grid-column:1/-1">
+      <span>Amplituner Yamaha (opcjonalnie)</span>
+      <p class="hint">Zaznacz amplituner który ma zostać uruchomiony przy starcie harmonogramu.</p>
+      {% for amp in amps %}
+      {% set ya = yamaha_actions_map.get(amp.id) %}
+      <div class="sched-amp-wrap" style="border:1px solid #ddd;border-radius:6px;padding:.75rem 1rem;margin-bottom:.5rem;">
+        <label style="display:flex;align-items:center;gap:.5rem;font-weight:600;margin-bottom:.5rem;">
+          <input type="checkbox" class="sched-amp-cb" name="yamaha_amp_ids" value="{{ amp.id }}" {% if ya %}checked{% endif %}>
+          {{ amp.name }}
+        </label>
+        <div class="sched-amp-fields" style="display:{% if ya %}block{% else %}none{% endif %};padding-left:1.5rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Zasilanie
+              <select name="yamaha_power_{{ amp.id }}">
+                <option value="on" {% if not ya or ya.power == 'on' %}selected{% endif %}>ON</option>
+                <option value="standby" {% if ya and ya.power == 'standby' %}selected{% endif %}>Standby (stop)</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Wejście
+              <select class="sched-amp-input yamaha-input-sel" name="yamaha_input_{{ amp.id }}" data-amp-id="{{ amp.id }}">
+                {% for inp in yamaha_inputs %}
+                <option value="{{ inp }}" {% if ya and ya.input == inp %}selected{% endif %}>{{ inp }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% set vol_pct = ya.volume if ya and ya.volume is not none else 30 %}
+            <label style="display:flex;align-items:center;gap:.4rem;font-size:.85em;">
+              Głośność (0–80%)
+              <input type="range" name="yamaha_vol_{{ amp.id }}" min="0" max="80" value="{{ vol_pct }}" style="width:110px"
+                     oninput="this.nextElementSibling.textContent=this.value+'%'">
+              <span>{{ vol_pct }}%</span>
+            </label>
+            {% set is_tuner = ya and ya.input == 'TUNER' %}
+            <label class="sched-amp-freq-wrap" style="display:{% if is_tuner %}flex{% else %}none{% endif %};flex-direction:column;gap:.2rem;font-size:.85em;">
+              Częstotliwość FM (MHz)
+              <input type="text" name="yamaha_freq_{{ amp.id }}" value="{{ ya.tuner_freq if ya and ya.tuner_freq else '' }}" placeholder="np. 103.4" style="width:100px">
+            </label>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="form-actions" style="grid-column:1/-1"><button type="submit">Zapisz zmiany</button></div>
+  </form>
+</section>
+
+<script>
+  (() => {
+    // Wyzwalacze start/stop
+    function bindTrigger(typeSelId, timeInpId, offsetWrapId) {
+      const typeSel = document.getElementById(typeSelId);
+      const timeInp = document.getElementById(timeInpId);
+      const offsetWrap = document.getElementById(offsetWrapId);
+      if (!typeSel) return;
+      typeSel.addEventListener("change", () => {
+        const isSolar = typeSel.value !== "time";
+        timeInp.style.display = isSolar ? "none" : "";
+        offsetWrap.style.display = isSolar ? "flex" : "none";
+      });
+    }
+    bindTrigger("start-type-sel", "start-time-inp", "start-offset-wrap");
+    bindTrigger("stop-type-sel", "stop-time-inp", "stop-offset-wrap");
+
+    // Filtr urządzeń po pomieszczeniu
+    const roomSelect = document.getElementById("schedule-room-id");
+    const deviceWraps = Array.from(document.querySelectorAll("#schedule-device-list .sched-dev-wrap"));
+    const visibleCount = document.getElementById("schedule-visible-count");
+    let initialLoad = true;
+
+    const applyDeviceFilter = () => {
+      const selectedRoomId = roomSelect.value;
+      deviceWraps.forEach((wrap) => {
+        const cb = wrap.querySelector('input[name="device_ids"]');
+        const visible = !selectedRoomId || wrap.dataset.roomId === selectedRoomId;
+        wrap.hidden = !visible;
+        if (cb) {
+          cb.disabled = !visible;
+          if (!visible && !initialLoad) {
+            cb.checked = false;
+            const briWrap = wrap.querySelector(".sched-bri-wrap");
+            if (briWrap) briWrap.style.display = "none";
+          }
+        }
+      });
+      if (visibleCount) {
+        visibleCount.textContent = `Widoczne urządzenia: ${deviceWraps.filter(w => !w.hidden).length}`;
+      }
+    };
+
+    roomSelect.addEventListener("change", applyDeviceFilter);
+    applyDeviceFilter();
+    initialLoad = false;
+
+    // Brightness sliders — pokaż/ukryj po zaznaczeniu dimmera
+    document.querySelectorAll(".sched-dev-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const wrap = cb.closest(".sched-dev-wrap");
+        const briWrap = wrap && wrap.querySelector(".sched-bri-wrap");
+        if (briWrap) briWrap.style.display = cb.checked ? "flex" : "none";
+      });
+    });
+
+    // Aktualizacja etykiety suwaka brightness
+    document.querySelectorAll(".sched-bri-range").forEach((range) => {
+      range.addEventListener("input", () => {
+        const valEl = range.parentElement.querySelector(".sched-bri-val");
+        if (valEl) valEl.textContent = range.value + "%";
+      });
+    });
+
+    // Yamaha — pokaż/ukryj pola po zaznaczeniu ampa
+    document.querySelectorAll(".sched-amp-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const fields = cb.closest(".sched-amp-wrap").querySelector(".sched-amp-fields");
+        if (fields) fields.style.display = cb.checked ? "block" : "none";
+      });
+    });
+
+    // Yamaha — pokaż/ukryj pole częstotliwości gdy wybrano TUNER
+    document.querySelectorAll(".yamaha-input-sel").forEach((sel) => {
+      const updateFreq = () => {
+        const ampId = sel.dataset.ampId;
+        const freqWrap = document.querySelector(`.sched-amp-wrap [name="yamaha_freq_${ampId}"]`)?.closest(".sched-amp-freq-wrap");
+        if (freqWrap) freqWrap.style.display = sel.value === "TUNER" ? "flex" : "none";
+      };
+      sel.addEventListener("change", updateFreq);
+      updateFreq();
+    });
+  })();
+</script>
+{% endblock %}
+
     <label><span>Nazwa</span><input type="text" name="name" value="{{ schedule.name }}" required></label>
     <label>
       <span>Pomieszczenie</span>

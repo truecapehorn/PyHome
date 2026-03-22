@@ -6,9 +6,216 @@
 <section class="panel">
   <div class="toolbar">
     <h2>Dodaj nowy harmonogram</h2>
-    <a class="btn-link secondary" href="{{ url_for('admin.schedules_table') }}">Wróć do Schedule tabela</a>
+    <a class="btn-link secondary" href="{{ url_for('admin.schedules_table') }}">Wróć do listy</a>
   </div>
   <form method="post" action="{{ url_for('admin.create_schedule') }}" class="form-grid two-col">
+    <label><span>Nazwa</span><input type="text" name="name" required></label>
+    <label>
+      <span>Pomieszczenie</span>
+      <select name="room_id" id="schedule-room-id">
+        <option value="">Globalny</option>
+        {% for room in rooms %}<option value="{{ room.id }}">{{ room.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>Dni tygodnia</span><input type="text" name="week_day" value="1-7" placeholder="np. 1-7 lub 1-5"></label>
+    <div>
+      <span>Wyzwalacz Start</span>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <select name="start_type" id="start-type-sel">
+          <option value="time">Godzina stała</option>
+          <option value="sunrise">Wschód słońca</option>
+          <option value="sunset">Zachód słońca</option>
+        </select>
+        <input type="time" name="start_time" id="start-time-inp" value="18:00">
+        <span id="start-offset-wrap" style="display:none;gap:.4rem;align-items:center;">
+          offset <input type="number" name="start_offset" id="start-offset-inp" value="0" min="-120" max="120" style="width:70px"> min
+        </span>
+      </div>
+    </div>
+    <div>
+      <span>Wyzwalacz Stop</span>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <select name="stop_type" id="stop-type-sel">
+          <option value="time">Godzina stała</option>
+          <option value="sunrise">Wschód słońca</option>
+          <option value="sunset">Zachód słońca</option>
+        </select>
+        <input type="time" name="stop_time" id="stop-time-inp" value="23:00">
+        <span id="stop-offset-wrap" style="display:none;gap:.4rem;align-items:center;">
+          offset <input type="number" name="stop_offset" id="stop-offset-inp" value="0" min="-120" max="120" style="width:70px"> min
+        </span>
+      </div>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" name="is_enabled" checked> <span>Aktywny</span></label>
+    <div style="grid-column:1/-1">
+      <span>Urządzenia</span>
+      <p class="hint">Zaznacz urządzenia obsługiwane przez harmonogram. Dla ściemniaczy (dimmer) możesz ustawić jasność startu.</p>
+      <p class="hint" id="schedule-visible-count"></p>
+      <div class="checkbox-list" id="schedule-device-list">
+        {% for device in devices %}
+        {% set is_dimmer = device.meta and device.meta.get('button_mode') == 'smooth' %}
+        <div class="check-item sched-dev-wrap" data-room-id="{{ device.room_id }}" data-device-id="{{ device.id }}">
+          <label style="display:flex;align-items:center;gap:.5rem;min-width:0">
+            <input type="checkbox" class="sched-dev-cb" name="device_ids" value="{{ device.id }}">
+            <span>{{ device.name }}{% if device.room %} • {{ device.room.name }}{% endif %}</span>
+          </label>
+          {% if is_dimmer %}
+          <span class="sched-bri-wrap" style="display:none;align-items:center;gap:.4rem;margin-left:1.5rem;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:.4rem;font-size:.85em;">
+              Jasność:
+              <input type="range" class="sched-bri-range" name="device_brightness_{{ device.id }}"
+                     min="1" max="100" value="100" style="width:110px">
+              <span class="sched-bri-val">100%</span>
+            </label>
+          </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div style="grid-column:1/-1">
+      <span>Sceny (opcjonalnie)</span>
+      <p class="hint">Wybrane sceny zostaną uruchomione przy starcie harmonogramu.</p>
+      <div class="checkbox-list" id="schedule-scene-list">
+        {% for scene in scenes %}
+        <label class="check-item scene-item"><input type="checkbox" name="scene_ids" value="{{ scene.id }}"> <span>{{ scene.name }}</span></label>
+        {% else %}
+        <p class="hint">Brak dostępnych scen.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if amps %}
+    <div style="grid-column:1/-1">
+      <span>Amplituner Yamaha (opcjonalnie)</span>
+      <p class="hint">Zaznacz amplituner który ma zostać uruchomiony przy starcie harmonogramu.</p>
+      {% for amp in amps %}
+      <div class="sched-amp-wrap" style="border:1px solid #ddd;border-radius:6px;padding:.75rem 1rem;margin-bottom:.5rem;">
+        <label style="display:flex;align-items:center;gap:.5rem;font-weight:600;margin-bottom:.5rem;">
+          <input type="checkbox" class="sched-amp-cb" name="yamaha_amp_ids" value="{{ amp.id }}"> {{ amp.name }}
+        </label>
+        <div class="sched-amp-fields" style="display:none;padding-left:1.5rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Zasilanie
+              <select name="yamaha_power_{{ amp.id }}">
+                <option value="on">ON</option>
+                <option value="standby">Standby (stop)</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Wejście
+              <select class="sched-amp-input yamaha-input-sel" name="yamaha_input_{{ amp.id }}" data-amp-id="{{ amp.id }}">
+                {% for inp in yamaha_inputs %}
+                <option value="{{ inp }}">{{ inp }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:.4rem;font-size:.85em;">
+              Głośność (0–80%)
+              <input type="range" name="yamaha_vol_{{ amp.id }}" min="0" max="80" value="30" style="width:110px"
+                     oninput="this.nextElementSibling.textContent=this.value+'%'">
+              <span>30%</span>
+            </label>
+            <label class="sched-amp-freq-wrap" style="display:none;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Częstotliwość FM (MHz)
+              <input type="text" name="yamaha_freq_{{ amp.id }}" placeholder="np. 103.4" style="width:100px">
+            </label>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="form-actions" style="grid-column:1/-1"><button type="submit">Zapisz</button></div>
+  </form>
+</section>
+
+<script>
+  (() => {
+    // Wyzwalacze start/stop
+    function bindTrigger(typeSelId, timeInpId, offsetWrapId) {
+      const typeSel = document.getElementById(typeSelId);
+      const timeInp = document.getElementById(timeInpId);
+      const offsetWrap = document.getElementById(offsetWrapId);
+      if (!typeSel) return;
+      typeSel.addEventListener("change", () => {
+        const isSolar = typeSel.value !== "time";
+        timeInp.style.display = isSolar ? "none" : "";
+        offsetWrap.style.display = isSolar ? "flex" : "none";
+      });
+    }
+    bindTrigger("start-type-sel", "start-time-inp", "start-offset-wrap");
+    bindTrigger("stop-type-sel", "stop-time-inp", "stop-offset-wrap");
+
+    // Filtr urządzeń po pomieszczeniu
+    const roomSelect = document.getElementById("schedule-room-id");
+    const deviceWraps = Array.from(document.querySelectorAll("#schedule-device-list .sched-dev-wrap"));
+    const visibleCount = document.getElementById("schedule-visible-count");
+
+    const applyDeviceFilter = () => {
+      const selectedRoomId = roomSelect.value;
+      deviceWraps.forEach((wrap) => {
+        const cb = wrap.querySelector('input[name="device_ids"]');
+        const visible = !selectedRoomId || wrap.dataset.roomId === selectedRoomId;
+        wrap.hidden = !visible;
+        if (cb) {
+          cb.disabled = !visible;
+          if (!visible) {
+            cb.checked = false;
+            const briWrap = wrap.querySelector(".sched-bri-wrap");
+            if (briWrap) briWrap.style.display = "none";
+          }
+        }
+      });
+      if (visibleCount) {
+        visibleCount.textContent = `Widoczne urządzenia: ${deviceWraps.filter(w => !w.hidden).length}`;
+      }
+    };
+
+    roomSelect.addEventListener("change", applyDeviceFilter);
+    applyDeviceFilter();
+
+    // Brightness sliders — pokaż/ukryj po zaznaczeniu dimmera
+    document.querySelectorAll(".sched-dev-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const wrap = cb.closest(".sched-dev-wrap");
+        const briWrap = wrap && wrap.querySelector(".sched-bri-wrap");
+        if (briWrap) briWrap.style.display = cb.checked ? "flex" : "none";
+      });
+    });
+
+    // Aktualizacja etykiety suwaka brightness
+    document.querySelectorAll(".sched-bri-range").forEach((range) => {
+      range.addEventListener("input", () => {
+        const valEl = range.parentElement.querySelector(".sched-bri-val");
+        if (valEl) valEl.textContent = range.value + "%";
+      });
+    });
+
+    // Yamaha — pokaż/ukryj pola po zaznaczeniu ampa
+    document.querySelectorAll(".sched-amp-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const fields = cb.closest(".sched-amp-wrap").querySelector(".sched-amp-fields");
+        if (fields) fields.style.display = cb.checked ? "block" : "none";
+      });
+    });
+
+    // Yamaha — pokaż/ukryj pole częstotliwości gdy wybrano TUNER
+    document.querySelectorAll(".yamaha-input-sel").forEach((sel) => {
+      const updateFreq = () => {
+        const ampId = sel.dataset.ampId;
+        const freqWrap = document.querySelector(`.sched-amp-wrap [name="yamaha_freq_${ampId}"]`)?.closest(".sched-amp-freq-wrap");
+        if (freqWrap) freqWrap.style.display = sel.value === "TUNER" ? "flex" : "none";
+      };
+      sel.addEventListener("change", updateFreq);
+      updateFreq();
+    });
+  })();
+</script>
+{% endblock %}
+
     <label><span>Nazwa</span><input type="text" name="name" required></label>
     <label>
       <span>Pomieszczenie</span>

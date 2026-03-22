@@ -441,18 +441,20 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 
 - [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawiniac na innych komputrach kodu projektu.
 
-- [ ] Na cliencie wyswietlanie czasu lokalnego dla "Ostania synchronizacja"
-- [ ] Na cliencie i serwerze. 
-  - [ ] Dodanie obsługi wielu użytkowników z poziomu serwera. 
-  - [ ] Poziomy użytkowników:
-    - [ ]  admin prawo do wchodzenia na wszytskie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejscia i zmian:
-      - [ ]  do panelu konafiguracja na serwerze. Jezli nie ma to tylko wejscie na clienta.
-      - [ ]  do wszystkich zmian (dotyczy harmonogramów, scen, grup,akcji,auto-wyłączania itp.)
-  - [ ] Panel logowania na serwerze i kliencie. 
-  - [ ] Hasło szyfrowane
-  - [ ] Możlwiosc przypomnienia hasła emeilmem.
-  - [ ] Możliwośc zmiany hasła.
-- [ ] Na cliencie i serwerze. Możlwiość obsługi wielu wielu domów dla każdego użytkownika.Klikając na nazwe domu, potrzeba aby pojawiał sie nowe okno wybory domu.
+- [x] Na cliencie wyswietlanie czasu lokalnego dla "Ostania synchronizacja"
+- [x] Na cliencie i serwerze. 
+  - [x] Dodanie obsługi wielu użytkowników z poziomu serwera. 
+  - [x] Poziomy użytkowników:
+    - [x]  admin prawo do wchodzenia na wszytskie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejscia i zmian:
+      - [x]  do panelu konafiguracja na serwerze. Jezli nie ma to tylko wejscie na clienta.
+      - [x]  do wszystkich zmian (dotyczy harmonogramów, scen, grup,akcji,auto-wyłączania itp.)
+  - [x] Panel logowania na serwerze i kliencie. 
+  - [x] Hasło szyfrowane
+  - [x] Możlwiosc przypomnienia hasła emeilmem.
+  - [x] Możliwośc zmiany hasła.
   
-- [ ] Dodanie możliwości dodania nowego domu w Home tabela z nową konfiguracją pokoji, urządzeń, konfiguracji dla każdgo użytkownika odzielnie, 
-- [ ] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik i do jakiego domu.
+- [x] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik w domie.
+
+- [ ] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwośc edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
+- [ ] Na serwerze zrobic  domyślne sortowanie po ID we wszystkich tabelach. I zrobic poprawne sortowanie  rosnące i malejące dla kazdej kolumny we wszystkich tabelach.
+

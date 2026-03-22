@@ -7,7 +7,8 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
-from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
+from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
+from ..services.yamaha import YAMAHA_INPUTS
 from ..services.device_service import build_dashboard_payload
 
 
@@ -130,7 +131,7 @@ def change_password():
 @admin_bp.get("/users")
 @admin_required
 def users_table():
-    users = User.query.order_by(User.username.asc()).all()
+    users = User.query.order_by(User.id.asc()).all()
     return render_template("admin/users.html", users=users, **_layout_context())
 
 
@@ -205,7 +206,7 @@ def users_delete(user_id: int):
 @admin_bp.get("/rooms")
 @login_required
 def rooms_table():
-    rooms = Room.query.order_by(Room.name.asc()).all()
+    rooms = Room.query.order_by(Room.id.asc()).all()
     return render_template("admin/rooms.html", rooms=rooms, **_layout_context())
 
 
@@ -264,7 +265,7 @@ def devices_edit(device_id: int):
 @admin_bp.get("/schedules")
 @login_required
 def schedules_table():
-    schedules = Schedule.query.order_by(Schedule.name.asc()).all()
+    schedules = Schedule.query.order_by(Schedule.id.asc()).all()
     return render_template("admin/schedules.html", schedules=schedules, **_layout_context())
 
 
@@ -274,7 +275,13 @@ def schedules_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
-    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, **_layout_context())
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    return render_template(
+        "admin/schedule_new.html",
+        rooms=rooms, devices=devices, scenes=scenes, amps=amps,
+        yamaha_inputs=YAMAHA_INPUTS,
+        **_layout_context(),
+    )
 
 
 @admin_bp.get("/schedules/<int:schedule_id>/edit")
@@ -284,16 +291,20 @@ def schedules_edit(schedule_id: int):
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
     selected_device_ids = {link.device_id for link in schedule.devices}
     selected_scene_ids = {link.scene_id for link in schedule.scenes}
+    device_brightness_map = {link.device_id: link.target_brightness for link in schedule.devices}
+    yamaha_actions_map = {action.amp_id: action for action in schedule.yamaha_actions}
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
-        rooms=rooms,
-        devices=devices,
-        scenes=scenes,
+        rooms=rooms, devices=devices, scenes=scenes, amps=amps,
+        yamaha_inputs=YAMAHA_INPUTS,
         selected_device_ids=selected_device_ids,
         selected_scene_ids=selected_scene_ids,
+        device_brightness_map=device_brightness_map,
+        yamaha_actions_map=yamaha_actions_map,
         **_layout_context(),
     )
 
@@ -301,7 +312,7 @@ def schedules_edit(schedule_id: int):
 @admin_bp.get("/scenes")
 @login_required
 def scenes_table():
-    scenes = Scene.query.order_by(Scene.name.asc()).all()
+    scenes = Scene.query.order_by(Scene.id.asc()).all()
     return render_template("admin/scenes.html", scenes=scenes, **_layout_context())
 
 
@@ -574,10 +585,22 @@ def create_schedule():
     db.session.flush()
 
     for device_id in selected_device_ids:
-        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id))
+        brightness = request.form.get(f"device_brightness_{device_id}", type=int) or None
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id, target_brightness=brightness))
 
     for scene_id in selected_scene_ids:
         db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=scene_id))
+
+    for amp_id_str in request.form.getlist("yamaha_amp_ids"):
+        amp_id = int(amp_id_str)
+        power = request.form.get(f"yamaha_power_{amp_id}", "on")
+        input_src = request.form.get(f"yamaha_input_{amp_id}", "HDMI1")
+        volume = request.form.get(f"yamaha_vol_{amp_id}", type=int)
+        freq = request.form.get(f"yamaha_freq_{amp_id}", "").strip() or None
+        db.session.add(ScheduleYamahaAction(
+            schedule_id=schedule.id, amp_id=amp_id,
+            power=power, input=input_src, volume=volume, tuner_freq=freq,
+        ))
 
     db.session.commit()
     flash(f"Dodano harmonogram: {name}.", "success")
@@ -624,11 +647,24 @@ def update_schedule(schedule_id: int):
 
     ScheduleDevice.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for device_id in selected_device_ids:
-        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id))
+        brightness = request.form.get(f"device_brightness_{device_id}", type=int) or None
+        db.session.add(ScheduleDevice(schedule_id=schedule.id, device_id=device_id, target_brightness=brightness))
 
     ScheduleScene.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
     for scene_id in selected_scene_ids:
         db.session.add(ScheduleScene(schedule_id=schedule.id, scene_id=scene_id))
+
+    ScheduleYamahaAction.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for amp_id_str in request.form.getlist("yamaha_amp_ids"):
+        amp_id = int(amp_id_str)
+        power = request.form.get(f"yamaha_power_{amp_id}", "on")
+        input_src = request.form.get(f"yamaha_input_{amp_id}", "HDMI1")
+        volume = request.form.get(f"yamaha_vol_{amp_id}", type=int)
+        freq = request.form.get(f"yamaha_freq_{amp_id}", "").strip() or None
+        db.session.add(ScheduleYamahaAction(
+            schedule_id=schedule.id, amp_id=amp_id,
+            power=power, input=input_src, volume=volume, tuner_freq=freq,
+        ))
 
     db.session.commit()
     flash(f"Zapisano harmonogram: {schedule.name}.", "success")
@@ -712,7 +748,7 @@ def delete_scene(scene_id: int):
 @admin_bp.get("/groups")
 @login_required
 def groups_table():
-    groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
+    groups = DeviceGroup.query.order_by(DeviceGroup.id.asc()).all()
     return render_template("admin/groups.html", groups=groups, **_layout_context())
 
 
@@ -1041,7 +1077,7 @@ def config_page():
 @admin_bp.get("/yamaha")
 @login_required
 def yamaha_table():
-    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    amps = YamahaAmp.query.order_by(YamahaAmp.id.asc()).all()
     return render_template("admin/yamaha.html", amps=amps, **_layout_context())
 
 
@@ -1114,7 +1150,7 @@ TRIGGER_TYPES = [
 @admin_bp.get("/automations")
 @login_required
 def automations_table():
-    automations = Automation.query.order_by(Automation.name.asc()).all()
+    automations = Automation.query.order_by(Automation.id.asc()).all()
     return render_template("admin/automations.html", automations=automations, **_layout_context())
 
 
