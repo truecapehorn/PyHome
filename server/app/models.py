@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import bcrypt
+from flask_login import UserMixin
+
 from .extensions import db
 
 
@@ -21,11 +24,21 @@ class TimestampMixin:
     )
 
 
-class User(TimestampMixin, db.Model):
+class User(UserMixin, TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(20), default="user", nullable=False)
+    email = db.Column(db.String(255), nullable=True)
+    role = db.Column(db.String(20), default="user", nullable=False)  # "admin" | "user"
+    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
+
+    home = db.relationship("Home", backref="users")
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+    def check_password(self, password: str) -> bool:
+        return bcrypt.checkpw(password.encode(), self.password_hash.encode())
 
 
 class Home(TimestampMixin, db.Model):

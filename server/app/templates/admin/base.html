@@ -19,11 +19,18 @@
       <div class="topbar-info">
         <span>Tryb: <strong>{{ connection_mode }}</strong></span>
         <a href="{{ client_url }}" target="_blank" rel="noreferrer">Client: {{ client_url }}</a>
+        {% if current_user.is_authenticated %}
+        <span>👤 {{ current_user.username }} ({{ current_user.role }})</span>
+        <a href="{{ url_for('admin.change_password') }}">Zmień hasło</a>
+        <a href="{{ url_for('admin.logout') }}">Wyloguj</a>
+        {% endif %}
       </div>
     </header>
 
     <nav class="menu">
+      {% if current_user.is_authenticated and current_user.role == 'admin' %}
       <a href="{{ url_for('admin.users_table') }}">Users</a>
+      {% endif %}
       <a href="{{ url_for('admin.home_table') }}">Home</a>
       <a href="{{ url_for('admin.rooms_table') }}">Room</a>
       <a href="{{ url_for('admin.devices_table') }}">Devices</a>
@@ -32,8 +39,10 @@
       <a href="{{ url_for('admin.groups_table') }}">Grupy</a>
       <a href="{{ url_for('admin.automations_table') }}">Akcje</a>
       <a href="{{ url_for('admin.yamaha_table') }}">Amplituner</a>
+      {% if current_user.is_authenticated and current_user.role == 'admin' %}
       <a href="{{ url_for('admin.config_page') }}">Konfiguracja</a>
       <a href="{{ url_for('backup.backup_page') }}">Backup</a>
+      {% endif %}
     </nav>
 
     {% with messages = get_flashed_messages(with_categories=true) %}

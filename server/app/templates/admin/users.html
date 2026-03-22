@@ -1,17 +1,23 @@
 {% extends "admin/base.html" %}
 
-{% block title %}PyHome Server - Users{% endblock %}
+{% block title %}PyHome Server - Użytkownicy{% endblock %}
 
 {% block content %}
 <section class="panel">
-  <h2>Users tabela</h2>
+  <div class="panel-header">
+    <h2>Użytkownicy</h2>
+    <a href="{{ url_for('admin.users_new') }}" class="btn btn-primary">+ Dodaj użytkownika</a>
+  </div>
   <table class="data-table">
     <thead>
       <tr>
         <th>ID</th>
-        <th>Username</th>
+        <th>Nazwa</th>
+        <th>E-mail</th>
         <th>Rola</th>
+        <th>Dom</th>
         <th>Utworzono</th>
+        <th>Akcje</th>
       </tr>
     </thead>
     <tbody>
@@ -19,11 +25,21 @@
       <tr>
         <td>{{ user.id }}</td>
         <td>{{ user.username }}</td>
+        <td>{{ user.email or '–' }}</td>
         <td>{{ user.role }}</td>
-        <td>{{ user.created_at }}</td>
+        <td>{{ user.home.name if user.home else '–' }}</td>
+        <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '–' }}</td>
+        <td>
+          <a href="{{ url_for('admin.users_edit', user_id=user.id) }}" class="btn btn-sm">Edytuj</a>
+          {% if user.id != current_user.id %}
+          <form method="post" action="{{ url_for('admin.users_delete', user_id=user.id) }}" style="display:inline;" onsubmit="return confirm('Czy na pewno usunąć użytkownika {{ user.username }}?');">
+            <button type="submit" class="btn btn-sm btn-danger">Usuń</button>
+          </form>
+          {% endif %}
+        </td>
       </tr>
       {% else %}
-      <tr><td colspan="4">Brak użytkowników.</td></tr>
+      <tr><td colspan="7">Brak użytkowników.</td></tr>
       {% endfor %}
     </tbody>
   </table>

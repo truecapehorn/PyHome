@@ -438,3 +438,17 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - [x]  Dodac na stronie Device tabela dodatkowa kolumne do zaznaczanie czy dane urządzenie jest uruchomione czy też nie. Dawało by to możliwosc blokady odczytu i sterowania na wypadek serwisu.
     - [x]  Dodaj wszyskie pola dla urządzeń w exporcie i imporcie plików excela. Teraz jes tam taka kolumna meta i capabilities, które posiadają wazne ustawienia a nie można ich łatwo edytowac z poziomu excela. 
 - [x] Na serwerze dodac moziwosc exportu i importu beckupu wszytskich danych danego dotyczących danego domu. Adresy , amplitunery, urządzenia , konfiguracja, sceny, akcje, grupy, harmonogramy, pomiesczenia, itp.. Na wypadek pozniejszej reorganizacji bazy danych,chce aby infromowało o błedach w imporcie i jeżeli to mozliwe pomijało problemy. Teraz miałem problem na rpi bo chyba vo struktura bazy danych sie zmieniła i jak zrobilem git pull, to program już nie wystartował. Dopiero jak skasowalem baze danych to dało sie ponowanie uruchomić serwer i client.
+
+- [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawiniac na innych komputrach kodu projektu.
+
+- [ ] Na cliencie wyswietlanie czasu lokalnego dla "Ostania synchronizacja"
+- [ ] Na cliencie i serwerze. Dodanie obsługi wielu użytkowników
+  - [ ] Poziomy użytkowników.
+    - [ ]  admin prawo do wchodzenia na wszytskie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejscia i zmian:
+      - [ ]  do panelu konafiguracja na serwerze. Jezli nie ma to tylko wejscie na clienta.
+      - [ ]  do wszystkich zmian (dotyczy harmonogramów, scen, grup,akcji,auto-wyłączania itp.)
+  - [ ] Panel logowania na serwerze i kliencie. 
+  - [ ] Hasło szyfrowane
+  - [ ] Możlwiosc przypomnienia hasła emeilmem.
+  - [ ] Możliwośc zmiany hasła.
+- [ ] Na cliencie i serwerze. Możlwiość obsługi wielu wielu domów dla każdego użytkownika.Klikając na nazwe domu, potrzeba aby pojawiał sie nowe okno wybory domu.  

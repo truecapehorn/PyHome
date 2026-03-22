@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy import text
 
 from .config import Config, INSTANCE_DIR
-from .extensions import db, socketio
+from .extensions import db, login_manager, socketio
 from .routes import admin_bp, api_bp, backup_bp
 from .services.scheduler import start_scheduler
 from .services.seed import ensure_seed_data
@@ -29,6 +29,8 @@ def _apply_column_migrations(app: Flask) -> None:
         ("schedule", "stop_type", "VARCHAR(10) NOT NULL DEFAULT 'time'"),
         ("schedule", "start_offset", "INTEGER NOT NULL DEFAULT 0"),
         ("schedule", "stop_offset", "INTEGER NOT NULL DEFAULT 0"),
+        ("user", "email", "VARCHAR(255)"),
+        ("user", "home_id", "INTEGER"),
     ]
     with app.app_context():
         for table, column, col_type in migrations:
@@ -55,7 +57,14 @@ def create_app() -> Flask:
 
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
     db.init_app(app)
+    login_manager.init_app(app)
     socketio.init_app(app, cors_allowed_origins=app.config["CORS_ORIGINS"])
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        from .models import User
+        return User.query.get(int(user_id))
+
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(backup_bp)

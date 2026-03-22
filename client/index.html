@@ -10,11 +10,74 @@
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
-  <div class="shell">
+  <!-- Panel logowania klienta -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-box">
+      <p class="login-eyebrow">PyHome</p>
+      <h1 class="login-title">Logowanie</h1>
+      <div id="login-error" class="login-error" hidden></div>
+      <form id="login-form">
+        <div class="login-field">
+          <label for="login-username">Nazwa użytkownika</label>
+          <input type="text" id="login-username" required autofocus>
+        </div>
+        <div class="login-field">
+          <label for="login-password">Hasło</label>
+          <input type="password" id="login-password" required>
+        </div>
+        <button type="submit" class="login-submit">Zaloguj się</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Zmiana hasła (klient) -->
+  <div id="modal-change-password" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2>Zmiana hasła</h2>
+        <button class="modal-close" data-close="modal-change-password">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="change-password-form" class="editor-form">
+          <div id="change-pw-error" class="login-error" hidden></div>
+          <div class="form-group">
+            <label for="cp-current">Aktualne hasło</label>
+            <input type="password" id="cp-current" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label for="cp-new">Nowe hasło</label>
+            <input type="password" id="cp-new" class="form-input" required minlength="4">
+          </div>
+          <div class="form-group">
+            <label for="cp-confirm">Potwierdź nowe hasło</label>
+            <input type="password" id="cp-confirm" class="form-input" required minlength="4">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zmień hasło</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Wybór domu -->
+  <div id="modal-home-selector" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2>Wybierz dom</h2>
+        <button class="modal-close" data-close="modal-home-selector">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="home-selector-list" class="home-selector-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shell" id="main-app" hidden>
     <header class="hero">
       <div>
         <p class="eyebrow">PyHome Smart Home</p>
-        <h1 id="home-name">Ładowanie...</h1>
+        <h1 id="home-name" class="home-name-clickable" title="Kliknij aby zmienić dom">Ładowanie...</h1>
         <p id="home-address" class="subtle"></p>
         <div id="header-stats" class="header-stats" aria-hidden="false"></div>
       </div>
@@ -42,6 +105,11 @@
         <div>
           <span class="status-label">Ostatnia synchronizacja</span>
           <strong id="last-sync">-</strong>
+        </div>
+        <div class="user-bar">
+          <span id="user-display" class="user-display">–</span>
+          <button id="btn-change-password" class="ghost-button ghost-button-sm" title="Zmień hasło">🔑</button>
+          <button id="btn-logout" class="ghost-button ghost-button-sm" title="Wyloguj">⏏</button>
         </div>
       </div>
     </header>

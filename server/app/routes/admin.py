@@ -1,12 +1,26 @@
 from __future__ import annotations
 
+from functools import wraps
 from urllib.parse import urlsplit
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
 from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp
 from ..services.device_service import build_dashboard_payload
+
+
+def admin_required(f):
+    """Dekorator: wymaga zalogowanego użytkownika z rolą admin."""
+    @wraps(f)
+    @login_required
+    def decorated(*args, **kwargs):
+        if current_user.role != "admin":
+            flash("Brak uprawnień. Wymagana rola: admin.", "error")
+            return redirect(url_for("admin.index"))
+        return f(*args, **kwargs)
+    return decorated
 
 
 def _build_display_address(home) -> str:
@@ -67,41 +81,161 @@ CONTROLLER_NAME_OPTIONS = [
 
 
 @admin_bp.get("/")
+@login_required
 def index():
     return render_template("admin/index.html", **_layout_context())
 
 
+# ============================================================
+# Logowanie / Wylogowanie / Hasło
+# ============================================================
+
+@admin_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("admin.index"))
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        user = User.query.filter_by(username=username).first()
+        if user and user.check_password(password):
+            login_user(user, remember=True)
+            next_page = request.args.get("next")
+            if next_page and urlsplit(next_page).netloc == "":
+                return redirect(next_page)
+            return redirect(url_for("admin.index"))
+        flash("Nieprawidłowa nazwa użytkownika lub hasło.", "error")
+    return render_template("admin/login.html")
+
+
+@admin_bp.get("/logout")
+@login_required
+def logout():
+    logout_user()
+    flash("Wylogowano pomyślnie.", "success")
+    return redirect(url_for("admin.login"))
+
+
+@admin_bp.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    if request.method == "POST":
+        current_pw = request.form.get("current_password", "")
+        new_pw = request.form.get("new_password", "")
+        confirm_pw = request.form.get("confirm_password", "")
+        if not current_user.check_password(current_pw):
+            flash("Aktualne hasło jest nieprawidłowe.", "error")
+        elif len(new_pw) < 4:
+            flash("Nowe hasło musi mieć co najmniej 4 znaki.", "error")
+        elif new_pw != confirm_pw:
+            flash("Nowe hasło i potwierdzenie nie są identyczne.", "error")
+        else:
+            current_user.set_password(new_pw)
+            db.session.commit()
+            flash("Hasło zostało zmienione.", "success")
+            return redirect(url_for("admin.index"))
+    return render_template("admin/change_password.html", **_layout_context())
+
+
 @admin_bp.get("/users")
+@admin_required
 def users_table():
     users = User.query.order_by(User.username.asc()).all()
-    return render_template("admin/users.html", users=users, **_layout_context())
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/users.html", users=users, homes=homes, **_layout_context())
+
+
+@admin_bp.route("/users/new", methods=["GET", "POST"])
+@admin_required
+def users_new():
+    homes = Home.query.order_by(Home.id.asc()).all()
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        email = request.form.get("email", "").strip() or None
+        role = request.form.get("role", "user")
+        home_id = request.form.get("home_id", type=int)
+        if not username or not password:
+            flash("Nazwa użytkownika i hasło są wymagane.", "error")
+            return redirect(url_for("admin.users_new"))
+        if User.query.filter_by(username=username).first():
+            flash("Użytkownik o takiej nazwie już istnieje.", "error")
+            return redirect(url_for("admin.users_new"))
+        if role not in ("admin", "user"):
+            role = "user"
+        user = User(username=username, email=email, role=role, home_id=home_id)
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+        flash(f"Dodano użytkownika: {username}.", "success")
+        return redirect(url_for("admin.users_table"))
+    return render_template("admin/user_new.html", homes=homes, **_layout_context())
+
+
+@admin_bp.route("/users/<int:user_id>/edit", methods=["GET", "POST"])
+@admin_required
+def users_edit(user_id: int):
+    user = User.query.get_or_404(user_id)
+    homes = Home.query.order_by(Home.id.asc()).all()
+    if request.method == "POST":
+        user.username = request.form.get("username", user.username).strip() or user.username
+        user.email = request.form.get("email", "").strip() or None
+        user.role = request.form.get("role", user.role)
+        if user.role not in ("admin", "user"):
+            user.role = "user"
+        user.home_id = request.form.get("home_id", type=int)
+        new_password = request.form.get("password", "").strip()
+        if new_password:
+            user.set_password(new_password)
+        db.session.commit()
+        flash(f"Zapisano użytkownika: {user.username}.", "success")
+        return redirect(url_for("admin.users_table"))
+    return render_template("admin/user_edit.html", user=user, homes=homes, **_layout_context())
+
+
+@admin_bp.post("/users/<int:user_id>/delete")
+@admin_required
+def users_delete(user_id: int):
+    user = User.query.get_or_404(user_id)
+    if user.id == current_user.id:
+        flash("Nie można usunąć własnego konta.", "error")
+        return redirect(url_for("admin.users_table"))
+    db.session.delete(user)
+    db.session.commit()
+    flash(f"Usunięto użytkownika: {user.username}.", "success")
+    return redirect(url_for("admin.users_table"))
 
 
 @admin_bp.get("/home")
+@admin_required
 def home_table():
     homes = Home.query.order_by(Home.id.asc()).all()
     return render_template("admin/home.html", homes=homes, **_layout_context())
 
 
 @admin_bp.get("/home/<int:home_id>/edit")
+@admin_required
 def home_edit(home_id: int):
     home = Home.query.get_or_404(home_id)
     return render_template("admin/home_edit.html", home=home, **_layout_context())
 
 
 @admin_bp.get("/rooms")
+@login_required
 def rooms_table():
     rooms = Room.query.order_by(Room.name.asc()).all()
     return render_template("admin/rooms.html", rooms=rooms, **_layout_context())
 
 
 @admin_bp.get("/rooms/new")
+@admin_required
 def rooms_new():
     homes = Home.query.order_by(Home.id.asc()).all()
     return render_template("admin/room_new.html", homes=homes, **_layout_context())
 
 
 @admin_bp.get("/rooms/<int:room_id>/edit")
+@admin_required
 def rooms_edit(room_id: int):
     room = Room.query.get_or_404(room_id)
     homes = Home.query.order_by(Home.id.asc()).all()
@@ -109,12 +243,14 @@ def rooms_edit(room_id: int):
 
 
 @admin_bp.get("/devices")
+@login_required
 def devices_table():
     devices = Device.query.order_by(Device.id.asc()).all()
     return render_template("admin/devices.html", devices=devices, **_layout_context())
 
 
 @admin_bp.get("/devices/new")
+@admin_required
 def devices_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     return render_template(
@@ -129,6 +265,7 @@ def devices_new():
 
 
 @admin_bp.get("/devices/<int:device_id>/edit")
+@admin_required
 def devices_edit(device_id: int):
     device = Device.query.get_or_404(device_id)
     rooms = Room.query.order_by(Room.name.asc()).all()
@@ -145,12 +282,14 @@ def devices_edit(device_id: int):
 
 
 @admin_bp.get("/schedules")
+@login_required
 def schedules_table():
     schedules = Schedule.query.order_by(Schedule.name.asc()).all()
     return render_template("admin/schedules.html", schedules=schedules, **_layout_context())
 
 
 @admin_bp.get("/schedules/new")
+@admin_required
 def schedules_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
@@ -159,6 +298,7 @@ def schedules_new():
 
 
 @admin_bp.get("/schedules/<int:schedule_id>/edit")
+@admin_required
 def schedules_edit(schedule_id: int):
     schedule = Schedule.query.get_or_404(schedule_id)
     rooms = Room.query.order_by(Room.name.asc()).all()
@@ -179,18 +319,21 @@ def schedules_edit(schedule_id: int):
 
 
 @admin_bp.get("/scenes")
+@login_required
 def scenes_table():
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     return render_template("admin/scenes.html", scenes=scenes, **_layout_context())
 
 
 @admin_bp.get("/scenes/new")
+@admin_required
 def scenes_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     return render_template("admin/scene_new.html", devices=devices, **_layout_context())
 
 
 @admin_bp.get("/scenes/<int:scene_id>/edit")
+@admin_required
 def scenes_edit(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
@@ -215,10 +358,12 @@ def _layout_context() -> dict:
         "stats": dashboard["stats"],
         "connection_mode": dashboard["connection_mode"],
         "client_url": client_url,
+        "current_user": current_user,
     }
 
 
 @admin_bp.post("/home")
+@admin_required
 def update_home():
     home = Home.query.first()
     if home is None:
@@ -241,6 +386,7 @@ def update_home():
 
 
 @admin_bp.post("/home/<int:home_id>/edit")
+@admin_required
 def update_home_by_id(home_id: int):
     home = Home.query.get_or_404(home_id)
     home.name = request.form.get("name", home.name).strip() or home.name
@@ -259,6 +405,7 @@ def update_home_by_id(home_id: int):
 
 
 @admin_bp.post("/home/<int:home_id>/delete")
+@admin_required
 def delete_home(home_id: int):
     home = Home.query.get_or_404(home_id)
     if Home.query.count() <= 1:
@@ -272,6 +419,7 @@ def delete_home(home_id: int):
 
 
 @admin_bp.post("/rooms")
+@admin_required
 def create_room():
     home = Home.query.first()
     if home is None:
@@ -292,6 +440,7 @@ def create_room():
 
 
 @admin_bp.post("/rooms/<int:room_id>/edit")
+@admin_required
 def update_room(room_id: int):
     room = Room.query.get_or_404(room_id)
 
@@ -309,6 +458,7 @@ def update_room(room_id: int):
 
 
 @admin_bp.post("/rooms/<int:room_id>/delete")
+@admin_required
 def delete_room(room_id: int):
     room = Room.query.get_or_404(room_id)
     db.session.delete(room)
@@ -318,6 +468,7 @@ def delete_room(room_id: int):
 
 
 @admin_bp.post("/devices")
+@admin_required
 def create_device():
     name = request.form.get("name", "").strip()
     device_type = request.form.get("type", "light").strip() or "light"
@@ -367,6 +518,7 @@ def create_device():
 
 @admin_bp.post("/devices/<int:device_id>")
 @admin_bp.post("/devices/<int:device_id>/edit")
+@admin_required
 def update_device(device_id: int):
     device = Device.query.get_or_404(device_id)
     device.name = request.form.get("name", device.name).strip() or device.name
@@ -416,6 +568,7 @@ def update_device(device_id: int):
 
 
 @admin_bp.post("/devices/<int:device_id>/delete")
+@admin_required
 def delete_device(device_id: int):
     device = Device.query.get_or_404(device_id)
     db.session.delete(device)
@@ -425,6 +578,7 @@ def delete_device(device_id: int):
 
 
 @admin_bp.post("/devices/<int:device_id>/toggle-enabled")
+@admin_required
 def toggle_device_enabled(device_id: int):
     device = Device.query.get_or_404(device_id)
     device.enabled = not getattr(device, "enabled", True)
@@ -435,6 +589,7 @@ def toggle_device_enabled(device_id: int):
 
 
 @admin_bp.post("/schedules")
+@admin_required
 def create_schedule():
     name = request.form.get("name", "").strip()
     week_day = request.form.get("week_day", "1-7").strip() or "1-7"
@@ -478,6 +633,7 @@ def create_schedule():
 
 
 @admin_bp.post("/schedules/<int:schedule_id>/toggle")
+@admin_required
 def toggle_schedule(schedule_id: int):
     schedule = Schedule.query.get_or_404(schedule_id)
     schedule.is_enabled = not schedule.is_enabled
@@ -487,6 +643,7 @@ def toggle_schedule(schedule_id: int):
 
 
 @admin_bp.post("/schedules/<int:schedule_id>/edit")
+@admin_required
 def update_schedule(schedule_id: int):
     schedule = Schedule.query.get_or_404(schedule_id)
 
@@ -527,6 +684,7 @@ def update_schedule(schedule_id: int):
 
 
 @admin_bp.post("/schedules/<int:schedule_id>/delete")
+@admin_required
 def delete_schedule(schedule_id: int):
     schedule = Schedule.query.get_or_404(schedule_id)
     db.session.delete(schedule)
@@ -536,6 +694,7 @@ def delete_schedule(schedule_id: int):
 
 
 @admin_bp.post("/scenes")
+@admin_required
 def create_scene():
     name = request.form.get("name", "").strip()
     device_ids = request.form.getlist("device_ids")
@@ -560,6 +719,7 @@ def create_scene():
 
 
 @admin_bp.post("/scenes/<int:scene_id>/edit")
+@admin_required
 def update_scene(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
     name = request.form.get("name", "").strip()
@@ -584,6 +744,7 @@ def update_scene(scene_id: int):
 
 
 @admin_bp.post("/scenes/<int:scene_id>/delete")
+@admin_required
 def delete_scene(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
     db.session.delete(scene)
@@ -597,18 +758,21 @@ def delete_scene(scene_id: int):
 # ============================================================
 
 @admin_bp.get("/groups")
+@login_required
 def groups_table():
     groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
     return render_template("admin/groups.html", groups=groups, **_layout_context())
 
 
 @admin_bp.get("/groups/new")
+@admin_required
 def groups_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     return render_template("admin/group_new.html", devices=devices, **_layout_context())
 
 
 @admin_bp.get("/groups/<int:group_id>/edit")
+@admin_required
 def groups_edit(group_id: int):
     group = DeviceGroup.query.get_or_404(group_id)
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
@@ -623,6 +787,7 @@ def groups_edit(group_id: int):
 
 
 @admin_bp.post("/groups")
+@admin_required
 def create_group():
     name = request.form.get("name", "").strip()
     device_ids = request.form.getlist("device_ids")
@@ -640,6 +805,7 @@ def create_group():
 
 
 @admin_bp.post("/groups/<int:group_id>/edit")
+@admin_required
 def update_group(group_id: int):
     group = DeviceGroup.query.get_or_404(group_id)
     name = request.form.get("name", "").strip()
@@ -657,6 +823,7 @@ def update_group(group_id: int):
 
 
 @admin_bp.post("/groups/<int:group_id>/delete")
+@admin_required
 def delete_group(group_id: int):
     group = DeviceGroup.query.get_or_404(group_id)
     db.session.delete(group)
@@ -820,6 +987,7 @@ def _modbus_area_options() -> list[dict[str, str]]:
 
 
 @admin_bp.route("/config", methods=["GET", "POST"])
+@admin_required
 def config_page():
     def _ensure(key, default, desc=""):
         cfg = Config.query.filter_by(key=key).first()
@@ -898,23 +1066,27 @@ def config_page():
 # ============================================================
 
 @admin_bp.get("/yamaha")
+@login_required
 def yamaha_table():
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
     return render_template("admin/yamaha.html", amps=amps, **_layout_context())
 
 
 @admin_bp.get("/yamaha/new")
+@admin_required
 def yamaha_new():
     return render_template("admin/yamaha_new.html", **_layout_context())
 
 
 @admin_bp.get("/yamaha/<int:amp_id>/edit")
+@admin_required
 def yamaha_edit(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
     return render_template("admin/yamaha_edit.html", amp=amp, **_layout_context())
 
 
 @admin_bp.post("/yamaha")
+@admin_required
 def create_yamaha():
     name = request.form.get("name", "").strip()
     ip_address = request.form.get("ip_address", "").strip()
@@ -930,6 +1102,7 @@ def create_yamaha():
 
 
 @admin_bp.post("/yamaha/<int:amp_id>/edit")
+@admin_required
 def update_yamaha(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
     amp.name = request.form.get("name", amp.name).strip() or amp.name
@@ -941,6 +1114,7 @@ def update_yamaha(amp_id: int):
 
 
 @admin_bp.post("/yamaha/<int:amp_id>/delete")
+@admin_required
 def delete_yamaha(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
     db.session.delete(amp)
@@ -961,12 +1135,14 @@ TRIGGER_TYPES = [
 ]
 
 @admin_bp.get("/automations")
+@login_required
 def automations_table():
     automations = Automation.query.order_by(Automation.name.asc()).all()
     return render_template("admin/automations.html", automations=automations, **_layout_context())
 
 
 @admin_bp.get("/automations/new")
+@admin_required
 def automations_new():
     devices = Device.query.order_by(Device.name.asc()).all()
     action_devices = [d for d in devices if d.type != "temperature_sensor"]
@@ -980,6 +1156,7 @@ def automations_new():
 
 
 @admin_bp.get("/automations/<int:auto_id>/edit")
+@admin_required
 def automations_edit(auto_id: int):
     auto = Automation.query.get_or_404(auto_id)
     devices = Device.query.order_by(Device.name.asc()).all()
@@ -997,6 +1174,7 @@ def automations_edit(auto_id: int):
 
 
 @admin_bp.post("/automations")
+@admin_required
 def create_automation():
     name = request.form.get("name", "").strip()
     trigger_type = request.form.get("trigger_type", "")
@@ -1035,6 +1213,7 @@ def create_automation():
 
 
 @admin_bp.post("/automations/<int:auto_id>/edit")
+@admin_required
 def update_automation(auto_id: int):
     auto = Automation.query.get_or_404(auto_id)
     name = request.form.get("name", "").strip()
@@ -1071,6 +1250,7 @@ def update_automation(auto_id: int):
 
 
 @admin_bp.post("/automations/<int:auto_id>/delete")
+@admin_required
 def delete_automation(auto_id: int):
     auto = Automation.query.get_or_404(auto_id)
     db.session.delete(auto)

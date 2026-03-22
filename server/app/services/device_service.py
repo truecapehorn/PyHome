@@ -206,19 +206,24 @@ def build_log_payload(log: DeviceLog) -> dict:
     }
 
 
-def build_dashboard_payload() -> dict:
-    home = Home.query.first()
-    rooms = Room.query.order_by(Room.name.asc()).all()
+def build_dashboard_payload(home_id: int | None = None) -> dict:
+    if home_id:
+        home = Home.query.get(home_id)
+    else:
+        home = Home.query.first()
+    rooms = Room.query.filter_by(home_id=home.id).order_by(Room.name.asc()).all() if home else []
+    room_ids = [r.id for r in rooms]
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
-    schedules = Schedule.query.order_by(Schedule.name.asc()).all()
-    logs = DeviceLog.query.join(Device, DeviceLog.device_id == Device.id).order_by(
+    schedules = Schedule.query.filter(Schedule.room_id.in_(room_ids)).order_by(Schedule.name.asc()).all() if room_ids else []
+    devices = Device.query.filter(Device.room_id.in_(room_ids)).all() if room_ids else []
+    device_ids = [d.id for d in devices]
+    logs = DeviceLog.query.filter(DeviceLog.device_id.in_(device_ids)).order_by(
         DeviceLog.timestamp.desc()
-    ).limit(_get_config_int("dashboard_logs_limit", 12)).all()
+    ).limit(_get_config_int("dashboard_logs_limit", 12)).all() if device_ids else []
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
     automations = Automation.query.order_by(Automation.name.asc()).all()
 
-    devices = Device.query.all()
     active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
     temperatures = [
         float(device.last_state)
@@ -273,7 +278,7 @@ def build_dashboard_payload() -> dict:
             "average_temperature": round(sum(temperatures) / len(temperatures), 1) if temperatures else None,
         },
         "connection_mode": current_app.config["DEVICE_BRIDGE_MODE"],
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": datetime.utcnow().isoformat() + "Z",
     }
 
 
@@ -405,7 +410,7 @@ def sync_live_device_states() -> dict:
             "updated": 0,
             "updated_devices": [],
             "failed": [],
-            "generated_at": datetime.utcnow().isoformat(),
+            "generated_at": datetime.utcnow().isoformat() + "Z",
             "stats": build_dashboard_payload()["stats"],
         }
 
@@ -505,7 +510,7 @@ def sync_live_device_states() -> dict:
         "updated": len(updated_devices),
         "updated_devices": [build_device_payload(device) for device in updated_devices],
         "failed": failures,
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": datetime.utcnow().isoformat() + "Z",
         "stats": build_dashboard_payload()["stats"],
     }
 

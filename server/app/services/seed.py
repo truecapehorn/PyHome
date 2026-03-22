@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .device_service import create_device_log
 from ..extensions import db
-from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, Setting
+from ..models import Device, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, Setting, User
 
 
 ROOM_TYPES = {
@@ -157,11 +157,22 @@ DEVICE_BLUEPRINTS = [
 def ensure_seed_data(api_key: str) -> None:
     if Home.query.first():
         ensure_setting("APIKEY", api_key)
+        # Upewnij się, że istnieje przynajmniej jeden admin
+        if not User.query.filter_by(role="admin").first():
+            admin = User(username="admin", role="admin")
+            admin.set_password("admin")
+            db.session.add(admin)
+            db.session.commit()
         return
 
     home = Home(name="Traugutta", address="Traugutta 6/5")
     db.session.add(home)
     db.session.flush()
+
+    # Utwórz domyślnego administratora powiązanego z domem
+    admin = User(username="admin", role="admin", home_id=home.id)
+    admin.set_password("admin")
+    db.session.add(admin)
 
     rooms = {}
     for room_name in ["Salon", "Kuchnia", "Łazienka", "Wejscie", "Mały Pokój", "Kotłownia"]:

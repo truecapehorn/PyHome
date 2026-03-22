@@ -4,7 +4,7 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, Home, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
@@ -45,7 +45,7 @@ def _is_valid_target_state(state: str) -> bool:
 def validate_api_key():
     if request.method == "OPTIONS":
         return None
-    if request.endpoint in {"api.health", "api.export_devices", "api.import_devices"}:
+    if request.endpoint in {"api.health", "api.export_devices", "api.import_devices", "api.client_login", "api.client_change_password"}:
         return None
 
     received_key = request.headers.get("X-API-Key")
@@ -54,9 +54,63 @@ def validate_api_key():
     return None
 
 
+# ============================================================
+# Autoryzacja klienta
+# ============================================================
+
+@api_bp.post("/auth/login")
+def client_login():
+    """Logowanie klienta — zwraca dane użytkownika po weryfikacji hasła."""
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "").strip()
+    password = data.get("password", "")
+    if not username or not password:
+        return jsonify({"error": "Nazwa użytkownika i hasło są wymagane."}), 400
+    user = User.query.filter_by(username=username).first()
+    if not user or not user.check_password(password):
+        return jsonify({"error": "Nieprawidłowa nazwa użytkownika lub hasło."}), 401
+    return jsonify({
+        "id": user.id,
+        "username": user.username,
+        "role": user.role,
+        "email": user.email,
+        "home_id": user.home_id,
+        "api_key": current_app.config["API_KEY"],
+    })
+
+
+@api_bp.post("/auth/change-password")
+def client_change_password():
+    """Zmiana hasła z poziomu klienta."""
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "").strip()
+    current_pw = data.get("current_password", "")
+    new_pw = data.get("new_password", "")
+    if not username or not current_pw or not new_pw:
+        return jsonify({"error": "Wszystkie pola są wymagane."}), 400
+    user = User.query.filter_by(username=username).first()
+    if not user or not user.check_password(current_pw):
+        return jsonify({"error": "Nieprawidłowe dane uwierzytelniające."}), 401
+    if len(new_pw) < 4:
+        return jsonify({"error": "Nowe hasło musi mieć co najmniej 4 znaki."}), 400
+    user.set_password(new_pw)
+    db.session.commit()
+    return jsonify({"status": "ok", "message": "Hasło zostało zmienione."})
+
+
 @api_bp.get("/health")
 def health():
     return jsonify({"status": "ok", "mode": current_app.config["DEVICE_BRIDGE_MODE"]})
+
+
+@api_bp.get("/homes")
+def list_homes():
+    """Zwraca listę wszystkich domów (do wyboru w kliencie)."""
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return jsonify([
+        {"id": h.id, "name": h.name, "address": h.address}
+        for h in homes
+    ])
 
 
 @api_bp.get("/weather")
@@ -70,7 +124,8 @@ def get_weather():
 
 @api_bp.get("/bootstrap")
 def bootstrap():
-    return jsonify(build_dashboard_payload())
+    home_id = request.args.get("home_id", type=int)
+    return jsonify(build_dashboard_payload(home_id=home_id))
 
 
 @api_bp.get("/rooms")

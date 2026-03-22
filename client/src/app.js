@@ -1,4 +1,31 @@
 const config = window.PYHOME_CONFIG;
+
+// ============================================================
+// Sesja użytkownika (localStorage)
+// ============================================================
+function getSession() {
+  try {
+    const raw = localStorage.getItem("pyhome_session");
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function setSession(data) {
+  localStorage.setItem("pyhome_session", JSON.stringify(data));
+  // Aktualizuj klucz API z sesji
+  if (data && data.api_key) config.API_KEY = data.api_key;
+}
+
+function clearSession() {
+  localStorage.removeItem("pyhome_session");
+}
+
+// Sprawdzenie sesji przy starcie
+const savedSession = getSession();
+if (savedSession && savedSession.api_key) {
+  config.API_KEY = savedSession.api_key;
+}
+
 // Jeden obiekt stanu dla całego dashboardu (prosty model bez frameworka).
 const state = {
   rooms: [],
@@ -68,6 +95,110 @@ let noticeTimer = null;
 const noticeElement = createNoticeElement();
 let deviceStatePollInFlight = false;
 let lastManualControlAt = 0;
+
+// ============================================================
+// Logowanie klienta
+// ============================================================
+const loginOverlay = document.getElementById("login-overlay");
+const mainApp = document.getElementById("main-app");
+
+function showApp() {
+  loginOverlay.hidden = true;
+  mainApp.hidden = false;
+  const session = getSession();
+  const userDisplay = document.getElementById("user-display");
+  if (session && userDisplay) {
+    userDisplay.textContent = `👤 ${session.username} (${session.role})`;
+  }
+}
+
+function showLogin() {
+  loginOverlay.hidden = false;
+  mainApp.hidden = true;
+}
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById("login-error");
+  errorEl.hidden = true;
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+  try {
+    const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
+    const resp = await fetch(`${serverBase}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      errorEl.textContent = data.error || "Błąd logowania.";
+      errorEl.hidden = false;
+      return;
+    }
+    setSession(data);
+    showApp();
+    bootstrapDashboard();
+    initSocketIO();
+    startDeviceStatePoll();
+  } catch (err) {
+    errorEl.textContent = "Brak połączenia z serwerem.";
+    errorEl.hidden = false;
+  }
+});
+
+document.getElementById("btn-logout").addEventListener("click", () => {
+  clearSession();
+  showLogin();
+  document.getElementById("login-username").value = "";
+  document.getElementById("login-password").value = "";
+});
+
+document.getElementById("btn-change-password").addEventListener("click", () => {
+  document.getElementById("change-pw-error").hidden = true;
+  document.getElementById("cp-current").value = "";
+  document.getElementById("cp-new").value = "";
+  document.getElementById("cp-confirm").value = "";
+  openModal(document.getElementById("modal-change-password"));
+});
+
+document.getElementById("change-password-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById("change-pw-error");
+  errorEl.hidden = true;
+  const session = getSession();
+  const currentPw = document.getElementById("cp-current").value;
+  const newPw = document.getElementById("cp-new").value;
+  const confirmPw = document.getElementById("cp-confirm").value;
+  if (newPw !== confirmPw) {
+    errorEl.textContent = "Nowe hasło i potwierdzenie nie są identyczne.";
+    errorEl.hidden = false;
+    return;
+  }
+  try {
+    const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
+    const resp = await fetch(`${serverBase}/api/auth/change-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: session.username,
+        current_password: currentPw,
+        new_password: newPw,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      errorEl.textContent = data.error || "Błąd zmiany hasła.";
+      errorEl.hidden = false;
+      return;
+    }
+    closeModal(document.getElementById("modal-change-password"));
+    showNotice("Hasło zostało zmienione.", "success");
+  } catch {
+    errorEl.textContent = "Brak połączenia z serwerem.";
+    errorEl.hidden = false;
+  }
+});
 
 window.addEventListener("pointerup", (event) => releaseMomentaryPointer(event.pointerId));
 window.addEventListener("pointercancel", (event) => releaseMomentaryPointer(event.pointerId));
@@ -183,7 +314,10 @@ async function api(path, options = {}) {
 async function bootstrapDashboard() {
   try {
     // Jedno zapytanie zwraca cały "snapshot" danych potrzebnych do widoku.
-    const payload = await api("/bootstrap");
+    const session = getSession();
+    const homeId = session && session.home_id ? session.home_id : "";
+    const endpoint = homeId ? `/bootstrap?home_id=${homeId}` : "/bootstrap";
+    const payload = await api(endpoint);
     state.rooms = payload.rooms;
     state.scenes = payload.scenes;
     state.groups = payload.groups || [];
@@ -2614,20 +2748,78 @@ async function pollDeviceStates() {
   }
 }
 
-bootstrapDashboard();
-try {
-  connectSocket();
-} catch (err) {
-  console.error("[Socket.IO] Krytyczny błąd inicjalizacji:", err);
-  setWsStatus("error");
-}
-setInterval(() => {
-  pollDeviceStates().catch((error) => {
-    console.error("Nie udało się odświeżyć stanów urządzeń", error);
-  });
-}, DEVICE_STATE_POLL_INTERVAL_MS);
-setInterval(() => {
-  if (!document.hidden && !hasActiveControlInteraction() && !deviceStatePollInFlight) {
-    bootstrapDashboard();
+function initSocketIO() {
+  try {
+    connectSocket();
+  } catch (err) {
+    console.error("[Socket.IO] Krytyczny błąd inicjalizacji:", err);
+    setWsStatus("error");
   }
-}, FULL_DASHBOARD_REFRESH_INTERVAL_MS);
+}
+
+function startDeviceStatePoll() {
+  setInterval(() => {
+    pollDeviceStates().catch((error) => {
+      console.error("Nie udało się odświeżyć stanów urządzeń", error);
+    });
+  }, DEVICE_STATE_POLL_INTERVAL_MS);
+  setInterval(() => {
+    if (!document.hidden && !hasActiveControlInteraction() && !deviceStatePollInFlight) {
+      bootstrapDashboard();
+    }
+  }, FULL_DASHBOARD_REFRESH_INTERVAL_MS);
+}
+
+// ============================================================
+// Wybór domu
+// ============================================================
+async function fetchHomes() {
+  try {
+    return await api("/homes");
+  } catch {
+    return [];
+  }
+}
+
+async function openHomeSelector() {
+  const homes = await fetchHomes();
+  const listEl = document.getElementById("home-selector-list");
+  const session = getSession();
+  const currentHomeId = session ? session.home_id : null;
+
+  listEl.innerHTML = "";
+  if (homes.length === 0) {
+    listEl.innerHTML = '<p style="color:var(--txt-muted)">Brak dostępnych domów.</p>';
+  } else {
+    homes.forEach((h) => {
+      const item = document.createElement("button");
+      item.className = "home-selector-item" + (h.id === currentHomeId ? " is-active" : "");
+      item.innerHTML = `<strong>${h.name}</strong><span class="home-selector-addr">${h.address || ""}</span>`;
+      item.addEventListener("click", () => {
+        const s = getSession();
+        if (s) {
+          s.home_id = h.id;
+          setSession(s);
+        }
+        closeModal(document.getElementById("modal-home-selector"));
+        bootstrapDashboard();
+      });
+      listEl.appendChild(item);
+    });
+  }
+  openModal(document.getElementById("modal-home-selector"));
+}
+
+document.getElementById("home-name").addEventListener("click", () => openHomeSelector());
+
+// ============================================================
+// Inicjalizacja: sprawdź sesję lub pokaż login
+// ============================================================
+if (getSession()) {
+  showApp();
+  bootstrapDashboard();
+  initSocketIO();
+  startDeviceStatePoll();
+} else {
+  showLogin();
+}
