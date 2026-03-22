@@ -126,6 +126,18 @@ function showApp() {
   if (addAutomationBtn) addAutomationBtn.hidden = !hasPermission("can_edit_automations");
   const addScheduleBtn = document.getElementById("add-schedule-button");
   if (addScheduleBtn) addScheduleBtn.hidden = !hasPermission("can_edit_schedules");
+  // Dla zwykłego usera ukryj możliwość klikania w nazwę domu
+  const homeNameEl = document.getElementById("home-name");
+  if (homeNameEl) {
+    if (session && session.role === "admin") {
+      homeNameEl.classList.add("home-name-clickable");
+      homeNameEl.title = "Kliknij aby zmienić dom";
+    } else {
+      homeNameEl.classList.remove("home-name-clickable");
+      homeNameEl.title = "";
+      homeNameEl.style.cursor = "default";
+    }
+  }
 }
 
 function showLogin() {

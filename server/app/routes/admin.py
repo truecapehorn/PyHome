@@ -99,12 +99,16 @@ def login():
         password = request.form.get("password", "")
         user = User.query.filter_by(username=username).first()
         if user and user.check_password(password):
-            login_user(user, remember=True)
-            next_page = request.args.get("next")
-            if next_page and urlsplit(next_page).netloc == "":
-                return redirect(next_page)
-            return redirect(url_for("admin.index"))
-        flash("Nieprawidłowa nazwa użytkownika lub hasło.", "error")
+            if user.role != "admin":
+                flash("Brak dostępu do panelu konfiguracji. Tylko administratorzy mogą się tutaj logować.", "error")
+            else:
+                login_user(user, remember=True)
+                next_page = request.args.get("next")
+                if next_page and urlsplit(next_page).netloc == "":
+                    return redirect(next_page)
+                return redirect(url_for("admin.index"))
+        else:
+            flash("Nieprawidłowa nazwa użytkownika lub hasło.", "error")
     return render_template("admin/login.html")
 
 
