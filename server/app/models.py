@@ -159,6 +159,7 @@ class Temperature(TimestampMixin, db.Model):
 class Schedule(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=True)
+    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
     name = db.Column(db.String(120), nullable=False)
     week_day = db.Column(db.String(40), nullable=False)
     start_time = db.Column(db.String(5), nullable=False)
@@ -170,6 +171,7 @@ class Schedule(TimestampMixin, db.Model):
     is_enabled = db.Column(db.Boolean, default=True, nullable=False)
 
     room = db.relationship("Room", back_populates="schedules")
+    home = db.relationship("Home", backref="schedules")
     devices = db.relationship(
         "ScheduleDevice",
         back_populates="schedule",

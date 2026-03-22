@@ -12,7 +12,7 @@
     <label><span>Nazwa</span><input type="text" name="name" required></label>
     <label>
       <span>Dom</span>
-      <select id="home-filter">
+      <select id="home-filter" name="home_id">
         <option value="">— wszystkie domy —</option>
         {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
       </select>
@@ -67,9 +67,9 @@
     <div>
       <span>Sceny (opcjonalnie)</span>
       <p class="hint">Wybrane sceny zostaną uruchomione przy starcie harmonogramu.</p>
-      <div class="checkbox-list">
+      <div class="checkbox-list" id="schedule-scene-list">
         {% for scene in scenes %}
-        <label class="check-item"><input type="checkbox" name="scene_ids" value="{{ scene.id }}"> <span>{{ scene.name }}</span></label>
+        <label class="check-item scene-item" data-home-ids="{{ scene_home_ids.get(scene.id, []) | join(',') }}"><input type="checkbox" name="scene_ids" value="{{ scene.id }}"> <span>{{ scene.name }}</span></label>
         {% else %}
         <p class="hint">Brak dostępnych scen.</p>
         {% endfor %}
@@ -97,6 +97,7 @@
 
     const roomSelect = document.getElementById("schedule-room-id");
     const deviceItems = Array.from(document.querySelectorAll("#schedule-device-list .check-item[data-room-id]"));
+    const sceneItems = Array.from(document.querySelectorAll("#schedule-scene-list .scene-item"));
     const visibleCount = document.getElementById("schedule-visible-count");
     const homeFilter = document.getElementById("home-filter");
     const allRoomOptions = roomSelect ? Array.from(roomSelect.options) : [];
@@ -118,6 +119,14 @@
         const visible = matchHome && matchRoom;
         item.hidden = !visible;
         if (checkbox) { checkbox.disabled = !visible; if (!visible) checkbox.checked = false; }
+      });
+      // Filtruj sceny
+      sceneItems.forEach(item => {
+        const homeIds = (item.dataset.homeIds || "").split(",").filter(Boolean);
+        const visible = !hid || homeIds.length === 0 || homeIds.includes(hid);
+        item.hidden = !visible;
+        const cb = item.querySelector('input[name="scene_ids"]');
+        if (cb) { cb.disabled = !visible; if (!visible) cb.checked = false; }
       });
       if (visibleCount) {
         visibleCount.textContent = `Widoczne urządzenia: ${deviceItems.filter(i => !i.hidden).length}`;

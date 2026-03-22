@@ -13,6 +13,7 @@
       <tr>
         <th>ID</th>
         <th>Nazwa</th>
+        <th>Dom</th>
         <th>Adres IP</th>
         <th>Port</th>
         <th>Zasilanie</th>
@@ -26,6 +27,7 @@
       <tr>
         <td>{{ amp.id }}</td>
         <td>{{ amp.name }}</td>
+        <td>{{ amp.home.name if amp.home else '—' }}</td>
         <td>{{ amp.ip_address }}</td>
         <td>{{ amp.port }}</td>
         <td>{{ amp.last_power }}</td>
@@ -39,7 +41,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="8">Brak skonfigurowanych amplitunerów.</td></tr>
+      <tr><td colspan="9">Brak skonfigurowanych amplitunerów.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -13,6 +13,7 @@
       <tr>
         <th>ID</th>
         <th>Nazwa</th>
+        <th>Dom</th>
         <th>Liczba urządzeń</th>
         <th class="no-sort">Akcja</th>
       </tr>
@@ -22,6 +23,7 @@
       <tr>
         <td>{{ group.id }}</td>
         <td>{{ group.name }}</td>
+        <td>{% set ns = namespace(home_name='—') %}{% for m in group.members %}{% if ns.home_name == '—' and m.device and m.device.room and m.device.room.home %}{% set ns.home_name = m.device.room.home.name %}{% endif %}{% endfor %}{{ ns.home_name }}</td>
         <td>{{ group.members|length }}</td>
         <td class="action-row">
           <a class="btn-link secondary" href="{{ url_for('admin.groups_edit', group_id=group.id) }}">Edytuj</a>
@@ -31,7 +33,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="4">Brak grup urządzeń.</td></tr>
+      <tr><td colspan="5">Brak grup urządzeń.</td></tr>
       {% endfor %}
     </tbody>
   </table>

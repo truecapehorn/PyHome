@@ -214,7 +214,7 @@ def build_dashboard_payload(home_id: int | None = None) -> dict:
         home = Home.query.first()
     rooms = Room.query.filter_by(home_id=home.id).order_by(Room.name.asc()).all() if home else []
     room_ids = [r.id for r in rooms]
-    from sqlalchemy import or_ as _or
+    from sqlalchemy import or_ as _or, and_ as _and
     devices = Device.query.filter(Device.room_id.in_(room_ids)).all() if room_ids else []
     device_ids = set(d.id for d in devices)
 
@@ -226,9 +226,15 @@ def build_dashboard_payload(home_id: int | None = None) -> dict:
     all_groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
     groups = [g for g in all_groups if any(m.device_id in device_ids for m in g.members)] if device_ids else []
 
-    # Harmonogramy — prinadleżące do pokoi danego domu + globalne (room_id=NULL)
+    # Harmonogramy: z pokoi tego domu LUB globalne (bez pokoju) przynależące do tego domu lub bez przypisania
     schedules = Schedule.query.filter(
-        _or(Schedule.room_id == None, Schedule.room_id.in_(room_ids))  # noqa: E711
+        _or(
+            Schedule.room_id.in_(room_ids),
+            _and(
+                Schedule.room_id == None,  # noqa: E711
+                _or(Schedule.home_id == None, Schedule.home_id == home.id),  # noqa: E711
+            ),
+        )
     ).order_by(Schedule.name.asc()).all() if home else Schedule.query.order_by(Schedule.name.asc()).all()
 
     # Automatyzacje — tylko te, których trigger_device należy do wybranego domu

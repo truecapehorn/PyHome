@@ -338,7 +338,11 @@ def schedules_new():
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, homes=homes, **_layout_context())
+    scene_home_ids = {
+        scene.id: list({link.device.room.home_id for link in scene.devices if link.device and link.device.room and link.device.room.home_id})
+        for scene in scenes
+    }
+    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, homes=homes, scene_home_ids=scene_home_ids, **_layout_context())
 
 
 @admin_bp.get("/schedules/<int:schedule_id>/edit")
@@ -351,16 +355,21 @@ def schedules_edit(schedule_id: int):
     selected_device_ids = {link.device_id for link in schedule.devices}
     selected_scene_ids = {link.scene_id for link in schedule.scenes}
     homes = Home.query.order_by(Home.id.asc()).all()
-    # Wnioskuj dom: z pokoju harmonogramu lub z pierwszego przypisanego urządzenia
-    selected_home_id = None
-    if schedule.room:
-        selected_home_id = schedule.room.home_id
-    else:
-        for link in schedule.devices:
-            dev = Device.query.get(link.device_id)
-            if dev and dev.room:
-                selected_home_id = dev.room.home_id
-                break
+    # Wnioskuj dom: z zapisanego home_id, następnie z pokoju, następnie z pierwszego urządzenia
+    selected_home_id = schedule.home_id
+    if not selected_home_id:
+        if schedule.room:
+            selected_home_id = schedule.room.home_id
+        else:
+            for link in schedule.devices:
+                dev = Device.query.get(link.device_id)
+                if dev and dev.room:
+                    selected_home_id = dev.room.home_id
+                    break
+    scene_home_ids = {
+        scene.id: list({link.device.room.home_id for link in scene.devices if link.device and link.device.room and link.device.room.home_id})
+        for scene in scenes
+    }
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
@@ -371,6 +380,7 @@ def schedules_edit(schedule_id: int):
         selected_scene_ids=selected_scene_ids,
         homes=homes,
         selected_home_id=selected_home_id,
+        scene_home_ids=scene_home_ids,
         **_layout_context(),
     )
 
@@ -663,6 +673,7 @@ def create_schedule():
     start_time = request.form.get("start_time", "18:00").strip() or "18:00"
     stop_time = request.form.get("stop_time", "23:00").strip() or "23:00"
     room_id = request.form.get("room_id", type=int)
+    home_id = request.form.get("home_id", type=int)
     selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
     selected_scene_ids = [int(scene_id) for scene_id in request.form.getlist("scene_ids")]
     if not name:
@@ -675,6 +686,7 @@ def create_schedule():
 
     schedule = Schedule(
         room_id=room_id,
+        home_id=home_id,
         name=name,
         week_day=week_day,
         start_type=request.form.get("start_type", "time") or "time",
@@ -720,6 +732,7 @@ def update_schedule(schedule_id: int):
         return redirect(url_for("admin.schedules_edit", schedule_id=schedule_id))
 
     room_id = request.form.get("room_id", type=int)
+    home_id = request.form.get("home_id", type=int)
     selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
     selected_scene_ids = [int(scene_id) for scene_id in request.form.getlist("scene_ids")]
     if not _validate_schedule_room_devices(room_id, selected_device_ids):
@@ -728,6 +741,7 @@ def update_schedule(schedule_id: int):
 
     schedule.name = name
     schedule.room_id = room_id
+    schedule.home_id = home_id
     schedule.week_day = request.form.get("week_day", schedule.week_day).strip() or schedule.week_day
     schedule.start_type = request.form.get("start_type") or getattr(schedule, "start_type", "time")
     schedule.start_time = request.form.get("start_time", schedule.start_time).strip() or schedule.start_time
