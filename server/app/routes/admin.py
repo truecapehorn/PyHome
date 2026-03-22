@@ -387,6 +387,12 @@ def scenes_edit(scene_id: int):
     selected_device_ids = {link.device_id for link in scene.devices}
     selected_device_states = {link.device_id: link.target_state for link in scene.devices}
     homes = Home.query.order_by(Home.id.asc()).all()
+    # Wnioskuj dom z pierwszego przypisanego urządzenia
+    selected_home_id = None
+    for link in scene.devices:
+        if link.device and link.device.room:
+            selected_home_id = link.device.room.home_id
+            break
     return render_template(
         "admin/scene_edit.html",
         scene=scene,
@@ -394,6 +400,7 @@ def scenes_edit(scene_id: int):
         selected_device_ids=selected_device_ids,
         selected_device_states=selected_device_states,
         homes=homes,
+        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 
@@ -828,12 +835,19 @@ def groups_edit(group_id: int):
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     selected_device_ids = {m.device_id for m in group.members}
     homes = Home.query.order_by(Home.id.asc()).all()
+    # Wnioskuj dom z pierwszego urządzenia grupy
+    selected_home_id = None
+    for m in group.members:
+        if m.device and m.device.room:
+            selected_home_id = m.device.room.home_id
+            break
     return render_template(
         "admin/group_edit.html",
         group=group,
         devices=devices,
         selected_device_ids=selected_device_ids,
         homes=homes,
+        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 
@@ -1223,6 +1237,10 @@ def automations_edit(auto_id: int):
     action_devices = [d for d in devices if d.type != "temperature_sensor"]
     selected_actions = {a.device_id: a.target_state for a in auto.actions}
     homes = Home.query.order_by(Home.id.asc()).all()
+    # Wnioskuj dom z urządzenia wyzwalacza
+    selected_home_id = None
+    if auto.trigger_device and auto.trigger_device.room:
+        selected_home_id = auto.trigger_device.room.home_id
     return render_template(
         "admin/automation_edit.html",
         auto=auto,
@@ -1231,6 +1249,7 @@ def automations_edit(auto_id: int):
         trigger_types=TRIGGER_TYPES,
         selected_actions=selected_actions,
         homes=homes,
+        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 

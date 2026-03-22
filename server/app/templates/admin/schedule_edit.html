@@ -109,6 +109,8 @@
     const homeFilter = document.getElementById("home-filter");
     const allRoomOptions = roomSelect ? Array.from(roomSelect.options) : [];
 
+    let initialLoad = true;
+
     const applyHomeFilter = () => {
       const hid = homeFilter ? homeFilter.value : "";
       if (roomSelect) {
@@ -133,7 +135,7 @@
         item.hidden = !visible;
         if (checkbox) {
           checkbox.disabled = !visible;
-          if (!visible) checkbox.checked = false;
+          if (!visible && !initialLoad) checkbox.checked = false;
         }
       });
       if (visibleCount) {
@@ -143,7 +145,9 @@
 
     if (homeFilter) homeFilter.addEventListener("change", applyHomeFilter);
     roomSelect.addEventListener("change", applyDeviceFilter);
-    applyDeviceFilter();
+    if (homeFilter && homeFilter.value) applyHomeFilter();
+    else applyDeviceFilter();
+    initialLoad = false;
   })();
 </script>
 {% endblock %}

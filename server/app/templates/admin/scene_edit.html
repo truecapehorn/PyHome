@@ -14,7 +14,7 @@
       <span>Dom</span>
       <select id="home-filter">
         <option value="">— wszystkie domy —</option>
-        {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
+        {% for home in homes %}<option value="{{ home.id }}" {% if home.id == selected_home_id %}selected{% endif %}>{{ home.name }}</option>{% endfor %}
       </select>
     </label>
     <div>
@@ -51,15 +51,17 @@
     const homeFilter = document.getElementById("home-filter");
     const items = Array.from(document.querySelectorAll("#device-list .check-item[data-home-id]"));
     if (homeFilter && items.length) {
-      homeFilter.addEventListener("change", () => {
+      const applyHomeFilter = (initial) => {
         const hid = homeFilter.value;
         items.forEach(item => {
           const cb = item.querySelector('input[name="device_ids"]');
           const visible = !hid || item.dataset.homeId === hid;
           item.hidden = !visible;
-          if (cb && !visible) { cb.checked = false; cb.disabled = true; const t = document.getElementById(cb.dataset.targetId); if (t) t.disabled = true; }
+          if (cb && !visible && !initial) { cb.checked = false; cb.disabled = true; const t = document.getElementById(cb.dataset.targetId); if (t) t.disabled = true; }
         });
-      });
+      };
+      homeFilter.addEventListener("change", () => applyHomeFilter(false));
+      if (homeFilter.value) applyHomeFilter(true);
     }
   })();
 </script>
