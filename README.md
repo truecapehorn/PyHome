@@ -240,9 +240,11 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 ---
 
-*Ostatnia aktualizacja: 21 marca 2026*
+*Ostatnia aktualizacja: 22 marca 2026*
 
 ## Ostatnie usprawnienia
+
+- **[Client+Server] Obsługa wielu użytkowników i domów oraz logowanie:** Dodano logowanie po stronie serwera i klienta, szyfrowane hasła (bcrypt), panel zarządzania użytkownikami z rolami i granularnymi uprawnieniami, możliwość zmiany hasła oraz wybór domu w kliencie z filtrowaniem widoku po wybranym domu; poprawiono też wyświetlanie czasu ostatniej synchronizacji w lokalnej strefie czasowej.
 
 - **[Server] Poprawka: urządzenie "wyłączone" w UI mimo fizycznego działania:** Naprawiono cztery powiązane problemy — Tuya i Yeelight teraz weryfikują stan urządzenia po wysłaniu komendy (readback 0,5 s); poller wykrywa fałszywy odczyt stanu `off` przez podwójne sprawdzenie zanim zaktualizuje bazę; harmonogram auto-off obsługuje teraz wszystkie wyjątki sprzętowe zamiast tylko `ValueError/TypeError`.
 
@@ -291,4 +293,4 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.
 
-*Ostatnia aktualizacja: 18 lipca 2025*
+*Ostatnia aktualizacja: 22 marca 2026*
