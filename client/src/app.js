@@ -1743,23 +1743,20 @@ function renderMiBoxCard(device) {
           ⏻ ${isOn ? "Włączony" : "Standby"}
         </button>
       </div>
-      <div class="yamaha-controls" style="gap:0.5rem; margin-top:0.5rem;">
-        <button
-          type="button"
-          class="yamaha-mute-btn"
-          data-mibox-id="${device.id}"
-          data-action="volume_down"
-          title="Zmniejsz głośność"
-          style="font-size:1.1rem; padding:0.4rem 1rem;"
-        >🔉 −</button>
-        <button
-          type="button"
-          class="yamaha-mute-btn"
-          data-mibox-id="${device.id}"
-          data-action="volume_up"
-          title="Zwiększ głośność"
-          style="font-size:1.1rem; padding:0.4rem 1rem;"
-        >🔊 +</button>
+      <div class="yamaha-controls yamaha-volume-row" style="flex-direction:column; align-items:stretch; gap:0.4rem; margin-top:0.5rem;">
+        <label style="display:flex; align-items:center; gap:0.7rem; font-size:0.9rem; color:var(--text-secondary,#aaa);">
+          🔊
+          <input
+            type="range"
+            class="yamaha-volume-slider"
+            data-mibox-id="${device.id}"
+            data-action="volume"
+            min="0" max="15" step="1"
+            value="${device.last_volume ?? 7}"
+            style="flex:1;"
+          />
+          <span class="mibox-vol-label" data-mibox-id="${device.id}">${device.last_volume ?? 7}/15</span>
+        </label>
       </div>
     </div>
   `;
@@ -1769,18 +1766,15 @@ function bindMiBoxControls() {
   const container = document.getElementById("mibox-panel-content");
   if (!container) return;
 
-  container.querySelectorAll("[data-mibox-id]").forEach((btn) => {
+  // Przyciski zasilania
+  container.querySelectorAll("[data-mibox-id][data-action='power']").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const deviceId = btn.dataset.miboxId;
-      const action = btn.dataset.action;
-      if (!action) return;
       btn.disabled = true;
       try {
-        const body = { action };
-        if (action === "power") body.value = btn.dataset.value;
         const updated = await api(`/mibox/devices/${deviceId}/control`, {
           method: "POST",
-          body: JSON.stringify(body),
+          body: JSON.stringify({ action: "power", value: btn.dataset.value }),
         });
         upsertMiBox(updated);
       } catch (error) {
@@ -1788,6 +1782,35 @@ function bindMiBoxControls() {
         console.error(error);
       } finally {
         btn.disabled = false;
+      }
+    });
+  });
+
+  // Suwak głośności
+  container.querySelectorAll("input.yamaha-volume-slider[data-mibox-id]").forEach((slider) => {
+    const deviceId = slider.dataset.miboxId;
+    const label = container.querySelector(`.mibox-vol-label[data-mibox-id="${deviceId}"]`);
+
+    // Aktualizuj etykietę na bieżąco podczas przesuwania
+    slider.addEventListener("input", () => {
+      if (label) label.textContent = `${slider.value}/15`;
+    });
+
+    // Wyślij polecenie po zwolnieniu suwaka
+    slider.addEventListener("change", async () => {
+      const target = parseInt(slider.value, 10);
+      slider.disabled = true;
+      try {
+        const updated = await api(`/mibox/devices/${deviceId}/control`, {
+          method: "POST",
+          body: JSON.stringify({ action: "volume", value: target }),
+        });
+        upsertMiBox(updated);
+      } catch (error) {
+        showNotice(`Błąd głośności MI Box: ${error.message}`, "error");
+        console.error(error);
+      } finally {
+        slider.disabled = false;
       }
     });
   });

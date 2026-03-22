@@ -938,12 +938,15 @@ def mibox_control(device_id: int):
                 if mode == "live":
                     mibox_service.toggle_power(device)
                 device.last_power = "standby" if device.last_power == "on" else "on"
-        elif action == "volume_up":
+        elif action == "volume":
+            if value is None:
+                return jsonify({"error": "Brak wartości głośności"}), 400
+            target = max(0, min(15, int(value)))
             if mode == "live":
-                mibox_service.volume_up(device, max(1, min(10, steps)))
-        elif action == "volume_down":
-            if mode == "live":
-                mibox_service.volume_down(device, max(1, min(10, steps)))
+                actual = mibox_service.set_volume(device, target)
+                device.last_volume = actual
+            else:
+                device.last_volume = target
         elif action == "mute":
             if mode == "live":
                 mibox_service.volume_mute(device)
