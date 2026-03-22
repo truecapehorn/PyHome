@@ -297,4 +297,6 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Server] Rozdzielenie panelu konfiguracji na osobne strony tabel:** dodano niezależne podstrony `Users`, `Home`, `Room`, `Devices`, `Schedule` i `Scene`, każdą w układzie tabelarycznym. Dla `Room`, `Devices`, `Schedule` i `Scene` dodano osobne strony „dodaj nowy”, połączone linkami z odpowiednich tabel.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.
 
-*Ostatnia aktualizacja: 23 marca 2026*
+- **[Server] Usunięcie obsługi wielu domów (model Home):** Uproszczono architekturę systemu — usunięto model `Home` i wszystkie powiązane kolumny `home_id` z modeli `Room`, `User`, `Schedule`, `YamahaAmp`. Jeden serwer obsługuje teraz jedną lokalizację bezpośrednio przez obiekty `Room → Device`. Usunięto filtry „Dom" z formularzy, tabel i dashboardu klienta; panel nawigacji, backup i scheduler zostały zaktualizowane.
+
+*Ostatnia aktualizacja: 28 lipca 2025*
