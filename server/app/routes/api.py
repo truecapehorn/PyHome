@@ -106,7 +106,21 @@ def health():
 
 @api_bp.get("/homes")
 def list_homes():
-    """Zwraca listę wszystkich domów (do wyboru w kliencie)."""
+    """Zwraca listę domów — dla admina wszystkie, dla usera tylko przypisany."""
+    user_id = request.args.get("user_id", type=int)
+    if user_id:
+        user = User.query.get(user_id)
+        if user and user.role != "admin":
+            # Zwróć wyłącznie przypisany dom
+            if user.home_id:
+                home = Home.query.get(user.home_id)
+                homes = [home] if home else []
+            else:
+                homes = []
+            return jsonify([
+                {"id": h.id, "name": h.name, "address": h.address}
+                for h in homes
+            ])
     homes = Home.query.order_by(Home.id.asc()).all()
     return jsonify([
         {"id": h.id, "name": h.name, "address": h.address}
@@ -126,6 +140,12 @@ def get_weather():
 @api_bp.get("/bootstrap")
 def bootstrap():
     home_id = request.args.get("home_id", type=int)
+    user_id = request.args.get("user_id", type=int)
+    if user_id:
+        user = User.query.get(user_id)
+        if user and user.role != "admin":
+            # User może odczytać tylko swój przypisany dom; ignoruj żądany home_id
+            home_id = user.home_id
     return jsonify(build_dashboard_payload(home_id=home_id))
 
 

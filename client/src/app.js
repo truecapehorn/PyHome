@@ -332,7 +332,11 @@ async function bootstrapDashboard() {
     // Jedno zapytanie zwraca cały "snapshot" danych potrzebnych do widoku.
     const session = getSession();
     const homeId = session && session.home_id ? session.home_id : "";
-    const endpoint = homeId ? `/bootstrap?home_id=${homeId}` : "/bootstrap";
+    const userId = session && session.id ? session.id : "";
+    let endpointParts = [];
+    if (homeId) endpointParts.push(`home_id=${homeId}`);
+    if (userId) endpointParts.push(`user_id=${userId}`);
+    const endpoint = `/bootstrap${endpointParts.length ? "?" + endpointParts.join("&") : ""}`;
     const payload = await api(endpoint);
     state.rooms = payload.rooms;
     state.scenes = payload.scenes;
@@ -2803,7 +2807,9 @@ function startDeviceStatePoll() {
 // ============================================================
 async function fetchHomes() {
   try {
-    return await api("/homes");
+    const session = getSession();
+    const userId = session && session.id ? `?user_id=${session.id}` : "";
+    return await api(`/homes${userId}`);
   } catch {
     return [];
   }
@@ -2838,7 +2844,11 @@ async function openHomeSelector() {
   openModal(document.getElementById("modal-home-selector"));
 }
 
-document.getElementById("home-name").addEventListener("click", () => openHomeSelector());
+document.getElementById("home-name").addEventListener("click", () => {
+  const s = getSession();
+  // Tylko admin może wybierać spośród wielu domów
+  if (s && s.role === "admin") openHomeSelector();
+});
 
 // ============================================================
 // Inicjalizacja: sprawdź sesję lub pokaż login
