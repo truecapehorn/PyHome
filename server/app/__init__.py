@@ -19,21 +19,12 @@ from .services.seed import ensure_seed_data
 def _apply_column_migrations(app: Flask) -> None:
     """Dodaje brakujące kolumny do istniejących tabel SQLite (bez Alembic)."""
     migrations = [
-        ("home", "country", "VARCHAR(80)"),
-        ("home", "city", "VARCHAR(120)"),
-        ("home", "postal_code", "VARCHAR(20)"),
-        ("home", "street", "VARCHAR(200)"),
-        ("home", "house_number", "VARCHAR(20)"),
-        ("home", "apartment", "VARCHAR(20)"),
         ("schedule", "start_type", "VARCHAR(10) NOT NULL DEFAULT 'time'"),
         ("schedule", "stop_type", "VARCHAR(10) NOT NULL DEFAULT 'time'"),
         ("schedule", "start_offset", "INTEGER NOT NULL DEFAULT 0"),
         ("schedule", "stop_offset", "INTEGER NOT NULL DEFAULT 0"),
         ("user", "email", "VARCHAR(255)"),
-        ("user", "home_id", "INTEGER"),
         ("user", "permissions", "TEXT DEFAULT '{}'"),
-        ("yamaha_amp", "home_id", "INTEGER"),
-        ("schedule", "home_id", "INTEGER"),
     ]
     with app.app_context():
         for table, column, col_type in migrations:
