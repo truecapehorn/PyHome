@@ -15,7 +15,7 @@
       <select id="home-filter">
         <option value="">— wszystkie domy —</option>
         {% for home in homes %}
-        <option value="{{ home.id }}" {% if schedule.room and schedule.room.home_id == home.id %}selected{% endif %}>{{ home.name }}</option>
+        <option value="{{ home.id }}" {% if home.id == selected_home_id %}selected{% endif %}>{{ home.name }}</option>
         {% endfor %}
       </select>
     </label>

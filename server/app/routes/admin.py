@@ -351,6 +351,16 @@ def schedules_edit(schedule_id: int):
     selected_device_ids = {link.device_id for link in schedule.devices}
     selected_scene_ids = {link.scene_id for link in schedule.scenes}
     homes = Home.query.order_by(Home.id.asc()).all()
+    # Wnioskuj dom: z pokoju harmonogramu lub z pierwszego przypisanego urządzenia
+    selected_home_id = None
+    if schedule.room:
+        selected_home_id = schedule.room.home_id
+    else:
+        for link in schedule.devices:
+            dev = Device.query.get(link.device_id)
+            if dev and dev.room:
+                selected_home_id = dev.room.home_id
+                break
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
@@ -360,6 +370,7 @@ def schedules_edit(schedule_id: int):
         selected_device_ids=selected_device_ids,
         selected_scene_ids=selected_scene_ids,
         homes=homes,
+        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 
