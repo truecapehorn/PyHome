@@ -7,7 +7,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
-from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
+from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
 from ..services.device_service import build_dashboard_payload
 
 
@@ -21,20 +21,6 @@ def admin_required(f):
             return redirect(url_for("admin.index"))
         return f(*args, **kwargs)
     return decorated
-
-
-def _build_display_address(home) -> str:
-    """Buduje wyświetlany adres z pól struktury adresu."""
-    street_part = getattr(home, "street", None) or ""
-    if street_part and getattr(home, "house_number", None):
-        street_part = f"{street_part} {home.house_number}"
-        if getattr(home, "apartment", None):
-            street_part = f"{street_part}/{home.apartment}"
-    city_part = getattr(home, "city", None) or ""
-    if city_part and getattr(home, "postal_code", None):
-        city_part = f"{home.postal_code} {city_part}"
-    parts = [p for p in [street_part, city_part, getattr(home, "country", None) or ""] if p]
-    return ", ".join(parts)
 
 
 admin_bp = Blueprint("admin", __name__)
@@ -145,20 +131,17 @@ def change_password():
 @admin_required
 def users_table():
     users = User.query.order_by(User.username.asc()).all()
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/users.html", users=users, homes=homes, **_layout_context())
+    return render_template("admin/users.html", users=users, **_layout_context())
 
 
 @admin_bp.route("/users/new", methods=["GET", "POST"])
 @admin_required
 def users_new():
-    homes = Home.query.order_by(Home.id.asc()).all()
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         email = request.form.get("email", "").strip() or None
         role = request.form.get("role", "user")
-        home_id = request.form.get("home_id", type=int)
         if not username or not password:
             flash("Nazwa użytkownika i hasło są wymagane.", "error")
             return redirect(url_for("admin.users_new"))
@@ -171,27 +154,25 @@ def users_new():
         if role == "user":
             for key in DEFAULT_USER_PERMISSIONS:
                 perms[key] = (request.form.get(f"perm_{key}") == "1")
-        user = User(username=username, email=email, role=role, home_id=home_id, permissions=perms)
+        user = User(username=username, email=email, role=role, permissions=perms)
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
         flash(f"Dodano użytkownika: {username}.", "success")
         return redirect(url_for("admin.users_table"))
-    return render_template("admin/user_new.html", homes=homes, default_permissions=DEFAULT_USER_PERMISSIONS, **_layout_context())
+    return render_template("admin/user_new.html", default_permissions=DEFAULT_USER_PERMISSIONS, **_layout_context())
 
 
 @admin_bp.route("/users/<int:user_id>/edit", methods=["GET", "POST"])
 @admin_required
 def users_edit(user_id: int):
     user = User.query.get_or_404(user_id)
-    homes = Home.query.order_by(Home.id.asc()).all()
     if request.method == "POST":
         user.username = request.form.get("username", user.username).strip() or user.username
         user.email = request.form.get("email", "").strip() or None
         user.role = request.form.get("role", user.role)
         if user.role not in ("admin", "user"):
             user.role = "user"
-        user.home_id = request.form.get("home_id", type=int)
         if user.role == "user":
             perms = {}
             for key in DEFAULT_USER_PERMISSIONS:
@@ -205,7 +186,7 @@ def users_edit(user_id: int):
         db.session.commit()
         flash(f"Zapisano użytkownika: {user.username}.", "success")
         return redirect(url_for("admin.users_table"))
-    return render_template("admin/user_edit.html", user=user, homes=homes, default_permissions=DEFAULT_USER_PERMISSIONS, **_layout_context())
+    return render_template("admin/user_edit.html", user=user, default_permissions=DEFAULT_USER_PERMISSIONS, **_layout_context())
 
 
 @admin_bp.post("/users/<int:user_id>/delete")
@@ -221,44 +202,6 @@ def users_delete(user_id: int):
     return redirect(url_for("admin.users_table"))
 
 
-@admin_bp.get("/home")
-@admin_required
-def home_table():
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/home.html", homes=homes, **_layout_context())
-
-
-@admin_bp.get("/home/<int:home_id>/edit")
-@admin_required
-def home_edit(home_id: int):
-    home = Home.query.get_or_404(home_id)
-    return render_template("admin/home_edit.html", home=home, **_layout_context())
-
-
-@admin_bp.route("/home/new", methods=["GET", "POST"])
-@admin_required
-def home_new():
-    if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        if not name:
-            flash("Nazwa domu jest wymagana.", "error")
-            return redirect(url_for("admin.home_new"))
-        home = Home(name=name, address="")
-        home.country = request.form.get("country", "").strip() or None
-        home.city = request.form.get("city", "").strip() or None
-        home.postal_code = request.form.get("postal_code", "").strip() or None
-        home.street = request.form.get("street", "").strip() or None
-        home.house_number = request.form.get("house_number", "").strip() or None
-        home.apartment = request.form.get("apartment", "").strip() or None
-        display = _build_display_address(home)
-        home.address = display or name
-        db.session.add(home)
-        db.session.commit()
-        flash(f"Dodano nowy dom: {home.name}.", "success")
-        return redirect(url_for("admin.home_table"))
-    return render_template("admin/home_new.html", **_layout_context())
-
-
 @admin_bp.get("/rooms")
 @login_required
 def rooms_table():
@@ -269,16 +212,14 @@ def rooms_table():
 @admin_bp.get("/rooms/new")
 @admin_required
 def rooms_new():
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/room_new.html", homes=homes, **_layout_context())
+    return render_template("admin/room_new.html", **_layout_context())
 
 
 @admin_bp.get("/rooms/<int:room_id>/edit")
 @admin_required
 def rooms_edit(room_id: int):
     room = Room.query.get_or_404(room_id)
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/room_edit.html", room=room, homes=homes, **_layout_context())
+    return render_template("admin/room_edit.html", room=room, **_layout_context())
 
 
 @admin_bp.get("/devices")
@@ -292,11 +233,9 @@ def devices_table():
 @admin_required
 def devices_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
-    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/device_new.html",
         rooms=rooms,
-        homes=homes,
         protocol_options=_protocol_options(),
         controller_model_options=CONTROLLER_MODELS,
         controller_name_options=CONTROLLER_NAME_OPTIONS,
@@ -310,12 +249,10 @@ def devices_new():
 def devices_edit(device_id: int):
     device = Device.query.get_or_404(device_id)
     rooms = Room.query.order_by(Room.name.asc()).all()
-    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/device_edit.html",
         device=device,
         rooms=rooms,
-        homes=homes,
         protocol_options=_protocol_options(),
         controller_model_options=CONTROLLER_MODELS,
         controller_name_options=CONTROLLER_NAME_OPTIONS,
@@ -337,12 +274,7 @@ def schedules_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
-    homes = Home.query.order_by(Home.id.asc()).all()
-    scene_home_ids = {
-        scene.id: list({link.device.room.home_id for link in scene.devices if link.device and link.device.room and link.device.room.home_id})
-        for scene in scenes
-    }
-    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, homes=homes, scene_home_ids=scene_home_ids, **_layout_context())
+    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, **_layout_context())
 
 
 @admin_bp.get("/schedules/<int:schedule_id>/edit")
@@ -354,22 +286,6 @@ def schedules_edit(schedule_id: int):
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     selected_device_ids = {link.device_id for link in schedule.devices}
     selected_scene_ids = {link.scene_id for link in schedule.scenes}
-    homes = Home.query.order_by(Home.id.asc()).all()
-    # Wnioskuj dom: z zapisanego home_id, następnie z pokoju, następnie z pierwszego urządzenia
-    selected_home_id = schedule.home_id
-    if not selected_home_id:
-        if schedule.room:
-            selected_home_id = schedule.room.home_id
-        else:
-            for link in schedule.devices:
-                dev = Device.query.get(link.device_id)
-                if dev and dev.room:
-                    selected_home_id = dev.room.home_id
-                    break
-    scene_home_ids = {
-        scene.id: list({link.device.room.home_id for link in scene.devices if link.device and link.device.room and link.device.room.home_id})
-        for scene in scenes
-    }
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
@@ -378,9 +294,6 @@ def schedules_edit(schedule_id: int):
         scenes=scenes,
         selected_device_ids=selected_device_ids,
         selected_scene_ids=selected_scene_ids,
-        homes=homes,
-        selected_home_id=selected_home_id,
-        scene_home_ids=scene_home_ids,
         **_layout_context(),
     )
 
@@ -396,8 +309,7 @@ def scenes_table():
 @admin_required
 def scenes_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/scene_new.html", devices=devices, homes=homes, **_layout_context())
+    return render_template("admin/scene_new.html", devices=devices, **_layout_context())
 
 
 @admin_bp.get("/scenes/<int:scene_id>/edit")
@@ -407,21 +319,12 @@ def scenes_edit(scene_id: int):
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     selected_device_ids = {link.device_id for link in scene.devices}
     selected_device_states = {link.device_id: link.target_state for link in scene.devices}
-    homes = Home.query.order_by(Home.id.asc()).all()
-    # Wnioskuj dom z pierwszego przypisanego urządzenia
-    selected_home_id = None
-    for link in scene.devices:
-        if link.device and link.device.room:
-            selected_home_id = link.device.room.home_id
-            break
     return render_template(
         "admin/scene_edit.html",
         scene=scene,
         devices=devices,
         selected_device_ids=selected_device_ids,
         selected_device_states=selected_device_states,
-        homes=homes,
-        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 
@@ -442,75 +345,48 @@ def _layout_context() -> dict:
 @admin_bp.post("/home")
 @admin_required
 def update_home():
-    home = Home.query.first()
-    if home is None:
-        flash("Nie znaleziono rekordu domu.", "error")
-        return redirect(url_for("admin.home_table"))
-
-    home.name = request.form.get("name", home.name).strip() or home.name
-    home.country = request.form.get("country", "").strip() or None
-    home.city = request.form.get("city", "").strip() or None
-    home.postal_code = request.form.get("postal_code", "").strip() or None
-    home.street = request.form.get("street", "").strip() or None
-    home.house_number = request.form.get("house_number", "").strip() or None
-    home.apartment = request.form.get("apartment", "").strip() or None
-    display = _build_display_address(home)
-    if display:
-        home.address = display
-    db.session.commit()
-    flash("Dane domu zostały zaktualizowane.", "success")
-    return redirect(url_for("admin.home_table"))
+    flash("Funkcja domów została usunięta.", "error")
+    return redirect(url_for("admin.rooms_table"))
 
 
 @admin_bp.post("/home/<int:home_id>/edit")
 @admin_required
 def update_home_by_id(home_id: int):
-    home = Home.query.get_or_404(home_id)
-    home.name = request.form.get("name", home.name).strip() or home.name
-    home.country = request.form.get("country", "").strip() or None
-    home.city = request.form.get("city", "").strip() or None
-    home.postal_code = request.form.get("postal_code", "").strip() or None
-    home.street = request.form.get("street", "").strip() or None
-    home.house_number = request.form.get("house_number", "").strip() or None
-    home.apartment = request.form.get("apartment", "").strip() or None
-    display = _build_display_address(home)
-    if display:
-        home.address = display
-    db.session.commit()
-    flash(f"Zapisano rekord Home: {home.name}.", "success")
-    return redirect(url_for("admin.home_table"))
+    flash("Funkcja domów została usunięta.", "error")
+    return redirect(url_for("admin.rooms_table"))
 
 
 @admin_bp.post("/home/<int:home_id>/delete")
 @admin_required
 def delete_home(home_id: int):
-    home = Home.query.get_or_404(home_id)
-    if Home.query.count() <= 1:
-        flash("Nie można usunąć ostatniego rekordu Home.", "error")
-        return redirect(url_for("admin.home_table"))
+    flash("Funkcja domów została usunięta.", "error")
+    return redirect(url_for("admin.rooms_table"))
 
-    db.session.delete(home)
-    db.session.commit()
-    flash("Usunięto rekord Home.", "success")
-    return redirect(url_for("admin.home_table"))
+
+@admin_bp.post("/home/new")
+@admin_required
+def home_table():
+    flash("Funkcja domów została usunięta.", "error")
+    return redirect(url_for("admin.rooms_table"))
+
+
+@admin_bp.get("/home")
+@admin_required
+def home_new():
+    flash("Funkcja domów została usunięta.", "error")
+    return redirect(url_for("admin.rooms_table"))
 
 
 @admin_bp.post("/rooms")
 @admin_required
 def create_room():
-    home = Home.query.first()
-    if home is None:
-        flash("Nie można dodać pomieszczenia bez rekordu domu.", "error")
-        return redirect(url_for("admin.rooms_table"))
-
     name = request.form.get("name", "").strip()
     room_type = request.form.get("type", "generic").strip() or "generic"
-    home_id = request.form.get("home_id", type=int) or home.id
     if not name:
         flash("Nazwa pomieszczenia jest wymagana.", "error")
         return redirect(url_for("admin.rooms_new"))
 
-    db.session.add(Room(home_id=home_id, name=name, type=room_type))
+    db.session.add(Room(name=name, type=room_type))
     db.session.commit()
     flash(f"Dodano pomieszczenie: {name}.", "success")
     return redirect(url_for("admin.rooms_table"))
@@ -528,7 +404,6 @@ def update_room(room_id: int):
 
     room.name = name
     room.type = request.form.get("type", room.type).strip() or room.type
-    room.home_id = request.form.get("home_id", type=int) or room.home_id
     db.session.commit()
     flash(f"Zapisano pomieszczenie: {room.name}.", "success")
     return redirect(url_for("admin.rooms_table"))
@@ -673,7 +548,6 @@ def create_schedule():
     start_time = request.form.get("start_time", "18:00").strip() or "18:00"
     stop_time = request.form.get("stop_time", "23:00").strip() or "23:00"
     room_id = request.form.get("room_id", type=int)
-    home_id = request.form.get("home_id", type=int)
     selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
     selected_scene_ids = [int(scene_id) for scene_id in request.form.getlist("scene_ids")]
     if not name:
@@ -686,7 +560,6 @@ def create_schedule():
 
     schedule = Schedule(
         room_id=room_id,
-        home_id=home_id,
         name=name,
         week_day=week_day,
         start_type=request.form.get("start_type", "time") or "time",
@@ -732,7 +605,6 @@ def update_schedule(schedule_id: int):
         return redirect(url_for("admin.schedules_edit", schedule_id=schedule_id))
 
     room_id = request.form.get("room_id", type=int)
-    home_id = request.form.get("home_id", type=int)
     selected_device_ids = [int(device_id) for device_id in request.form.getlist("device_ids")]
     selected_scene_ids = [int(scene_id) for scene_id in request.form.getlist("scene_ids")]
     if not _validate_schedule_room_devices(room_id, selected_device_ids):
@@ -741,7 +613,6 @@ def update_schedule(schedule_id: int):
 
     schedule.name = name
     schedule.room_id = room_id
-    schedule.home_id = home_id
     schedule.week_day = request.form.get("week_day", schedule.week_day).strip() or schedule.week_day
     schedule.start_type = request.form.get("start_type") or getattr(schedule, "start_type", "time")
     schedule.start_time = request.form.get("start_time", schedule.start_time).strip() or schedule.start_time
@@ -849,8 +720,7 @@ def groups_table():
 @admin_required
 def groups_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/group_new.html", devices=devices, homes=homes, **_layout_context())
+    return render_template("admin/group_new.html", devices=devices, **_layout_context())
 
 
 @admin_bp.get("/groups/<int:group_id>/edit")
@@ -859,20 +729,11 @@ def groups_edit(group_id: int):
     group = DeviceGroup.query.get_or_404(group_id)
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     selected_device_ids = {m.device_id for m in group.members}
-    homes = Home.query.order_by(Home.id.asc()).all()
-    # Wnioskuj dom z pierwszego urządzenia grupy
-    selected_home_id = None
-    for m in group.members:
-        if m.device and m.device.room:
-            selected_home_id = m.device.room.home_id
-            break
     return render_template(
         "admin/group_edit.html",
         group=group,
         devices=devices,
         selected_device_ids=selected_device_ids,
-        homes=homes,
-        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 
@@ -1046,11 +907,7 @@ def _resolve_room_id_from_form(form, *, default: int | None = None) -> int | Non
         if room is not None:
             return room.id
 
-        home = Home.query.order_by(Home.id.asc()).first()
-        if home is None:
-            return default
-
-        room = Room(home_id=home.id, name=room_name, type="generic")
+        room = Room(name=room_name, type="generic")
         db.session.add(room)
         db.session.flush()
         return room.id
@@ -1166,16 +1023,14 @@ def yamaha_table():
 @admin_bp.get("/yamaha/new")
 @admin_required
 def yamaha_new():
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/yamaha_new.html", homes=homes, **_layout_context())
+    return render_template("admin/yamaha_new.html", **_layout_context())
 
 
 @admin_bp.get("/yamaha/<int:amp_id>/edit")
 @admin_required
 def yamaha_edit(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return render_template("admin/yamaha_edit.html", amp=amp, homes=homes, **_layout_context())
+    return render_template("admin/yamaha_edit.html", amp=amp, **_layout_context())
 
 
 @admin_bp.post("/yamaha")
@@ -1188,8 +1043,6 @@ def create_yamaha():
         return redirect(url_for("admin.yamaha_new"))
     port = request.form.get("port", type=int) or 80
     amp = YamahaAmp(name=name, ip_address=ip_address, port=port)
-    home_id = request.form.get("home_id", type=int)
-    amp.home_id = home_id if home_id else None
     db.session.add(amp)
     db.session.commit()
     flash(f"Dodano amplituner: {name}.", "success")
@@ -1203,8 +1056,6 @@ def update_yamaha(amp_id: int):
     amp.name = request.form.get("name", amp.name).strip() or amp.name
     amp.ip_address = request.form.get("ip_address", amp.ip_address).strip() or amp.ip_address
     amp.port = request.form.get("port", type=int) or amp.port
-    home_id = request.form.get("home_id", type=int)
-    amp.home_id = home_id if home_id else None
     db.session.commit()
     flash(f"Zapisano amplituner: {amp.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
@@ -1243,13 +1094,11 @@ def automations_table():
 def automations_new():
     devices = Device.query.order_by(Device.name.asc()).all()
     action_devices = [d for d in devices if d.type != "temperature_sensor"]
-    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/automation_new.html",
         devices=devices,
         action_devices=action_devices,
         trigger_types=TRIGGER_TYPES,
-        homes=homes,
         **_layout_context(),
     )
 
@@ -1261,11 +1110,6 @@ def automations_edit(auto_id: int):
     devices = Device.query.order_by(Device.name.asc()).all()
     action_devices = [d for d in devices if d.type != "temperature_sensor"]
     selected_actions = {a.device_id: a.target_state for a in auto.actions}
-    homes = Home.query.order_by(Home.id.asc()).all()
-    # Wnioskuj dom z urządzenia wyzwalacza
-    selected_home_id = None
-    if auto.trigger_device and auto.trigger_device.room:
-        selected_home_id = auto.trigger_device.room.home_id
     return render_template(
         "admin/automation_edit.html",
         auto=auto,
@@ -1273,8 +1117,6 @@ def automations_edit(auto_id: int):
         action_devices=action_devices,
         trigger_types=TRIGGER_TYPES,
         selected_actions=selected_actions,
-        homes=homes,
-        selected_home_id=selected_home_id,
         **_layout_context(),
     )
 

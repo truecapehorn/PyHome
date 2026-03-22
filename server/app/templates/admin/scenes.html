@@ -13,7 +13,6 @@
       <tr>
         <th>ID</th>
         <th>Nazwa</th>
-        <th>Dom</th>
         <th>Liczba urządzeń</th>
         <th class="no-sort">Akcja</th>
       </tr>
@@ -23,7 +22,6 @@
       <tr>
         <td>{{ scene.id }}</td>
         <td>{{ scene.name }}</td>
-        <td>{% set ns = namespace(home_name='—') %}{% for link in scene.devices %}{% if ns.home_name == '—' and link.device and link.device.room and link.device.room.home %}{% set ns.home_name = link.device.room.home.name %}{% endif %}{% endfor %}{{ ns.home_name }}</td>
         <td>{{ scene.devices|length }}</td>
         <td class="action-row">
           <a class="btn-link secondary" href="{{ url_for('admin.scenes_edit', scene_id=scene.id) }}">Edytuj</a>
@@ -33,7 +31,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="5">Brak scen.</td></tr>
+      <tr><td colspan="4">Brak scen.</td></tr>
       {% endfor %}
     </tbody>
   </table>

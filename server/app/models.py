@@ -51,10 +51,7 @@ class User(UserMixin, TimestampMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(255), nullable=True)
     role = db.Column(db.String(20), default="user", nullable=False)  # "admin" | "user"
-    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
     permissions = db.Column(db.JSON, default=dict, nullable=False)
-
-    home = db.relationship("Home", backref="users")
 
     def set_password(self, password: str) -> None:
         self.password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
@@ -75,27 +72,11 @@ class User(UserMixin, TimestampMixin, db.Model):
         return self.get_permissions().get(perm, False)
 
 
-class Home(TimestampMixin, db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), nullable=False)
-    address = db.Column(db.String(255), nullable=False)
-    # Pola struktury adresu (mogą być None dla wstecznej kompatybilności)
-    country = db.Column(db.String(80), nullable=True)
-    city = db.Column(db.String(120), nullable=True)
-    postal_code = db.Column(db.String(20), nullable=True)
-    street = db.Column(db.String(200), nullable=True)
-    house_number = db.Column(db.String(20), nullable=True)
-    apartment = db.Column(db.String(20), nullable=True)
-    rooms = db.relationship("Room", back_populates="home", cascade="all, delete-orphan")
-
-
 class Room(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=False)
     name = db.Column(db.String(120), nullable=False)
     type = db.Column(db.String(50), default="generic", nullable=False)
 
-    home = db.relationship("Home", back_populates="rooms")
     devices = db.relationship("Device", back_populates="room", cascade="all, delete-orphan")
     schedules = db.relationship("Schedule", back_populates="room", cascade="all, delete-orphan")
 
@@ -159,7 +140,6 @@ class Temperature(TimestampMixin, db.Model):
 class Schedule(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=True)
-    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
     name = db.Column(db.String(120), nullable=False)
     week_day = db.Column(db.String(40), nullable=False)
     start_time = db.Column(db.String(5), nullable=False)
@@ -171,7 +151,6 @@ class Schedule(TimestampMixin, db.Model):
     is_enabled = db.Column(db.Boolean, default=True, nullable=False)
 
     room = db.relationship("Room", back_populates="schedules")
-    home = db.relationship("Home", backref="schedules")
     devices = db.relationship(
         "ScheduleDevice",
         back_populates="schedule",
@@ -289,7 +268,6 @@ class YamahaAmp(TimestampMixin, db.Model):
     __tablename__ = "yamaha_amp"
 
     id = db.Column(db.Integer, primary_key=True)
-    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
     name = db.Column(db.String(120), nullable=False)
     ip_address = db.Column(db.String(64), nullable=False)
     port = db.Column(db.Integer, default=80, nullable=False)
@@ -298,8 +276,6 @@ class YamahaAmp(TimestampMixin, db.Model):
     last_input = db.Column(db.String(50), default="HDMI1", nullable=False)
     last_mute = db.Column(db.Boolean, default=False, nullable=False)
     last_tuner_freq = db.Column(db.String(10), default="100.0", nullable=False)
-
-    home = db.relationship("Home", backref="yamaha_amps")
 
     schedule_actions = db.relationship(
         "ScheduleYamahaAction",

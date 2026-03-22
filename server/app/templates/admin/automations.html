@@ -13,7 +13,6 @@
       <tr>
         <th>ID</th>
         <th>Nazwa</th>
-        <th>Dom</th>
         <th>Wyzwalacz</th>
         <th>Urządzenie źródłowe</th>
         <th>Wartość</th>
@@ -27,7 +26,6 @@
       <tr>
         <td>{{ auto.id }}</td>
         <td>{{ auto.name }}</td>
-        <td>{{ auto.trigger_device.room.home.name if auto.trigger_device and auto.trigger_device.room else '—' }}</td>
         <td>{{ auto.trigger_type }}</td>
         <td>{{ auto.trigger_device.name if auto.trigger_device else '—' }}</td>
         <td>{{ (auto.trigger_value|string ~ ' °C') if auto.trigger_value is not none else '—' }}</td>

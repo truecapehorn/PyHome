@@ -10,14 +10,6 @@
   </div>
   <form method="post" action="{{ url_for('admin.create_room') }}" class="form-grid two-col">
     <label>
-      <span>Home</span>
-      <select name="home_id">
-        {% for home in homes %}
-        <option value="{{ home.id }}">{{ home.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>
       <span>Nazwa pomieszczenia</span>
       <input type="text" name="name" required>
     </label>

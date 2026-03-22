@@ -11,19 +11,10 @@
   <form method="post" action="{{ url_for('admin.create_device') }}" class="form-grid three-col">
     <label><span>Nazwa</span><input type="text" name="name" required></label>
     <label>
-      <span>Dom</span>
-      <select id="home-filter">
-        <option value="">— wszystkie domy —</option>
-        {% for home in homes %}
-        <option value="{{ home.id }}">{{ home.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>
       <span>Pomieszczenie</span>
       <select name="room_name" id="room-select" required>
         {% for room in rooms %}
-        <option value="{{ room.name }}" data-home-id="{{ room.home_id }}">{{ room.name }}</option>
+        <option value="{{ room.name }}">{{ room.name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -166,20 +157,5 @@
     updateFieldVisibility();
   })();
 
-  // Filtrowanie pokoi po wybraniu domu
-  (() => {
-    const homeFilter = document.getElementById("home-filter");
-    const roomSelect = document.getElementById("room-select");
-    if (!homeFilter || !roomSelect) return;
-    const allOptions = Array.from(roomSelect.options);
-
-    homeFilter.addEventListener("change", () => {
-      const hid = homeFilter.value;
-      roomSelect.innerHTML = "";
-      allOptions.forEach(opt => {
-        if (!hid || opt.dataset.homeId === hid) roomSelect.appendChild(opt.cloneNode(true));
-      });
-    });
-  })();
 </script>
 {% endblock %}

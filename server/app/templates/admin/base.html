@@ -31,7 +31,6 @@
       {% if current_user.is_authenticated and current_user.role == 'admin' %}
       <a href="{{ url_for('admin.users_table') }}">Users</a>
       {% endif %}
-      <a href="{{ url_for('admin.home_table') }}">Home</a>
       <a href="{{ url_for('admin.rooms_table') }}">Room</a>
       <a href="{{ url_for('admin.devices_table') }}">Devices</a>
       <a href="{{ url_for('admin.schedules_table') }}">Schedule</a>

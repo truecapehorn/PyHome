@@ -4,7 +4,7 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, Home, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
@@ -74,7 +74,6 @@ def client_login():
         "username": user.username,
         "role": user.role,
         "email": user.email,
-        "home_id": user.home_id,
         "permissions": user.get_permissions(),
         "api_key": current_app.config["API_KEY"],
     })
@@ -104,40 +103,10 @@ def health():
     return jsonify({"status": "ok", "mode": current_app.config["DEVICE_BRIDGE_MODE"]})
 
 
-@api_bp.get("/homes")
-def list_homes():
-    """Zwraca listę domów — dla admina wszystkie, dla usera tylko przypisany."""
-    user_id = request.args.get("user_id", type=int)
-    if user_id:
-        user = User.query.get(user_id)
-        if user and user.role != "admin":
-            # Zwróć wyłącznie przypisany dom
-            if user.home_id:
-                home = Home.query.get(user.home_id)
-                homes = [home] if home else []
-            else:
-                homes = []
-            return jsonify([
-                {"id": h.id, "name": h.name, "address": h.address}
-                for h in homes
-            ])
-    homes = Home.query.order_by(Home.id.asc()).all()
-    return jsonify([
-        {"id": h.id, "name": h.name, "address": h.address}
-        for h in homes
-    ])
-
-
 @api_bp.get("/weather")
 def get_weather():
-    """Zwraca dane pogodowe z cache – per-adres domu jeśli podano home_id."""
-    home_id = request.args.get("home_id", type=int)
-    address = None
-    if home_id:
-        home = Home.query.get(home_id)
-        if home:
-            address = home.address
-    data = weather_service.get_cached_weather(address)
+    """Zwraca dane pogodowe z cache."""
+    data = weather_service.get_cached_weather()
     if data is None:
         return jsonify({"error": "Brak danych pogodowych."}), 503
     return jsonify(data)
@@ -145,14 +114,7 @@ def get_weather():
 
 @api_bp.get("/bootstrap")
 def bootstrap():
-    home_id = request.args.get("home_id", type=int)
-    user_id = request.args.get("user_id", type=int)
-    if user_id:
-        user = User.query.get(user_id)
-        if user and user.role != "admin":
-            # User może odczytać tylko swój przypisany dom; ignoruj żądany home_id
-            home_id = user.home_id
-    return jsonify(build_dashboard_payload(home_id=home_id))
+    return jsonify(build_dashboard_payload())
 
 
 @api_bp.get("/rooms")

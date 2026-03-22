@@ -13,7 +13,6 @@
       <tr>
         <th>ID</th>
         <th>Nazwa</th>
-        <th>Dom</th>
         <th>Dni</th>
         <th>Start</th>
         <th>Stop</th>
@@ -26,7 +25,6 @@
       <tr>
         <td>{{ schedule.id }}</td>
         <td>{{ schedule.name }}</td>
-        <td>{{ schedule.home.name if schedule.home else (schedule.room.home.name if schedule.room else '—') }}</td>
         <td>{{ schedule.week_day }}</td>
         <td>{{ schedule.start_time }}</td>
         <td>{{ schedule.stop_time }}</td>
@@ -42,7 +40,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="8">Brak harmonogramów.</td></tr>
+      <tr><td colspan="7">Brak harmonogramów.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -10,19 +10,12 @@
   </div>
   <form method="post" action="{{ url_for('admin.update_group', group_id=group.id) }}" class="form-grid one-col">
     <label><span>Nazwa grupy</span><input type="text" name="name" value="{{ group.name }}" required></label>
-    <label>
-      <span>Dom</span>
-      <select id="home-filter">
-        <option value="">— wszystkie domy —</option>
-        {% for home in homes %}<option value="{{ home.id }}" {% if home.id == selected_home_id %}selected{% endif %}>{{ home.name }}</option>{% endfor %}
-      </select>
-    </label>
     <div>
       <span>Urządzenia</span>
       <p class="hint">Zaznacz urządzenia należące do tej grupy.</p>
       <div class="checkbox-list" id="device-list">
         {% for device in devices %}
-        <label class="check-item" data-home-id="{{ device.room.home_id }}">
+        <label class="check-item">
           <input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}>
           <span>{{ device.name }} • {{ device.room.name }}</span>
         </label>
@@ -35,20 +28,6 @@
 
 <script>
   (() => {
-    const homeFilter = document.getElementById("home-filter");
-    const items = Array.from(document.querySelectorAll("#device-list .check-item[data-home-id]"));
-    if (!homeFilter || !items.length) return;
-    const applyHomeFilter = (initial) => {
-      const hid = homeFilter.value;
-      items.forEach(item => {
-        const cb = item.querySelector('input[name="device_ids"]');
-        const visible = !hid || item.dataset.homeId === hid;
-        item.hidden = !visible;
-        if (cb && !visible && !initial) { cb.checked = false; }
-      });
-    };
-    homeFilter.addEventListener("change", () => applyHomeFilter(false));
-    if (homeFilter.value) applyHomeFilter(true);
   })();
 </script>
 {% endblock %}

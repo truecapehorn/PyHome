@@ -11,14 +11,6 @@
   <form method="post" action="{{ url_for('admin.create_automation') }}" class="form-grid two-col">
     <label><span>Nazwa akcji</span><input type="text" name="name" placeholder="np. Gdy salon > 25°C → wyłącz grzejnik" required></label>
 
-    <label>
-      <span>Dom</span>
-      <select id="home-filter">
-        <option value="">— wszystkie domy —</option>
-        {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
-      </select>
-    </label>
-
     <label class="check-item">
       <input type="checkbox" name="is_enabled" checked>
       <span>Aktywna</span>
@@ -35,7 +27,7 @@
     <label><span>Urządzenie źródłowe (wyzwalacz)</span>
       <select name="trigger_device_id" id="trigger-device-select" required>
         {% for d in devices %}
-        <option value="{{ d.id }}" data-home-id="{{ d.room.home_id }}">{{ d.name }} ({{ d.type }})</option>
+        <option value="{{ d.id }}">{{ d.name }} ({{ d.type }})</option>
         {% endfor %}
       </select>
     </label>
@@ -47,7 +39,7 @@
       <p class="hint">Zaznacz urządzenia i wybierz stan docelowy (włącz/wyłącz).</p>
       <div class="checkbox-list" id="device-list">
         {% for d in action_devices %}
-        <label class="check-item" data-home-id="{{ d.room.home_id }}">
+        <label class="check-item">
           <input type="checkbox" name="action_device_ids" value="{{ d.id }}">
           <span>{{ d.name }} • {{ d.room.name if d.room else '—' }}</span>
           <select name="action_state_{{ d.id }}" style="margin-left:auto; width:auto;">
@@ -64,25 +56,10 @@
 
 <script>
   (() => {
-    const homeFilter = document.getElementById("home-filter");
-    const triggerSelect = document.getElementById("trigger-device-select");
-    const triggerOptions = triggerSelect ? Array.from(triggerSelect.options) : [];
-    const items = Array.from(document.querySelectorAll("#device-list .check-item[data-home-id]"));
-    if (!homeFilter) return;
-    homeFilter.addEventListener("change", () => {
-      const hid = homeFilter.value;
-      // Filtruj trigger
-      if (triggerSelect) {
-        triggerSelect.innerHTML = "";
-        triggerOptions.forEach(opt => { if (!hid || opt.dataset.homeId === hid) triggerSelect.appendChild(opt.cloneNode(true)); });
-      }
-      // Filtruj action devices
-      items.forEach(item => {
-        const cb = item.querySelector('input[name="action_device_ids"]');
-        const visible = !hid || item.dataset.homeId === hid;
-        item.hidden = !visible;
-        if (cb && !visible) { cb.checked = false; }
-      });
+    const triggerType = document.getElementById("trigger_type");
+    const triggerValueRow = document.getElementById("trigger_value_row");
+    if (triggerType) triggerType.addEventListener("change", () => {
+      triggerValueRow.style.display = (triggerType.value === 'temp_above' || triggerType.value === 'temp_below') ? '' : 'none';
     });
   })();
 </script>

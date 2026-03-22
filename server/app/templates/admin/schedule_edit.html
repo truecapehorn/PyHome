@@ -11,20 +11,11 @@
   <form method="post" action="{{ url_for('admin.update_schedule', schedule_id=schedule.id) }}" class="form-grid two-col">
     <label><span>Nazwa</span><input type="text" name="name" value="{{ schedule.name }}" required></label>
     <label>
-      <span>Dom</span>
-      <select id="home-filter" name="home_id">
-        <option value="">— wszystkie domy —</option>
-        {% for home in homes %}
-        <option value="{{ home.id }}" {% if home.id == selected_home_id %}selected{% endif %}>{{ home.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>
       <span>Pomieszczenie</span>
       <select name="room_id" id="schedule-room-id">
         <option value="">Globalny</option>
         {% for room in rooms %}
-        <option value="{{ room.id }}" data-home-id="{{ room.home_id }}" {% if schedule.room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
+        <option value="{{ room.id }}" {% if schedule.room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -68,7 +59,7 @@
       <p class="hint" id="schedule-visible-count"></p>
       <div class="checkbox-list" id="schedule-device-list">
         {% for device in devices %}
-        <label class="check-item" data-room-id="{{ device.room_id }}" data-home-id="{{ device.room.home_id }}"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
+        <label class="check-item" data-room-id="{{ device.room_id }}"><input type="checkbox" name="device_ids" value="{{ device.id }}" {% if device.id in selected_device_ids %}checked{% endif %}> <span>{{ device.name }} • {{ device.room.name }}</span></label>
         {% endfor %}
       </div>
     </div>
@@ -77,7 +68,7 @@
       <p class="hint">Wybrane sceny zostaną uruchomione przy starcie harmonogramu.</p>
       <div class="checkbox-list" id="schedule-scene-list">
         {% for scene in scenes %}
-        <label class="check-item scene-item" data-home-ids="{{ scene_home_ids.get(scene.id, []) | join(',') }}"><input type="checkbox" name="scene_ids" value="{{ scene.id }}" {% if scene.id in selected_scene_ids %}checked{% endif %}> <span>{{ scene.name }}</span></label>
+        <label class="check-item scene-item"><input type="checkbox" name="scene_ids" value="{{ scene.id }}" {% if scene.id in selected_scene_ids %}checked{% endif %}> <span>{{ scene.name }}</span></label>
         {% else %}
         <p class="hint">Brak dostępnych scen.</p>
         {% endfor %}
@@ -105,42 +96,15 @@
 
     const roomSelect = document.getElementById("schedule-room-id");
     const deviceItems = Array.from(document.querySelectorAll("#schedule-device-list .check-item[data-room-id]"));
-    const sceneItems = Array.from(document.querySelectorAll("#schedule-scene-list .scene-item"));
     const visibleCount = document.getElementById("schedule-visible-count");
-    const homeFilter = document.getElementById("home-filter");
-    const allRoomOptions = roomSelect ? Array.from(roomSelect.options) : [];
 
     let initialLoad = true;
 
-    const applyHomeFilter = () => {
-      const hid = homeFilter ? homeFilter.value : "";
-      if (roomSelect) {
-        const prevRoom = roomSelect.value;
-        roomSelect.innerHTML = "";
-        allRoomOptions.forEach(opt => {
-          if (!opt.value || !hid || opt.dataset.homeId === hid) roomSelect.appendChild(opt.cloneNode(true));
-        });
-        const exists = Array.from(roomSelect.options).find(o => o.value === prevRoom);
-        if (exists) exists.selected = true;
-      }
-      applyDeviceFilter();
-      // Filtruj sceny
-      sceneItems.forEach(item => {
-        const homeIds = (item.dataset.homeIds || "").split(",").filter(Boolean);
-        const visible = !hid || homeIds.length === 0 || homeIds.includes(hid);
-        item.hidden = !visible;
-        const cb = item.querySelector('input[name="scene_ids"]');
-        if (cb) { cb.disabled = !visible; if (!visible && !initialLoad) cb.checked = false; }
-      });
-    };
-
     const applyDeviceFilter = () => {
       const selectedRoomId = roomSelect.value;
-      const hid = homeFilter ? homeFilter.value : "";
       deviceItems.forEach((item) => {
         const checkbox = item.querySelector('input[name="device_ids"]');
-        const matchHome = !hid || item.dataset.homeId === hid;
-        const visible = matchHome && (!selectedRoomId || item.dataset.roomId === selectedRoomId);
+        const visible = !selectedRoomId || item.dataset.roomId === selectedRoomId;
         item.hidden = !visible;
         if (checkbox) {
           checkbox.disabled = !visible;
@@ -152,10 +116,8 @@
       }
     };
 
-    if (homeFilter) homeFilter.addEventListener("change", applyHomeFilter);
     roomSelect.addEventListener("change", applyDeviceFilter);
-    if (homeFilter && homeFilter.value) applyHomeFilter();
-    else applyDeviceFilter();
+    applyDeviceFilter();
     initialLoad = false;
   })();
 </script>

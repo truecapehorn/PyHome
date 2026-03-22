@@ -10,14 +10,6 @@
   </div>
   <form method="post" action="{{ url_for('admin.update_room', room_id=room.id) }}" class="form-grid two-col">
     <label>
-      <span>Home</span>
-      <select name="home_id">
-        {% for home in homes %}
-        <option value="{{ home.id }}" {% if room.home_id == home.id %}selected{% endif %}>{{ home.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>
       <span>Nazwa pomieszczenia</span>
       <input type="text" name="name" value="{{ room.name }}" required>
     </label>
