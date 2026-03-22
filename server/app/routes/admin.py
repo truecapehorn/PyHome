@@ -954,8 +954,13 @@ def config_page():
     yamaha_max_vol_cfg   = _ensure("yamaha_max_volume",           "80",  "Maksymalna głośność Amplituner (% wewnętrznie)")
 
     # --- Dom ---
-    home_name_cfg    = _ensure("home_name",    "", "Nazwa domu wyświetlana na kliencie")
-    home_address_cfg = _ensure("home_address", "", "Adres domu (do prognozy pogody)")
+    home_name_cfg        = _ensure("home_name",         "", "Nazwa domu wyświetlana na kliencie")
+    home_country_cfg     = _ensure("home_country",      "", "Kraj")
+    home_city_cfg        = _ensure("home_city",         "", "Miasto")
+    home_postal_cfg      = _ensure("home_postal_code",  "", "Kod pocztowy")
+    home_street_cfg      = _ensure("home_street",       "", "Ulica")
+    home_house_cfg       = _ensure("home_house_number", "", "Nr domu")
+    home_apt_cfg         = _ensure("home_apartment",    "", "Nr mieszkania")
 
     # --- Toggles ---
     yamaha_cfg     = _ensure("yamaha_enabled",     "1", "Włącz amplituner Yamaha")
@@ -979,7 +984,12 @@ def config_page():
 
         # Dom
         home_name_cfg.value    = request.form.get("home_name", "").strip()
-        home_address_cfg.value = request.form.get("home_address", "").strip()
+        home_country_cfg.value = request.form.get("home_country", "").strip()
+        home_city_cfg.value    = request.form.get("home_city", "").strip()
+        home_postal_cfg.value  = request.form.get("home_postal_code", "").strip()
+        home_street_cfg.value  = request.form.get("home_street", "").strip()
+        home_house_cfg.value   = request.form.get("home_house_number", "").strip()
+        home_apt_cfg.value     = request.form.get("home_apartment", "").strip()
 
         # Max głośność Amplituner: podawana w dB, przeliczana na % do zapisu
         raw_db = request.form.get("yamaha_max_volume_db", "").strip()
@@ -1014,7 +1024,12 @@ def config_page():
         yeelight_cfg=yeelight_cfg,
         fatek_plc_cfg=fatek_plc_cfg,
         home_name_cfg=home_name_cfg,
-        home_address_cfg=home_address_cfg,
+        home_country_cfg=home_country_cfg,
+        home_city_cfg=home_city_cfg,
+        home_postal_cfg=home_postal_cfg,
+        home_street_cfg=home_street_cfg,
+        home_house_cfg=home_house_cfg,
+        home_apt_cfg=home_apt_cfg,
         **_layout_context(),
     )
 

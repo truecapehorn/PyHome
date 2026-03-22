@@ -13,17 +13,47 @@
     <div class="cfg-row">
       <label for="home_name">Nazwa domu</label>
       <div class="cfg-input">
-        <input type="text" name="home_name" id="home_name" value="{{ home_name_cfg.value }}" placeholder="np. Dom Traugutta" style="width:100%">
+        <input type="text" name="home_name" id="home_name" value="{{ home_name_cfg.value }}" style="width:100%">
       </div>
       <small>Wyświetlana w górnym lewym rogu dashboardu klienta.</small>
     </div>
 
     <div class="cfg-row">
-      <label for="home_address">Adres (prognoza pogody)</label>
+      <label for="home_country">Kraj</label>
       <div class="cfg-input">
-        <input type="text" name="home_address" id="home_address" value="{{ home_address_cfg.value }}" placeholder="np. Traugutta 5, Włodarzewska, Warszawa" style="width:100%">
+        <input type="text" name="home_country" id="home_country" value="{{ home_country_cfg.value }}" style="width:100%">
       </div>
-      <small>Na podstawie tego adresu pobierana jest prognoza pogody (OpenStreetMap + Open-Meteo).</small>
+    </div>
+    <div class="cfg-row">
+      <label for="home_city">Miasto</label>
+      <div class="cfg-input">
+        <input type="text" name="home_city" id="home_city" value="{{ home_city_cfg.value }}" style="width:100%">
+      </div>
+    </div>
+    <div class="cfg-row">
+      <label for="home_postal_code">Kod pocztowy</label>
+      <div class="cfg-input">
+        <input type="text" name="home_postal_code" id="home_postal_code" value="{{ home_postal_cfg.value }}" style="width:100%">
+      </div>
+    </div>
+    <div class="cfg-row">
+      <label for="home_street">Ulica</label>
+      <div class="cfg-input">
+        <input type="text" name="home_street" id="home_street" value="{{ home_street_cfg.value }}" style="width:100%">
+      </div>
+    </div>
+    <div class="cfg-row">
+      <label for="home_house_number">Nr domu</label>
+      <div class="cfg-input">
+        <input type="text" name="home_house_number" id="home_house_number" value="{{ home_house_cfg.value }}" style="width:100%">
+      </div>
+    </div>
+    <div class="cfg-row">
+      <label for="home_apartment">Nr mieszkania</label>
+      <div class="cfg-input">
+        <input type="text" name="home_apartment" id="home_apartment" value="{{ home_apt_cfg.value }}" style="width:100%">
+      </div>
+      <small>Na podstawie tych danych pobierana jest prognoza pogody (OpenStreetMap + Open-Meteo).</small>
     </div>
 
     <!-- ===== Interwały i czasy ===== -->

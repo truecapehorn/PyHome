@@ -392,9 +392,24 @@ def _refresh_weather() -> None:
     from ..models import Config
     from .weather import get_weather
 
-    # Pobierz adres z konfiguracji serwera (klucz "home_address")
-    cfg = Config.query.filter_by(key="home_address").first()
-    geo_query = (cfg.value or "").strip() if cfg else ""
+    # Zbuduj zapytanie geokodowania z pól adresowych w konfiguracji
+    def _cv(key):
+        c = Config.query.filter_by(key=key).first()
+        return (c.value or "").strip() if c else ""
+
+    street = _cv("home_street")
+    house  = _cv("home_house_number")
+    apt    = _cv("home_apartment")
+    street_part = " ".join(p for p in [street, house] if p)
+    if street_part and apt:
+        street_part = f"{street_part}/{apt}"
+    parts = [p for p in [
+        street_part or None,
+        _cv("home_postal_code") or None,
+        _cv("home_city") or None,
+        _cv("home_country") or None,
+    ] if p]
+    geo_query = ", ".join(parts)
     if not geo_query:
         return
 

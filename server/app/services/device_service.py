@@ -244,8 +244,27 @@ def build_dashboard_payload() -> dict:
     fatek_plc_cfg = _Config.query.filter_by(key="fatek_plc_enabled").first()
     fatek_plc_enabled = (fatek_plc_cfg.value == "1") if fatek_plc_cfg else True
 
-    home_name_cfg = _Config.query.filter_by(key="home_name").first()
-    home_address_cfg = _Config.query.filter_by(key="home_address").first()
+    home_name_cfg       = _Config.query.filter_by(key="home_name").first()
+    home_country_cfg    = _Config.query.filter_by(key="home_country").first()
+    home_city_cfg       = _Config.query.filter_by(key="home_city").first()
+    home_postal_cfg     = _Config.query.filter_by(key="home_postal_code").first()
+    home_street_cfg     = _Config.query.filter_by(key="home_street").first()
+    home_house_cfg      = _Config.query.filter_by(key="home_house_number").first()
+    home_apt_cfg        = _Config.query.filter_by(key="home_apartment").first()
+
+    def _cfg_val(cfg): return (cfg.value or "").strip() if cfg else ""
+
+    # Złóż adres do wyświetlenia na kliencie
+    street_part = " ".join(p for p in [_cfg_val(home_street_cfg), _cfg_val(home_house_cfg)] if p)
+    if street_part and _cfg_val(home_apt_cfg):
+        street_part = f"{street_part}/{_cfg_val(home_apt_cfg)}"
+    _home_address_parts = [p for p in [
+        street_part or None,
+        _cfg_val(home_postal_cfg) or None,
+        _cfg_val(home_city_cfg) or None,
+        _cfg_val(home_country_cfg) or None,
+    ] if p]
+    _home_address_display = ", ".join(_home_address_parts)
 
     brand_flags = {
         "blebox_enabled": blebox_enabled,
@@ -258,8 +277,8 @@ def build_dashboard_payload() -> dict:
 
     return {
         "home": {
-            "name": (home_name_cfg.value if home_name_cfg else "") or "PyHome",
-            "address": (home_address_cfg.value if home_address_cfg else "") or "",
+            "name": _cfg_val(home_name_cfg) or "PyHome",
+            "address": _home_address_display,
         },
         "rooms": [build_room_payload(room, brand_flags) for room in rooms],
         "scenes": [build_scene_payload(scene) for scene in scenes],
