@@ -246,6 +246,8 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 - **[Client+Server] Filtrowanie danych dashboardu per dom:** Po zmianie domu na kliencie sceny, grupy, automatyzacje, harmonogramy i logi filtrowane są wyłącznie do urządzeń należących do wybranego domu. W panelu admina formularz urządzenia (nowy/edycja) zawiera dropdown "Dom", który filtruje listę pokoi do wybranego domu.
 
+- **[Server] Filtr domu we wszystkich formularzach panelu admina:** Formularze harmonogramów, scen, grup, automatyzacji i amplitunerów Yamaha zawierają teraz dropdown „Dom", który filtruje listę pokoi/urządzeń. Tabela urządzeń wyświetla kolumnę „Dom". Model YamahaAmp zyskał pole `home_id` z automatyczną migracją SQLite.
+
 - **[Client+Server] Obsługa wielu użytkowników i domów oraz logowanie:** Dodano logowanie po stronie serwera i klienta, szyfrowane hasła (bcrypt), panel zarządzania użytkownikami z rolami i granularnymi uprawnieniami, możliwość zmiany hasła oraz wybór domu w kliencie z filtrowaniem widoku po wybranym domu; poprawiono też wyświetlanie czasu ostatniej synchronizacji w lokalnej strefie czasowej.
 
 - **[Server] Poprawka: urządzenie "wyłączone" w UI mimo fizycznego działania:** Naprawiono cztery powiązane problemy — Tuya i Yeelight teraz weryfikują stan urządzenia po wysłaniu komendy (readback 0,5 s); poller wykrywa fałszywy odczyt stanu `off` przez podwójne sprawdzenie zanim zaktualizuje bazę; harmonogram auto-off obsługuje teraz wszystkie wyjątki sprzętowe zamiast tylko `ValueError/TypeError`.
