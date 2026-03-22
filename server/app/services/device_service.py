@@ -213,9 +213,12 @@ def build_dashboard_payload(home_id: int | None = None) -> dict:
         home = Home.query.first()
     rooms = Room.query.filter_by(home_id=home.id).order_by(Room.name.asc()).all() if home else []
     room_ids = [r.id for r in rooms]
+    from sqlalchemy import or_ as _or
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     groups = DeviceGroup.query.order_by(DeviceGroup.name.asc()).all()
-    schedules = Schedule.query.filter(Schedule.room_id.in_(room_ids)).order_by(Schedule.name.asc()).all() if room_ids else []
+    schedules = Schedule.query.filter(
+        _or(Schedule.room_id == None, Schedule.room_id.in_(room_ids))  # noqa: E711
+    ).order_by(Schedule.name.asc()).all() if home else Schedule.query.order_by(Schedule.name.asc()).all()
     devices = Device.query.filter(Device.room_id.in_(room_ids)).all() if room_ids else []
     device_ids = [d.id for d in devices]
     logs = DeviceLog.query.filter(DeviceLog.device_id.in_(device_ids)).order_by(
