@@ -374,3 +374,4 @@ class MiBox(TimestampMixin, db.Model):
     room_id = db.Column(db.Integer, db.ForeignKey("room.id"), nullable=True)
     room = db.relationship("Room", foreign_keys=[room_id])
     last_power = db.Column(db.String(10), default="standby", nullable=False)
+    last_volume = db.Column(db.Integer, default=7, nullable=False)  # 0–15 kroków Android TV

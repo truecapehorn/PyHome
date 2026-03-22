@@ -156,6 +156,7 @@ def build_mibox_payload(device: MiBox) -> dict:
         "ip_address": device.ip_address,
         "port": device.port,
         "last_power": device.last_power,
+        "last_volume": getattr(device, "last_volume", 7),
     }
 
 
