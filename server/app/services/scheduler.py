@@ -392,8 +392,8 @@ def _refresh_weather() -> None:
     from ..models import Config
     from .weather import get_weather
 
-    # Pobierz adres z konfiguracji serwera (klucz "weather_address")
-    cfg = Config.query.filter_by(key="weather_address").first()
+    # Pobierz adres z konfiguracji serwera (klucz "home_address")
+    cfg = Config.query.filter_by(key="home_address").first()
     geo_query = (cfg.value or "").strip() if cfg else ""
     if not geo_query:
         return

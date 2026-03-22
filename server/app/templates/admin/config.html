@@ -7,6 +7,25 @@
   <h2>Konfiguracja systemu</h2>
   <form method="post">
 
+    <!-- ===== Dom / lokalizacja ===== -->
+    <h3 style="margin:1.5rem 0 0.8rem; border-bottom:1px solid #444; padding-bottom:0.4rem;">Dom</h3>
+
+    <div class="cfg-row">
+      <label for="home_name">Nazwa domu</label>
+      <div class="cfg-input">
+        <input type="text" name="home_name" id="home_name" value="{{ home_name_cfg.value }}" placeholder="np. Dom Traugutta" style="width:100%">
+      </div>
+      <small>Wyświetlana w górnym lewym rogu dashboardu klienta.</small>
+    </div>
+
+    <div class="cfg-row">
+      <label for="home_address">Adres (prognoza pogody)</label>
+      <div class="cfg-input">
+        <input type="text" name="home_address" id="home_address" value="{{ home_address_cfg.value }}" placeholder="np. Traugutta 5, Włodarzewska, Warszawa" style="width:100%">
+      </div>
+      <small>Na podstawie tego adresu pobierana jest prognoza pogody (OpenStreetMap + Open-Meteo).</small>
+    </div>
+
     <!-- ===== Interwały i czasy ===== -->
     <h3 style="margin:1.5rem 0 0.8rem; border-bottom:1px solid #444; padding-bottom:0.4rem;">Interwały i czasy</h3>
 

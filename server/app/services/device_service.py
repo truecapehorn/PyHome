@@ -244,6 +244,9 @@ def build_dashboard_payload() -> dict:
     fatek_plc_cfg = _Config.query.filter_by(key="fatek_plc_enabled").first()
     fatek_plc_enabled = (fatek_plc_cfg.value == "1") if fatek_plc_cfg else True
 
+    home_name_cfg = _Config.query.filter_by(key="home_name").first()
+    home_address_cfg = _Config.query.filter_by(key="home_address").first()
+
     brand_flags = {
         "blebox_enabled": blebox_enabled,
         "yeelight_enabled": yeelight_enabled,
@@ -254,6 +257,10 @@ def build_dashboard_payload() -> dict:
     weather = get_cached_weather()
 
     return {
+        "home": {
+            "name": (home_name_cfg.value if home_name_cfg else "") or "PyHome",
+            "address": (home_address_cfg.value if home_address_cfg else "") or "",
+        },
         "rooms": [build_room_payload(room, brand_flags) for room in rooms],
         "scenes": [build_scene_payload(scene) for scene in scenes],
         "groups": [build_group_payload(group) for group in groups],

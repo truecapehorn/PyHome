@@ -953,6 +953,10 @@ def config_page():
     dashboard_logs_cfg   = _ensure("dashboard_logs_limit",        "12",  "Ilość logów na dashboardzie")
     yamaha_max_vol_cfg   = _ensure("yamaha_max_volume",           "80",  "Maksymalna głośność Amplituner (% wewnętrznie)")
 
+    # --- Dom ---
+    home_name_cfg    = _ensure("home_name",    "", "Nazwa domu wyświetlana na kliencie")
+    home_address_cfg = _ensure("home_address", "", "Adres domu (do prognozy pogody)")
+
     # --- Toggles ---
     yamaha_cfg     = _ensure("yamaha_enabled",     "1", "Włącz amplituner Yamaha")
     blebox_cfg     = _ensure("blebox_enabled",     "1", "Włącz urządzenia BleBox")
@@ -972,6 +976,10 @@ def config_page():
             raw = request.form.get(field_name, "").strip()
             if raw.isdigit() and int(raw) >= min_val:
                 cfg_obj.value = raw
+
+        # Dom
+        home_name_cfg.value    = request.form.get("home_name", "").strip()
+        home_address_cfg.value = request.form.get("home_address", "").strip()
 
         # Max głośność Amplituner: podawana w dB, przeliczana na % do zapisu
         raw_db = request.form.get("yamaha_max_volume_db", "").strip()
@@ -1005,6 +1013,8 @@ def config_page():
         blebox_cfg=blebox_cfg,
         yeelight_cfg=yeelight_cfg,
         fatek_plc_cfg=fatek_plc_cfg,
+        home_name_cfg=home_name_cfg,
+        home_address_cfg=home_address_cfg,
         **_layout_context(),
     )
 
