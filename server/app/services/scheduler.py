@@ -392,29 +392,30 @@ def _refresh_weather() -> None:
     from ..models import Home
     from .weather import get_weather
 
-    home = Home.query.first()
-    if not home:
+    homes = Home.query.all()
+    if not homes:
         return
 
-    # Buduj zapytanie geokodowania z pól struktury adresu (jeśli dostępne),
-    # w przeciwnym wypadku użyj ogólnego pola address.
-    street_part = (
-        f"{home.street} {home.house_number}".strip()
-        if getattr(home, "street", None) and getattr(home, "house_number", None)
-        else getattr(home, "street", None) or ""
-    )
-    if street_part and getattr(home, "apartment", None):
-        street_part = f"{street_part}/{home.apartment}"
-    structured_parts = [p for p in [
-        street_part or None,
-        getattr(home, "postal_code", None),
-        getattr(home, "city", None),
-        getattr(home, "country", None),
-    ] if p]
-    geo_query = ", ".join(structured_parts) if structured_parts else home.address
-    if not geo_query:
-        return
+    for home in homes:
+        # Buduj zapytanie geokodowania z pól struktury adresu (jeśli dostępne),
+        # w przeciwnym wypadku użyj ogólnego pola address.
+        street_part = (
+            f"{home.street} {home.house_number}".strip()
+            if getattr(home, "street", None) and getattr(home, "house_number", None)
+            else getattr(home, "street", None) or ""
+        )
+        if street_part and getattr(home, "apartment", None):
+            street_part = f"{street_part}/{home.apartment}"
+        structured_parts = [p for p in [
+            street_part or None,
+            getattr(home, "postal_code", None),
+            getattr(home, "city", None),
+            getattr(home, "country", None),
+        ] if p]
+        geo_query = ", ".join(structured_parts) if structured_parts else home.address
+        if not geo_query:
+            continue
 
-    data = get_weather(geo_query)
-    if data:
-        socketio.emit("weather:update", data)
+        data = get_weather(geo_query)
+        if data:
+            socketio.emit("weather:update", {"home_id": home.id, **data})

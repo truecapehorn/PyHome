@@ -32,9 +32,11 @@ _CACHE_TTL = 30 * 60  # 30 minut
 # Stan wewnętrzny (cache)
 # ---------------------------------------------------------------------------
 _cache_lock = threading.Lock()
-_weather_cache: dict[str, Any] = {}
+# Cache per-adres: adres → dane pogodowe
+_weather_cache: dict[str, dict[str, Any]] = {}
 _geo_cache: dict[str, tuple[float, float]] = {}  # adres → (lat, lon)
-_last_fetch_ts: float = 0.0
+# Znaczniki czasu ostatniego pobrania per-adres
+_last_fetch_ts: dict[str, float] = {}
 
 # ---------------------------------------------------------------------------
 # Kody pogody WMO (Weather interpretation codes)
@@ -194,12 +196,13 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
 # Publiczne API
 # ---------------------------------------------------------------------------
 def get_weather(address: str) -> dict | None:
-    """Zwraca pogodę z cache lub pobiera nową, jeśli cache jest nieaktualny."""
-    global _last_fetch_ts
+    """Zwraca pogodę z cache lub pobiera nową, jeśli cache jest nieaktualny.
 
+    Cache jest per-adres – każdy dom ma niezależny cache pogodowy.
+    """
     with _cache_lock:
-        cached = dict(_weather_cache)
-        last_ts = _last_fetch_ts
+        cached = dict(_weather_cache.get(address, {}))
+        last_ts = _last_fetch_ts.get(address, 0.0)
 
     if cached and (time.time() - last_ts) < _CACHE_TTL:
         return cached
@@ -213,38 +216,54 @@ def get_weather(address: str) -> dict | None:
         return cached or None
 
     with _cache_lock:
-        _weather_cache.clear()
-        _weather_cache.update(data)
-        _last_fetch_ts = time.time()
+        _weather_cache[address] = data
+        _last_fetch_ts[address] = time.time()
 
     log.info("[Weather] Zaktualizowano pogodę dla: %s", address)
     return data
 
 
-def get_cached_weather() -> dict | None:
-    """Zwraca ostatnio pobrane dane pogodowe bez wykonywania żądań HTTP."""
+def get_cached_weather(address: str | None = None) -> dict | None:
+    """Zwraca ostatnio pobrane dane pogodowe bez wykonywania żądań HTTP.
+
+    Jeśli podano adres – zwraca cache dla tego adresu.
+    Bez adresu – zwraca pierwszy dostępny wpis (kompatybilność wsteczna).
+    """
     with _cache_lock:
-        return dict(_weather_cache) if _weather_cache else None
+        if address:
+            data = _weather_cache.get(address)
+            return dict(data) if data else None
+        # fallback – pierwszy dostępny wpis
+        if _weather_cache:
+            return dict(next(iter(_weather_cache.values())))
+        return None
 
 
-def get_sun_times_today() -> dict | None:
+def get_sun_times_today(address: str | None = None) -> dict | None:
     """Zwraca dict z kluczami 'sunrise' i 'sunset' (format HH:MM) lub None.
 
     Dane są czerpane z cache pogodowego pobieranego przez Open-Meteo.
-    Zwróci None, jeśli cache jest pusty lub brakuje danych słonecznych.
+    Jeśli podano adres – używa cache dla tego adresu; bez adresu – pierwszy dostępny.
     """
     with _cache_lock:
-        if not _weather_cache:
-            return None
-        sr = _weather_cache.get("sun_rise")
-        ss = _weather_cache.get("sun_set")
+        if address:
+            entry = _weather_cache.get(address, {})
+        else:
+            entry = next(iter(_weather_cache.values()), {})
+        sr = entry.get("sun_rise")
+        ss = entry.get("sun_set")
     if sr and ss:
         return {"sunrise": sr, "sunset": ss}
     return None
 
 
-def invalidate_cache() -> None:
-    """Wymusza pobranie pogody przy następnym wywołaniu get_weather()."""
-    global _last_fetch_ts
+def invalidate_cache(address: str | None = None) -> None:
+    """Wymusza pobranie pogody przy następnym wywołaniu get_weather().
+
+    Jeśli podano adres – czyści cache tylko dla tego adresu; inaczej czyści wszystkie.
+    """
     with _cache_lock:
-        _last_fetch_ts = 0.0
+        if address:
+            _last_fetch_ts.pop(address, None)
+        else:
+            _last_fetch_ts.clear()

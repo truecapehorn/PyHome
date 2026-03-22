@@ -130,8 +130,14 @@ def list_homes():
 
 @api_bp.get("/weather")
 def get_weather():
-    """Zwraca ostatnio pobrane dane pogodowe (z cache serwera)."""
-    data = weather_service.get_cached_weather()
+    """Zwraca dane pogodowe z cache – per-adres domu jeśli podano home_id."""
+    home_id = request.args.get("home_id", type=int)
+    address = None
+    if home_id:
+        home = Home.query.get(home_id)
+        if home:
+            address = home.address
+    data = weather_service.get_cached_weather(address)
     if data is None:
         return jsonify({"error": "Brak danych pogodowych."}), 503
     return jsonify(data)

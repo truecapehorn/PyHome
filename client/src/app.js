@@ -2751,6 +2751,12 @@ function connectSocket() {
     upsertYamahaAmp(amp);
   });
   socket.on("weather:update", (weather) => {
+    // Akceptuj tylko pogodę dla aktualnie wybranego domu
+    const session = getSession();
+    const currentHomeId = session && session.home_id ? session.home_id : null;
+    if (weather.home_id && currentHomeId && weather.home_id !== currentHomeId) {
+      return; // inny dom, ignoruj
+    }
     state.weather = weather;
     renderWeatherWidget(weather);
   });

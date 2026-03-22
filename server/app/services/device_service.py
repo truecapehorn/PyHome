@@ -250,12 +250,13 @@ def build_dashboard_payload(home_id: int | None = None) -> dict:
         "fatek_plc_enabled": fatek_plc_enabled,
     }
 
-    # Pogoda – z cache serwera (nie wykonuje HTTP tutaj)
+    # Pogoda – z cache serwera (per-adres domu)
     from .weather import get_cached_weather, get_weather
-    weather = get_cached_weather()
-    if weather is None and home and home.address:
+    home_address = home.address if home else None
+    weather = get_cached_weather(home_address)
+    if weather is None and home_address:
         # Pierwsze uruchomienie – pobierz synchronicznie
-        weather = get_weather(home.address)
+        weather = get_weather(home_address)
 
     return {
         "home": build_home_payload(home),
