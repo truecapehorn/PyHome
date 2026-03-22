@@ -143,6 +143,7 @@ def build_scene_payload(scene: Scene) -> dict:
 def build_yamaha_payload(amp: YamahaAmp) -> dict:
     return {
         "id": amp.id,
+        "home_id": amp.home_id,
         "name": amp.name,
         "ip_address": amp.ip_address,
         "port": amp.port,
@@ -237,7 +238,9 @@ def build_dashboard_payload(home_id: int | None = None) -> dict:
     logs = DeviceLog.query.filter(DeviceLog.device_id.in_(device_ids)).order_by(
         DeviceLog.timestamp.desc()
     ).limit(_get_config_int("dashboard_logs_limit", 12)).all() if device_ids else []
-    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    amps = YamahaAmp.query.filter(
+        (YamahaAmp.home_id == home.id) | (YamahaAmp.home_id == None)  # noqa: E711
+    ).order_by(YamahaAmp.name.asc()).all() if home else YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
 
     active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
     temperatures = [

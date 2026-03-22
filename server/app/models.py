@@ -287,6 +287,7 @@ class YamahaAmp(TimestampMixin, db.Model):
     __tablename__ = "yamaha_amp"
 
     id = db.Column(db.Integer, primary_key=True)
+    home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
     name = db.Column(db.String(120), nullable=False)
     ip_address = db.Column(db.String(64), nullable=False)
     port = db.Column(db.Integer, default=80, nullable=False)
@@ -295,6 +296,8 @@ class YamahaAmp(TimestampMixin, db.Model):
     last_input = db.Column(db.String(50), default="HDMI1", nullable=False)
     last_mute = db.Column(db.Boolean, default=False, nullable=False)
     last_tuner_freq = db.Column(db.String(10), default="100.0", nullable=False)
+
+    home = db.relationship("Home", backref="yamaha_amps")
 
     schedule_actions = db.relationship(
         "ScheduleYamahaAction",

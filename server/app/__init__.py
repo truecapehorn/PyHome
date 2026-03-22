@@ -32,6 +32,7 @@ def _apply_column_migrations(app: Flask) -> None:
         ("user", "email", "VARCHAR(255)"),
         ("user", "home_id", "INTEGER"),
         ("user", "permissions", "TEXT DEFAULT '{}'"),
+        ("yamaha_amp", "home_id", "INTEGER"),
     ]
     with app.app_context():
         for table, column, col_type in migrations:

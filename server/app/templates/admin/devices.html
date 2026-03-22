@@ -38,6 +38,7 @@
       <tr>
         <th>ID</th>
         <th>Nazwa</th>
+        <th>Dom</th>
         <th>Room</th>
         <th>Typ</th>
         <th>IP</th>
@@ -52,6 +53,7 @@
       <tr>
         <td>{{ device.id }}</td>
         <td>{{ device.name }}</td>
+        <td>{{ device.room.home.name if device.room and device.room.home else '—' }}</td>
         <td>{{ device.room.name }}</td>
         <td>{{ device.type }}</td>
         <td>{{ device.ip_address }}</td>
@@ -74,7 +76,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="9">Brak urządzeń.</td></tr>
+      <tr><td colspan="10">Brak urządzeń.</td></tr>
       {% endfor %}
     </tbody>
   </table>

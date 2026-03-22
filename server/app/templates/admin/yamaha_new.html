@@ -14,6 +14,13 @@
       <input type="text" name="name" placeholder="np. Salon Yamaha RX-V671" required>
     </label>
     <label>
+      <span>Dom</span>
+      <select name="home_id">
+        <option value="">— globalny (wszystkie domy) —</option>
+        {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
       <span>Adres IP</span>
       <input type="text" name="ip_address" placeholder="192.168.1.100" required>
     </label>

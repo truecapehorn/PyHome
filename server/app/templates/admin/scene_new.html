@@ -10,12 +10,19 @@
   </div>
   <form method="post" action="{{ url_for('admin.create_scene') }}" class="form-grid two-col">
     <label><span>Nazwa sceny</span><input type="text" name="name" required></label>
+    <label>
+      <span>Dom</span>
+      <select id="home-filter">
+        <option value="">— wszystkie domy —</option>
+        {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
+      </select>
+    </label>
     <div>
       <span>Urządzenia</span>
       <p class="hint">Wybierz urządzenia i ustaw ich stan docelowy po uruchomieniu sceny.</p>
-      <div class="checkbox-list">
+      <div class="checkbox-list" id="device-list">
         {% for device in devices %}
-        <label class="check-item">
+        <label class="check-item" data-home-id="{{ device.room.home_id }}">
           <input type="checkbox" name="device_ids" value="{{ device.id }}" data-target-id="target-state-{{ device.id }}">
           <span>{{ device.name }} • {{ device.room.name }}</span>
           <select id="target-state-{{ device.id }}" name="target_state_{{ device.id }}" class="target-state-select" disabled>
@@ -35,17 +42,26 @@
     const checkboxes = Array.from(document.querySelectorAll('input[name="device_ids"][data-target-id]'));
     checkboxes.forEach((checkbox) => {
       const target = document.getElementById(checkbox.dataset.targetId);
-      if (!target) {
-        return;
-      }
-
-      const sync = () => {
-        target.disabled = !checkbox.checked;
-      };
-
+      if (!target) return;
+      const sync = () => { target.disabled = !checkbox.checked; };
       checkbox.addEventListener("change", sync);
       sync();
     });
+
+    // Filtrowanie po domu
+    const homeFilter = document.getElementById("home-filter");
+    const items = Array.from(document.querySelectorAll("#device-list .check-item[data-home-id]"));
+    if (homeFilter && items.length) {
+      homeFilter.addEventListener("change", () => {
+        const hid = homeFilter.value;
+        items.forEach(item => {
+          const cb = item.querySelector('input[name="device_ids"]');
+          const visible = !hid || item.dataset.homeId === hid;
+          item.hidden = !visible;
+          if (cb && !visible) { cb.checked = false; cb.disabled = true; const t = document.getElementById(cb.dataset.targetId); if (t) t.disabled = true; }
+        });
+      });
+    }
   })();
 </script>
 {% endblock %}

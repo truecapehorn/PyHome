@@ -11,6 +11,14 @@
   <form method="post" action="{{ url_for('admin.update_automation', auto_id=auto.id) }}" class="form-grid two-col">
     <label><span>Nazwa akcji</span><input type="text" name="name" value="{{ auto.name }}" required></label>
 
+    <label>
+      <span>Dom</span>
+      <select id="home-filter">
+        <option value="">— wszystkie domy —</option>
+        {% for home in homes %}<option value="{{ home.id }}">{{ home.name }}</option>{% endfor %}
+      </select>
+    </label>
+
     <label class="check-item">
       <input type="checkbox" name="is_enabled" {% if auto.is_enabled %}checked{% endif %}>
       <span>Aktywna</span>
@@ -25,9 +33,9 @@
     </label>
 
     <label><span>Urządzenie źródłowe (wyzwalacz)</span>
-      <select name="trigger_device_id" required>
+      <select name="trigger_device_id" id="trigger-device-select" required>
         {% for d in devices %}
-        <option value="{{ d.id }}" {% if auto.trigger_device_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.type }})</option>
+        <option value="{{ d.id }}" data-home-id="{{ d.room.home_id }}" {% if auto.trigger_device_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.type }})</option>
         {% endfor %}
       </select>
     </label>
@@ -37,9 +45,9 @@
     <div>
       <span>Urządzenia docelowe (akcje)</span>
       <p class="hint">Zaznacz urządzenia i wybierz stan docelowy (włącz/wyłącz).</p>
-      <div class="checkbox-list">
+      <div class="checkbox-list" id="device-list">
         {% for d in action_devices %}
-        <label class="check-item">
+        <label class="check-item" data-home-id="{{ d.room.home_id }}">
           <input type="checkbox" name="action_device_ids" value="{{ d.id }}" {% if d.id in selected_actions %}checked{% endif %}>
           <span>{{ d.name }} • {{ d.room.name if d.room else '—' }}</span>
           <select name="action_state_{{ d.id }}" style="margin-left:auto; width:auto;">
@@ -53,4 +61,30 @@
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
+
+<script>
+  (() => {
+    const homeFilter = document.getElementById("home-filter");
+    const triggerSelect = document.getElementById("trigger-device-select");
+    const triggerOptions = triggerSelect ? Array.from(triggerSelect.options) : [];
+    const selectedTrigger = triggerSelect ? triggerSelect.value : "";
+    const items = Array.from(document.querySelectorAll("#device-list .check-item[data-home-id]"));
+    if (!homeFilter) return;
+    homeFilter.addEventListener("change", () => {
+      const hid = homeFilter.value;
+      if (triggerSelect) {
+        triggerSelect.innerHTML = "";
+        triggerOptions.forEach(opt => { if (!hid || opt.dataset.homeId === hid) triggerSelect.appendChild(opt.cloneNode(true)); });
+        const exists = Array.from(triggerSelect.options).find(o => o.value === selectedTrigger);
+        if (exists) exists.selected = true;
+      }
+      items.forEach(item => {
+        const cb = item.querySelector('input[name="action_device_ids"]');
+        const visible = !hid || item.dataset.homeId === hid;
+        item.hidden = !visible;
+        if (cb && !visible) { cb.checked = false; }
+      });
+    });
+  })();
+</script>
 {% endblock %}

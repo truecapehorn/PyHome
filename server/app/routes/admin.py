@@ -337,7 +337,8 @@ def schedules_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
-    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, **_layout_context())
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/schedule_new.html", rooms=rooms, devices=devices, scenes=scenes, homes=homes, **_layout_context())
 
 
 @admin_bp.get("/schedules/<int:schedule_id>/edit")
@@ -349,6 +350,7 @@ def schedules_edit(schedule_id: int):
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     selected_device_ids = {link.device_id for link in schedule.devices}
     selected_scene_ids = {link.scene_id for link in schedule.scenes}
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
@@ -357,6 +359,7 @@ def schedules_edit(schedule_id: int):
         scenes=scenes,
         selected_device_ids=selected_device_ids,
         selected_scene_ids=selected_scene_ids,
+        homes=homes,
         **_layout_context(),
     )
 
@@ -372,7 +375,8 @@ def scenes_table():
 @admin_required
 def scenes_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
-    return render_template("admin/scene_new.html", devices=devices, **_layout_context())
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/scene_new.html", devices=devices, homes=homes, **_layout_context())
 
 
 @admin_bp.get("/scenes/<int:scene_id>/edit")
@@ -382,12 +386,14 @@ def scenes_edit(scene_id: int):
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     selected_device_ids = {link.device_id for link in scene.devices}
     selected_device_states = {link.device_id: link.target_state for link in scene.devices}
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/scene_edit.html",
         scene=scene,
         devices=devices,
         selected_device_ids=selected_device_ids,
         selected_device_states=selected_device_states,
+        homes=homes,
         **_layout_context(),
     )
 
@@ -811,7 +817,8 @@ def groups_table():
 @admin_required
 def groups_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
-    return render_template("admin/group_new.html", devices=devices, **_layout_context())
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/group_new.html", devices=devices, homes=homes, **_layout_context())
 
 
 @admin_bp.get("/groups/<int:group_id>/edit")
@@ -820,11 +827,13 @@ def groups_edit(group_id: int):
     group = DeviceGroup.query.get_or_404(group_id)
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
     selected_device_ids = {m.device_id for m in group.members}
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/group_edit.html",
         group=group,
         devices=devices,
         selected_device_ids=selected_device_ids,
+        homes=homes,
         **_layout_context(),
     )
 
@@ -1118,14 +1127,16 @@ def yamaha_table():
 @admin_bp.get("/yamaha/new")
 @admin_required
 def yamaha_new():
-    return render_template("admin/yamaha_new.html", **_layout_context())
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/yamaha_new.html", homes=homes, **_layout_context())
 
 
 @admin_bp.get("/yamaha/<int:amp_id>/edit")
 @admin_required
 def yamaha_edit(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
-    return render_template("admin/yamaha_edit.html", amp=amp, **_layout_context())
+    homes = Home.query.order_by(Home.id.asc()).all()
+    return render_template("admin/yamaha_edit.html", amp=amp, homes=homes, **_layout_context())
 
 
 @admin_bp.post("/yamaha")
@@ -1138,6 +1149,8 @@ def create_yamaha():
         return redirect(url_for("admin.yamaha_new"))
     port = request.form.get("port", type=int) or 80
     amp = YamahaAmp(name=name, ip_address=ip_address, port=port)
+    home_id = request.form.get("home_id", type=int)
+    amp.home_id = home_id if home_id else None
     db.session.add(amp)
     db.session.commit()
     flash(f"Dodano amplituner: {name}.", "success")
@@ -1151,6 +1164,8 @@ def update_yamaha(amp_id: int):
     amp.name = request.form.get("name", amp.name).strip() or amp.name
     amp.ip_address = request.form.get("ip_address", amp.ip_address).strip() or amp.ip_address
     amp.port = request.form.get("port", type=int) or amp.port
+    home_id = request.form.get("home_id", type=int)
+    amp.home_id = home_id if home_id else None
     db.session.commit()
     flash(f"Zapisano amplituner: {amp.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
@@ -1189,11 +1204,13 @@ def automations_table():
 def automations_new():
     devices = Device.query.order_by(Device.name.asc()).all()
     action_devices = [d for d in devices if d.type != "temperature_sensor"]
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/automation_new.html",
         devices=devices,
         action_devices=action_devices,
         trigger_types=TRIGGER_TYPES,
+        homes=homes,
         **_layout_context(),
     )
 
@@ -1205,6 +1222,7 @@ def automations_edit(auto_id: int):
     devices = Device.query.order_by(Device.name.asc()).all()
     action_devices = [d for d in devices if d.type != "temperature_sensor"]
     selected_actions = {a.device_id: a.target_state for a in auto.actions}
+    homes = Home.query.order_by(Home.id.asc()).all()
     return render_template(
         "admin/automation_edit.html",
         auto=auto,
@@ -1212,6 +1230,7 @@ def automations_edit(auto_id: int):
         action_devices=action_devices,
         trigger_types=TRIGGER_TYPES,
         selected_actions=selected_actions,
+        homes=homes,
         **_layout_context(),
     )
 
