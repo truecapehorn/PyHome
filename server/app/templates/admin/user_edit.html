@@ -2,6 +2,15 @@
 
 {% block title %}PyHome - Edytuj użytkownika{% endblock %}
 
+{% set perm_labels = {
+  "can_control_devices": "Sterowanie urządzeniami",
+  "can_edit_scenes": "Edycja scen",
+  "can_edit_schedules": "Edycja harmonogramów",
+  "can_edit_groups": "Edycja grup",
+  "can_edit_automations": "Edycja akcji / automatyzacji",
+  "can_access_admin": "Dostęp do panelu konfiguracji (serwer)",
+} %}
+
 {% block content %}
 <section class="panel">
   <h2>Edytuj użytkownika: {{ user.username }}</h2>
@@ -20,7 +29,7 @@
     </div>
     <div class="form-group">
       <label for="role">Rola</label>
-      <select id="role" name="role" class="form-select">
+      <select id="role" name="role" class="form-select" onchange="document.getElementById('permissions-block').style.display = this.value === 'user' ? '' : 'none'">
         <option value="user" {{ 'selected' if user.role == 'user' }}>user</option>
         <option value="admin" {{ 'selected' if user.role == 'admin' }}>admin</option>
       </select>
@@ -34,6 +43,15 @@
         {% endfor %}
       </select>
     </div>
+    <fieldset id="permissions-block" style="border:1px solid var(--border,#444);border-radius:8px;padding:12px 16px;margin:12px 0;{{ 'display:none' if user.role == 'admin' }}">
+      <legend style="font-weight:600;padding:0 6px;">Uprawnienia (dla roli user)</legend>
+      {% for key, label in perm_labels.items() %}
+      <label style="display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer;">
+        <input type="checkbox" name="perm_{{ key }}" value="1" {{ 'checked' if user.get_permissions().get(key) }}>
+        <span>{{ label }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">Zapisz</button>
       <a href="{{ url_for('admin.users_table') }}" class="btn btn-secondary">Anuluj</a>

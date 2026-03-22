@@ -452,4 +452,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [ ] Hasło szyfrowane
   - [ ] Możlwiosc przypomnienia hasła emeilmem.
   - [ ] Możliwośc zmiany hasła.
-- [ ] Na cliencie i serwerze. Możlwiość obsługi wielu wielu domów dla każdego użytkownika.Klikając na nazwe domu, potrzeba aby pojawiał sie nowe okno wybory domu.  
+- [ ] Na cliencie i serwerze. Możlwiość obsługi wielu wielu domów dla każdego użytkownika.Klikając na nazwe domu, potrzeba aby pojawiał sie nowe okno wybory domu.
+  
+- [ ] Dodanie możliwości dodania nowego domu w Home tabela z nową konfiguracją pokoji, urządzeń, konfiguracji dla każdgo użytkownika odzielnie, 
+- [ ] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik i do jakiego domu.

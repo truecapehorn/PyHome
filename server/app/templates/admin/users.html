@@ -16,6 +16,7 @@
         <th>E-mail</th>
         <th>Rola</th>
         <th>Dom</th>
+        <th>Uprawnienia</th>
         <th>Utworzono</th>
         <th>Akcje</th>
       </tr>
@@ -28,6 +29,21 @@
         <td>{{ user.email or '–' }}</td>
         <td>{{ user.role }}</td>
         <td>{{ user.home.name if user.home else '–' }}</td>
+        <td style="font-size:0.8em;">
+          {% if user.role == 'admin' %}
+            <em>Pełne (admin)</em>
+          {% else %}
+            {% set perms = user.get_permissions() %}
+            {% set active = [] %}
+            {% if perms.get('can_control_devices') %}{% if active.append('Sterowanie') %}{% endif %}{% endif %}
+            {% if perms.get('can_edit_scenes') %}{% if active.append('Sceny') %}{% endif %}{% endif %}
+            {% if perms.get('can_edit_schedules') %}{% if active.append('Harmonogramy') %}{% endif %}{% endif %}
+            {% if perms.get('can_edit_groups') %}{% if active.append('Grupy') %}{% endif %}{% endif %}
+            {% if perms.get('can_edit_automations') %}{% if active.append('Akcje') %}{% endif %}{% endif %}
+            {% if perms.get('can_access_admin') %}{% if active.append('Panel') %}{% endif %}{% endif %}
+            {{ active | join(', ') if active else '—' }}
+          {% endif %}
+        </td>
         <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '–' }}</td>
         <td>
           <a href="{{ url_for('admin.users_edit', user_id=user.id) }}" class="btn btn-sm">Edytuj</a>
@@ -39,7 +55,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="7">Brak użytkowników.</td></tr>
+      <tr><td colspan="8">Brak użytkowników.</td></tr>
       {% endfor %}
     </tbody>
   </table>

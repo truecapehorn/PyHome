@@ -4,7 +4,10 @@
 
 {% block content %}
 <section class="panel">
-  <h2>Home tabela</h2>
+  <div class="toolbar">
+    <h2>Home tabela</h2>
+    <a class="btn-link" href="{{ url_for('admin.home_new') }}">+ Dodaj nowy dom</a>
+  </div>
   <table class="data-table">
     <thead>
       <tr>

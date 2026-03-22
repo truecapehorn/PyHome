@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+
+{% block title %}PyHome Server - Nowy dom{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <h2>Dodaj nowy dom</h2>
+    <a class="btn-link secondary" href="{{ url_for('admin.home_table') }}">Wróć do Home tabela</a>
+  </div>
+  <form method="post" action="{{ url_for('admin.home_new') }}" class="form-grid two-col">
+    <label>
+      <span>Nazwa domu</span>
+      <input type="text" name="name" required placeholder="np. Dom pod Lasem">
+    </label>
+    <label>
+      <span>Kraj</span>
+      <input type="text" name="country" placeholder="np. Polska">
+    </label>
+    <label>
+      <span>Miasto</span>
+      <input type="text" name="city" placeholder="np. Białystok">
+    </label>
+    <label>
+      <span>Kod pocztowy</span>
+      <input type="text" name="postal_code" placeholder="np. 15-001">
+    </label>
+    <label>
+      <span>Ulica</span>
+      <input type="text" name="street" placeholder="np. Traugutta">
+    </label>
+    <label>
+      <span>Nr domu</span>
+      <input type="text" name="house_number" placeholder="np. 6">
+    </label>
+    <label>
+      <span>Nr mieszkania</span>
+      <input type="text" name="apartment" placeholder="np. 5">
+    </label>
+    <div class="form-actions"><button type="submit">Dodaj dom</button></div>
+  </form>
+</section>
+{% endblock %}

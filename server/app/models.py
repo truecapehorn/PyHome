@@ -24,6 +24,27 @@ class TimestampMixin:
     )
 
 
+# Domyślne uprawnienia dla roli "user"
+DEFAULT_USER_PERMISSIONS = {
+    "can_control_devices": True,
+    "can_edit_scenes": False,
+    "can_edit_schedules": False,
+    "can_edit_groups": False,
+    "can_edit_automations": False,
+    "can_access_admin": False,
+}
+
+# Domyślne uprawnienia dla roli "admin" (pełne)
+DEFAULT_ADMIN_PERMISSIONS = {
+    "can_control_devices": True,
+    "can_edit_scenes": True,
+    "can_edit_schedules": True,
+    "can_edit_groups": True,
+    "can_edit_automations": True,
+    "can_access_admin": True,
+}
+
+
 class User(UserMixin, TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
@@ -31,6 +52,7 @@ class User(UserMixin, TimestampMixin, db.Model):
     email = db.Column(db.String(255), nullable=True)
     role = db.Column(db.String(20), default="user", nullable=False)  # "admin" | "user"
     home_id = db.Column(db.Integer, db.ForeignKey("home.id"), nullable=True)
+    permissions = db.Column(db.JSON, default=dict, nullable=False)
 
     home = db.relationship("Home", backref="users")
 
@@ -39,6 +61,18 @@ class User(UserMixin, TimestampMixin, db.Model):
 
     def check_password(self, password: str) -> bool:
         return bcrypt.checkpw(password.encode(), self.password_hash.encode())
+
+    def get_permissions(self) -> dict:
+        """Zwraca uprawnienia użytkownika (admin ma zawsze pełne)."""
+        if self.role == "admin":
+            return DEFAULT_ADMIN_PERMISSIONS.copy()
+        defaults = DEFAULT_USER_PERMISSIONS.copy()
+        if self.permissions:
+            defaults.update(self.permissions)
+        return defaults
+
+    def has_permission(self, perm: str) -> bool:
+        return self.get_permissions().get(perm, False)
 
 
 class Home(TimestampMixin, db.Model):

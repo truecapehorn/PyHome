@@ -20,6 +20,13 @@ function clearSession() {
   localStorage.removeItem("pyhome_session");
 }
 
+function hasPermission(key) {
+  const s = getSession();
+  if (!s) return false;
+  if (s.role === "admin") return true;
+  return s.permissions ? !!s.permissions[key] : false;
+}
+
 // Sprawdzenie sesji przy starcie
 const savedSession = getSession();
 if (savedSession && savedSession.api_key) {
@@ -110,6 +117,15 @@ function showApp() {
   if (session && userDisplay) {
     userDisplay.textContent = `👤 ${session.username} (${session.role})`;
   }
+  // Ukryj przyciski edycji w zależności od uprawnień
+  const addSceneBtn = document.getElementById("add-scene-button");
+  const addGroupBtn = document.getElementById("add-group-button");
+  const addAutomationBtn = document.getElementById("add-automation-button");
+  if (addSceneBtn) addSceneBtn.hidden = !hasPermission("can_edit_scenes");
+  if (addGroupBtn) addGroupBtn.hidden = !hasPermission("can_edit_groups");
+  if (addAutomationBtn) addAutomationBtn.hidden = !hasPermission("can_edit_automations");
+  const addScheduleBtn = document.getElementById("add-schedule-button");
+  if (addScheduleBtn) addScheduleBtn.hidden = !hasPermission("can_edit_schedules");
 }
 
 function showLogin() {
@@ -840,8 +856,10 @@ function renderScenes() {
             <small>${scene.devices.length + (scene.yamaha_actions?.length || 0)} urządzeń</small>
           </button>
           <div class="scene-actions">
+            ${hasPermission('can_edit_scenes') ? `
             <button class="small-button ghost" data-edit-scene="${scene.id}" title="Edytuj">✏️</button>
             <button class="small-button ghost danger" data-delete-scene="${scene.id}" title="Usuń">🗑️</button>
+            ` : ''}
           </div>
         </div>
       `)
@@ -919,8 +937,10 @@ function renderSchedules() {
                 <span>${schedule.week_day} • ${startLabel} – ${stopLabel}</span>
               </div>
               <div class="schedule-card-actions">
+                ${hasPermission('can_edit_schedules') ? `
                 <button class="small-button ghost" data-edit-schedule="${schedule.id}" title="Edytuj">✏️</button>
                 <button class="small-button ghost danger" data-delete-schedule="${schedule.id}" title="Usuń">🗑️</button>
+                ` : ''}
               </div>
             </article>
           `;
@@ -953,8 +973,10 @@ function renderGroups() {
             <small>${group.device_count} urządzeń • ${group.is_on ? "Włączona" : "Wyłączona"}</small>
           </button>
           <div class="scene-actions">
+            ${hasPermission('can_edit_groups') ? `
             <button class="small-button ghost" data-edit-group="${group.id}" title="Edytuj">✏️</button>
             <button class="small-button ghost danger" data-delete-group="${group.id}" title="Usuń">🗑️</button>
+            ` : ''}
           </div>
         </div>
       `).join("");
@@ -1008,6 +1030,10 @@ function renderLogs() {
 }
 
 async function controlDevice(deviceId, action, value, options = {}) {
+  if (!hasPermission("can_control_devices")) {
+    showNotice("Brak uprawnień do sterowania urządzeniami.", "error");
+    return null;
+  }
   // Endpoint sterowania jest wspólny, a szczegóły akcji idą w body.
   lastManualControlAt = Date.now();
   const { refreshDashboard = true, syncDevice = false } = options;
@@ -2374,8 +2400,10 @@ function renderAutomations() {
             <small class="automation-details">GDY ${auto.trigger_device_name || "?"}: ${triggerLabel}${valueStr} → ${actionsStr || "brak akcji"}</small>
           </div>
           <div class="scene-actions">
+            ${hasPermission('can_edit_automations') ? `
             <button class="small-button ghost" data-edit-automation="${auto.id}" title="Edytuj">✏️</button>
             <button class="small-button ghost danger" data-delete-automation="${auto.id}" title="Usuń">🗑️</button>
+            ` : ''}
           </div>
         </div>`;
       }).join("");

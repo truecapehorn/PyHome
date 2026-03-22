@@ -7,7 +7,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
-from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp
+from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, Home, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
 from ..services.device_service import build_dashboard_payload
 
 
@@ -163,13 +163,17 @@ def users_new():
             return redirect(url_for("admin.users_new"))
         if role not in ("admin", "user"):
             role = "user"
-        user = User(username=username, email=email, role=role, home_id=home_id)
+        perms = {}
+        if role == "user":
+            for key in DEFAULT_USER_PERMISSIONS:
+                perms[key] = (request.form.get(f"perm_{key}") == "1")
+        user = User(username=username, email=email, role=role, home_id=home_id, permissions=perms)
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
         flash(f"Dodano użytkownika: {username}.", "success")
         return redirect(url_for("admin.users_table"))
-    return render_template("admin/user_new.html", homes=homes, **_layout_context())
+    return render_template("admin/user_new.html", homes=homes, default_permissions=DEFAULT_USER_PERMISSIONS, **_layout_context())
 
 
 @admin_bp.route("/users/<int:user_id>/edit", methods=["GET", "POST"])
@@ -184,13 +188,20 @@ def users_edit(user_id: int):
         if user.role not in ("admin", "user"):
             user.role = "user"
         user.home_id = request.form.get("home_id", type=int)
+        if user.role == "user":
+            perms = {}
+            for key in DEFAULT_USER_PERMISSIONS:
+                perms[key] = (request.form.get(f"perm_{key}") == "1")
+            user.permissions = perms
+        else:
+            user.permissions = {}
         new_password = request.form.get("password", "").strip()
         if new_password:
             user.set_password(new_password)
         db.session.commit()
         flash(f"Zapisano użytkownika: {user.username}.", "success")
         return redirect(url_for("admin.users_table"))
-    return render_template("admin/user_edit.html", user=user, homes=homes, **_layout_context())
+    return render_template("admin/user_edit.html", user=user, homes=homes, default_permissions=DEFAULT_USER_PERMISSIONS, **_layout_context())
 
 
 @admin_bp.post("/users/<int:user_id>/delete")
@@ -218,6 +229,30 @@ def home_table():
 def home_edit(home_id: int):
     home = Home.query.get_or_404(home_id)
     return render_template("admin/home_edit.html", home=home, **_layout_context())
+
+
+@admin_bp.route("/home/new", methods=["GET", "POST"])
+@admin_required
+def home_new():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        if not name:
+            flash("Nazwa domu jest wymagana.", "error")
+            return redirect(url_for("admin.home_new"))
+        home = Home(name=name, address="")
+        home.country = request.form.get("country", "").strip() or None
+        home.city = request.form.get("city", "").strip() or None
+        home.postal_code = request.form.get("postal_code", "").strip() or None
+        home.street = request.form.get("street", "").strip() or None
+        home.house_number = request.form.get("house_number", "").strip() or None
+        home.apartment = request.form.get("apartment", "").strip() or None
+        display = _build_display_address(home)
+        home.address = display or name
+        db.session.add(home)
+        db.session.commit()
+        flash(f"Dodano nowy dom: {home.name}.", "success")
+        return redirect(url_for("admin.home_table"))
+    return render_template("admin/home_new.html", **_layout_context())
 
 
 @admin_bp.get("/rooms")

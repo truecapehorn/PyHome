@@ -75,6 +75,7 @@ def client_login():
         "role": user.role,
         "email": user.email,
         "home_id": user.home_id,
+        "permissions": user.get_permissions(),
         "api_key": current_app.config["API_KEY"],
     })
 
