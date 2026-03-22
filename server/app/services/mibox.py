@@ -66,7 +66,7 @@ def _ensure_parent(path: str) -> None:
 def _connect(mibox):
     """Nawiązuje połączenie ADB TCP i zwraca urządzenie."""
     signer = _get_signer()
-    device = AdbDeviceTcp(mibox.ip_address, mibox.port, default_timeout_s=9.0)
+    device = AdbDeviceTcp(mibox.ip_address, mibox.port, default_transport_timeout_s=9.0)
     device.connect(rsa_keys=[signer], auth_timeout_s=10.0)
     return device
 
