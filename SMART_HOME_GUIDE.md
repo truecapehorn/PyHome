@@ -350,23 +350,23 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 
 - [x] Trzeba też pole wyboru "Protokół" na stronie edycji urządzeń zrobić wybieralne
   - (rest_http, Modbus TCP). 
-- [x] Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
+-- [x] Tak samo trzeba zmienić na wybieralne pole wyboru "Model kontrolera".  
   - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
 
-- [x] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
+-- [x] Przenieść pola w edycji urządzenia. Ma być w tej kolejności:
   - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół, Ip, Port, Obszar Modbus, Adres Rejestru (Modbus), Priorytet.
-  - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Kanał, Priorytet. 
+  - A dla rest_http: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół, Ip, Port, Kanał, Priorytet.
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisać wartość. (Zrealizowano: pole jest teraz edytowalne, użytkownik może wpisać dowolną nazwę pomieszczenia)
 - [x] Dodać możliwość sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
 - [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome.
-- [x] Po stronie klienta. 
-  - Przeniesc Harmonogramy do innego okna.
-  - Przenieść Ostanie zdarzenia do innego okna
-  - Dodac odnośniki na głównej stronie
-  - Zrobic tak aby Harmonogramy były edytowalne z poziomu clienta. Dodawanie, edycja, kasowanie .UI takie same jak na kliencie
-  - Zrobić aby Scen y tez można było edytowac, kasować, dodawać. UI takie same jak na kliencie
-  - Zrobić tak, że jak klikne na pole czujnika temperatury , to chce aby otwierało sie okno z wykresem temperatury. Chce aby można było wybierać zakres czasowy wykresu. 
+-- [x] Po stronie klienta.
+  - Przenieść harmonogramy do innego okna.
+  - Przenieść Ostatnie zdarzenia do innego okna.
+  - Dodać odnośniki na głównej stronie.
+  - Zrobić tak, aby harmonogramy były edytowalne z poziomu klienta: dodawanie, edycja, kasowanie. UI takie same jak na kliencie.
+  - Zrobić, aby sceny też można było edytować, kasować i dodawać; UI takie same jak na kliencie.
+  - Zrobić tak, że gdy kliknę pole czujnika temperatury, otworzy się okno z wykresem temperatury; umożliwić wybór zakresu czasowego wykresu.
 - [x] Na kliencie. Przenieść sceny na górę pod linki gdzie są harmonogramy i zdarzenia.
 - [x] Zrobic funkcjonalność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
 - [ ] Dodac obsługę urządzeń Tuya. Dodac nowy plik w services do ich obsługi i obsługę urządzeń w tabeli Devices.
