@@ -262,6 +262,7 @@ def create_schedule():
         start_type=data.get("start_type") or "time",
         start_time=data.get("start_time") or "18:00",
         start_offset=int(data.get("start_offset") or 0),
+        start_action=(data.get("start_action") or "on") if data.get("stop_type") == "none" else "on",
         stop_type=data.get("stop_type") or "time",
         stop_time=data.get("stop_time") or "23:00",
         stop_offset=int(data.get("stop_offset") or 0),
@@ -310,7 +311,9 @@ def update_schedule(schedule_id: int):
     schedule.start_type = data.get("start_type") or getattr(schedule, "start_type", "time")
     schedule.start_time = data.get("start_time") or schedule.start_time
     schedule.start_offset = int(data.get("start_offset") or 0)
-    schedule.stop_type = data.get("stop_type") or getattr(schedule, "stop_type", "time")
+    new_stop_type = data.get("stop_type") or getattr(schedule, "stop_type", "time")
+    schedule.start_action = (data.get("start_action") or "on") if new_stop_type == "none" else "on"
+    schedule.stop_type = new_stop_type
     schedule.stop_time = data.get("stop_time") or schedule.stop_time
     schedule.stop_offset = int(data.get("stop_offset") or 0)
     schedule.is_enabled = bool(data.get("is_enabled", schedule.is_enabled))

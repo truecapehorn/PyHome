@@ -947,12 +947,15 @@ function renderSchedules() {
           (schedule) => {
             const startLabel = formatTriggerLabel(schedule.start_type, schedule.start_time, schedule.start_offset);
             const stopLabel = formatTriggerLabel(schedule.stop_type, schedule.stop_time, schedule.stop_offset);
+            const timeInfo = stopLabel === null
+              ? `${startLabel} \u2192 ${schedule.start_action === "off" ? "Wy\u0142\u0105cz" : "W\u0142\u0105cz"}`
+              : `${startLabel} \u2013 ${stopLabel}`;
             return `
             <article class="schedule-card ${schedule.is_enabled ? "" : "is-disabled"}">
               <div class="schedule-card-body">
                 <strong>${schedule.name}</strong>
                 <p>${schedule.room_name || "Globalny"}</p>
-                <span>${schedule.week_day} • ${startLabel} – ${stopLabel}</span>
+                <span>${schedule.week_day} • ${timeInfo}</span>
               </div>
               <div class="schedule-card-actions">
                 ${hasPermission('can_edit_schedules') ? `
@@ -2207,6 +2210,8 @@ async function openScheduleEditor(scheduleId) {
   const stopOffsetEl = document.getElementById("schedule-editor-stop-offset");
   const startOffsetWrap = document.getElementById("start-offset-wrap");
   const stopOffsetWrap = document.getElementById("stop-offset-wrap");
+  const startActionWrap = document.getElementById("start-action-wrap");
+  const startActionEl = document.getElementById("schedule-editor-start-action");
   const enabledInput = document.getElementById("schedule-editor-enabled");
   const titleEl = document.getElementById("schedule-editor-title");
   const devicesEl = document.getElementById("schedule-devices-list");
@@ -2214,16 +2219,20 @@ async function openScheduleEditor(scheduleId) {
   const yamahaEl = document.getElementById("schedule-yamaha-list");
 
   // Pomocnicza funkcja do przełączania widoczności wyzwalacza zmierzchowego.
-  const applyTriggerVisibility = (typeEl, timeInp, offsetWrap) => {
-    const isSolar = typeEl && typeEl.value !== "time";
-    if (timeInp) timeInp.style.display = isSolar ? "none" : "";
+  const applyTriggerVisibility = (typeEl, timeInp, offsetWrap, actWrap) => {
+    if (!typeEl) return;
+    const val = typeEl.value;
+    const isNone = val === "none";
+    const isSolar = !isNone && val !== "time";
+    if (timeInp) timeInp.style.display = (isNone || isSolar) ? "none" : "";
     if (offsetWrap) offsetWrap.hidden = !isSolar;
+    if (actWrap) actWrap.hidden = !isNone;
   };
   if (startTypeEl) {
-    startTypeEl.addEventListener("change", () => applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap));
+    startTypeEl.addEventListener("change", () => applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap, null));
   }
   if (stopTypeEl) {
-    stopTypeEl.addEventListener("change", () => applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap));
+    stopTypeEl.addEventListener("change", () => applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap, startActionWrap));
   }
 
   form.reset();
@@ -2247,10 +2256,11 @@ async function openScheduleEditor(scheduleId) {
       stopInput.value = sch.stop_time;
       if (startTypeEl) startTypeEl.value = sch.start_type || "time";
       if (stopTypeEl) stopTypeEl.value = sch.stop_type || "time";
+      if (startActionEl) startActionEl.value = sch.start_action || "on";
       if (startOffsetEl) startOffsetEl.value = sch.start_offset ?? 0;
       if (stopOffsetEl) stopOffsetEl.value = sch.stop_offset ?? 0;
-      applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap);
-      applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap);
+      applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap, null);
+      applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap, startActionWrap);
       enabledInput.checked = sch.is_enabled;
       roomSelect.value = sch.room_id || "";
       sch.devices.forEach((d) => selDeviceBrightness.set(d.device_id, d.target_brightness));
@@ -2267,10 +2277,11 @@ async function openScheduleEditor(scheduleId) {
     stopInput.value = "23:00";
     if (startTypeEl) startTypeEl.value = "time";
     if (stopTypeEl) stopTypeEl.value = "time";
+    if (startActionEl) startActionEl.value = "on";
     if (startOffsetEl) startOffsetEl.value = 0;
     if (stopOffsetEl) stopOffsetEl.value = 0;
-    applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap);
-    applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap);
+    applyTriggerVisibility(startTypeEl, startInput, startOffsetWrap, null);
+    applyTriggerVisibility(stopTypeEl, stopInput, stopOffsetWrap, startActionWrap);
     enabledInput.checked = true;
   }
 
@@ -2385,6 +2396,9 @@ async function saveScheduleFromForm() {
   const stopType = document.getElementById("schedule-editor-stop-type")?.value || "time";
   const stopTime = document.getElementById("schedule-editor-stop").value;
   const stopOffset = parseInt(document.getElementById("schedule-editor-stop-offset")?.value || "0", 10);
+  const startAction = stopType === "none"
+    ? (document.getElementById("schedule-editor-start-action")?.value || "on")
+    : "on";
   const isEnabled = document.getElementById("schedule-editor-enabled").checked;
   const deviceChecked = Array.from(document.querySelectorAll("#schedule-devices-list input[name='sched_device']:checked"));
   const deviceIds = deviceChecked.map((cb) => {
@@ -2423,6 +2437,7 @@ async function saveScheduleFromForm() {
     start_type: startType,
     start_time: startTime || "18:00",
     start_offset: isNaN(startOffset) ? 0 : startOffset,
+    start_action: startAction,
     stop_type: stopType,
     stop_time: stopTime || "23:00",
     stop_offset: isNaN(stopOffset) ? 0 : stopOffset,

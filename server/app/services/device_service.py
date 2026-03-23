@@ -171,6 +171,7 @@ def build_schedule_payload(schedule: Schedule) -> dict:
         "stop_type": getattr(schedule, "stop_type", "time"),
         "stop_time": schedule.stop_time,
         "stop_offset": getattr(schedule, "stop_offset", 0),
+        "start_action": getattr(schedule, "start_action", "on") or "on",
         "is_enabled": schedule.is_enabled,
         "room_id": schedule.room_id,
         "room_name": schedule.room.name if schedule.room else None,

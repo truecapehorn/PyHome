@@ -286,12 +286,21 @@
                   <option value="time">Godzina</option>
                   <option value="sunrise">🌅 Wschód słońca</option>
                   <option value="sunset">🌇 Zachód słońca</option>
+                  <option value="none">Brak (jednorazowe)</option>
                 </select>
                 <input type="time" id="schedule-editor-stop" class="form-input trigger-time-inp">
                 <span class="trigger-offset-wrap" id="stop-offset-wrap" hidden>
                   <input type="number" id="schedule-editor-stop-offset" class="form-input trigger-offset-inp" value="0" min="-180" max="180" step="1">
                   <span class="trigger-offset-unit">min</span>
                 </span>
+              </div>
+              <div id="start-action-wrap" hidden>
+                <label class="trigger-offset-unit">Akcja:</label>
+                <select id="schedule-editor-start-action" class="form-select">
+                  <option value="on">Włącz urządzenia</option>
+                  <option value="off">Wyłącz urządzenia</option>
+                </select>
+              </div>
               </div>
             </div>
           </div>
