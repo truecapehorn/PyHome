@@ -79,7 +79,7 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 	* Sterowanie bramami garazowymi.
 	* Sterowanie urządzeniemi według harmonogramu, zarządzanie harmonogramem.
   * Wyświetlanie, zarządzanie i sterowanie OZE i HVAC, CO, CWU.
-	* Wyświetlanie danych z merinków energii.
+  * Wyświetlanie danych z mierników energii.
 	* Wyświetlanie CCTV.
 
 
@@ -409,7 +409,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - W konfiguracji na stronie serwera dodaj przełącznik toggle z opisem Amplituner Yamaha. Jak jest OFF to nie wyświetlaj wszystkich informacji na stronie klienta odnośnie amplitunera. Czyli dodatkowego linka, mozliwosci dodawania scen, harmonogramu itp. . Jak jest ON to wyswietlaj wszystkie możliwości.
   
 - [x] Dodać na stronie wyświetlanie aktualnej i prognozowanej na 5 dni do przodu pogody.(Oczywiescie dla adresu domu jaki jest ustawiony w bazie danych )
-  - Na stronie kilenta wyswietlanie aktualnej pogody u góry ekranu, a po kliknięciu na nią otwiera sie okno z prognozą. 
+  - Na stronie klienta wyświetlanie aktualnej pogody u góry ekranu, a po kliknięciu na nią otwiera się okno z prognozą.
   - Oczywiście serwer ma ją monitorowac nie klient . Klient ma tylko ją wyświetlac. 
   
 - [x] Dodac sterowanie zmierzchowe do harmonogramów. 
@@ -422,8 +422,8 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - Jeżeli są na off to nie chce aby były wyswietlane informacje o tych urządzeniach na kliencie i na serwerze w "Edytuj Device" i "Dodaj nowe urządzenie". 
   - Przełacznik toggle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
   - 
-- [x] Bład na raspberry pi podczas importowania excela : "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowany ze nie pobieram pliku z przegladarki otwartej na rpi.
-- [x] Na cliencie : 
+- [x] Błąd na Raspberry Pi podczas importowania Excela: "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowane tym, że nie pobieram pliku z przeglądarki otwartej na RPi.
+- [x] Na kliencie : 
   - Przenieść informacje o ilości pomieszczeń, urządzeń i aktywnych świateł pod adres domu u góry z prawej; usuń pole "Średnia temperatura".
 - [x] Dodac funkcjonalność Akcji w panelu scen. Chcę np. że gdy uruchomię wyjście A, uruchomi się wyjście B. Lub gdy temperatura na czujniku spadnie/wzrośnie, uruchomi się określone urządzenie. Logika powinna być na serwerze i przechowywana w bazie danych; frontend na kliencie. Podobnie jak w aplikacji BleBox, zachowując kolorystykę strony klienta.
 - [x] Trzeba zrobić dla każdego urządzenia osobne okno w kliencie, które otwiera się po kliknięciu nazwy urządzenia. W tym oknie ma być pole do wpisywania wartości w minutach, po których urządzenie ma się wyłączyć, oraz pole do zaznaczenia, czy akcja jest aktywna.
@@ -442,11 +442,11 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawiniac na innych komputrach kodu projektu.
 
 - [x] Na kliencie wyświetlanie czasu lokalnego dla "Ostatnia synchronizacja"
-- [x] Na cliencie i serwerze. 
+- [x] Na kliencie i serwerze. 
   - [x] Dodanie obsługi wielu użytkowników z poziomu serwera. 
   - [x] Poziomy użytkowników:
     - [x]  admin prawo do wchodzenia na wszystkie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejścia i zmian:
-      - [x]  do panelu konfiguracja na serwerze. Jeśli nie ma, to tylko wejście na klienta.
+      - [x]  do panelu konfiguracji na serwerze. Jeśli nie ma, to tylko wejście na klienta.
       - [x]  do wszystkich zmian (dotyczy harmonogramów, scen, grup,akcji,auto-wyłączania itp.)
   - [x] Panel logowania na serwerze i kliencie. 
   - [x] Hasło szyfrowane
