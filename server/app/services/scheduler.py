@@ -230,7 +230,8 @@ def process_due_schedules() -> None:
         )
 
         if start_trigger and time_label == start_trigger:
-            _run_schedule(schedule, "on", time_label)
+            start_action = getattr(schedule, "start_action", "on") or "on"
+            _run_schedule(schedule, start_action, time_label)
         elif stop_trigger and time_label == stop_trigger:
             _run_schedule(schedule, "off", time_label)
 

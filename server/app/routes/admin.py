@@ -576,6 +576,7 @@ def create_schedule():
         start_type=request.form.get("start_type", "time") or "time",
         start_time=start_time,
         start_offset=int(request.form.get("start_offset") or 0),
+        start_action=request.form.get("start_action", "on") if request.form.get("stop_type") == "none" else "on",
         stop_type=request.form.get("stop_type", "time") or "time",
         stop_time=stop_time,
         stop_offset=int(request.form.get("stop_offset") or 0),
@@ -640,7 +641,9 @@ def update_schedule(schedule_id: int):
     schedule.start_type = request.form.get("start_type") or getattr(schedule, "start_type", "time")
     schedule.start_time = request.form.get("start_time", schedule.start_time).strip() or schedule.start_time
     schedule.start_offset = int(request.form.get("start_offset") or 0)
-    schedule.stop_type = request.form.get("stop_type") or getattr(schedule, "stop_type", "time")
+    new_stop_type = request.form.get("stop_type") or getattr(schedule, "stop_type", "time")
+    schedule.start_action = request.form.get("start_action", "on") if new_stop_type == "none" else "on"
+    schedule.stop_type = new_stop_type
     schedule.stop_time = request.form.get("stop_time", schedule.stop_time).strip() or schedule.stop_time
     schedule.stop_offset = int(request.form.get("stop_offset") or 0)
 

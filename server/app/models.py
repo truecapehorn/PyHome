@@ -148,6 +148,7 @@ class Schedule(TimestampMixin, db.Model):
     stop_time = db.Column(db.String(5), nullable=False)
     stop_type = db.Column(db.String(10), default="time", nullable=False)
     stop_offset = db.Column(db.Integer, default=0, nullable=False)
+    start_action = db.Column(db.String(3), default="on", nullable=False)  # "on"|"off" – akcja przy braku stopu
     is_enabled = db.Column(db.Boolean, default=True, nullable=False)
 
     room = db.relationship("Room", back_populates="schedules")

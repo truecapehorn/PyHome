@@ -53,6 +53,15 @@
             offset <input type="number" name="stop_offset" id="stop-offset-inp" value="{{ schedule.stop_offset or 0 }}" min="-120" max="120" style="width:70px"> min
           </span>
         </div>
+        <div id="start-action-wrap" style="{% if schedule.stop_type != 'none' %}display:none{% endif %};margin-top:.6rem;">
+          <label style="gap:.5rem;">
+            <span>Akcja startu</span>
+            <select name="start_action" id="start-action-sel">
+              <option value="on" {% if (schedule.start_action or 'on') == 'on' %}selected{% endif %}>Włącz urządzenia</option>
+              <option value="off" {% if schedule.start_action == 'off' %}selected{% endif %}>Wyłącz urządzenia</option>
+            </select>
+          </label>
+        </div>
       </div>
     </div>
     <div style="grid-column:1/-1">
@@ -152,10 +161,11 @@
 <script>
   (() => {
     // Wyzwalacze start/stop
-    function bindTrigger(typeSelId, timeInpId, offsetWrapId) {
+    function bindTrigger(typeSelId, timeInpId, offsetWrapId, actionWrapId) {
       const typeSel = document.getElementById(typeSelId);
       const timeInp = document.getElementById(timeInpId);
       const offsetWrap = document.getElementById(offsetWrapId);
+      const actionWrap = actionWrapId ? document.getElementById(actionWrapId) : null;
       if (!typeSel) return;
       const update = () => {
         const val = typeSel.value;
@@ -163,12 +173,13 @@
         const isSolar = !isNone && val !== "time";
         timeInp.style.display = (isNone || isSolar) ? "none" : "";
         offsetWrap.style.display = isSolar ? "flex" : "none";
+        if (actionWrap) actionWrap.style.display = isNone ? "" : "none";
       };
       typeSel.addEventListener("change", update);
       update();
     }
     bindTrigger("start-type-sel", "start-time-inp", "start-offset-wrap");
-    bindTrigger("stop-type-sel", "stop-time-inp", "stop-offset-wrap");
+    bindTrigger("stop-type-sel", "stop-time-inp", "stop-offset-wrap", "start-action-wrap");
 
     // Filtr urządzeń po pomieszczeniu
     const roomSelect = document.getElementById("schedule-room-id");
