@@ -242,6 +242,9 @@ def process_due_schedules() -> None:
 
 def _resolve_trigger_time(trigger_type: str, base_time: str, offset_minutes: int) -> str | None:
     """Oblicza czas HH:MM dla wyzwalacza (godzina stała / wschód / zachód słońca)."""
+    if trigger_type == "none":
+        return None
+
     if trigger_type == "time":
         return base_time
 

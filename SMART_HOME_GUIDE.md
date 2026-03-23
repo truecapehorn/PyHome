@@ -461,4 +461,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [x]  Jezeli tak to dodaj dodawanie jego  na strone serwera  na strone Amplitunera.
   - [x]  A na kliencie wyświetlaj pod sterowaniem amplitunera.
   - [x]  I zmień nazwe tych stron z Amplituner na "Media".
-
+- [ ]  Poprawic wyswietlanie pól na stronie dodania i edycji harmonogramu. Chodzi o wyświetlanie na ekranie laptopa. Chce aby Wyzwalacz Start byl po lewej a Wyzwalacz Stop był po prawej. Oczywiscie nie dotyczy to wyswietlania na ekranie smartfona , gdzie pola musza być jedna pod drugą.
+- [ ]  POprawic wygląd szerokich tabel na ekranie telefonu komórkowego. Tabele wychodzi poza pole przeznaczone na tabele. Trzeba rozszerzyć te pole.
+- [ ]  Dodac dla harmonogramów wyzwalanie jednorazowe (bez godziny stopu). Np włącz o jakiejś godzinie lub wyłącz.

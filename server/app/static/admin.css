@@ -343,6 +343,13 @@ label span {
   grid-template-columns: 1fr;
 }
 
+.trigger-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
 label {
   display: grid;
   gap: 8px;
@@ -543,5 +550,15 @@ button.danger {
 
   .quick-grid {
     grid-template-columns: 1fr;
+  }
+
+  .trigger-row {
+    grid-template-columns: 1fr;
+  }
+
+  .data-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }

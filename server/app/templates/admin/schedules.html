@@ -27,7 +27,7 @@
         <td>{{ schedule.name }}</td>
         <td>{{ schedule.week_day }}</td>
         <td>{{ schedule.start_time }}</td>
-        <td>{{ schedule.stop_time }}</td>
+        <td>{% if schedule.stop_type == 'none' %}—{% else %}{{ schedule.stop_time }}{% endif %}</td>
         <td>{{ 'aktywny' if schedule.is_enabled else 'wyłączony' }}</td>
         <td class="action-row">
           <a class="btn-link secondary" href="{{ url_for('admin.schedules_edit', schedule_id=schedule.id) }}">Edytuj</a>

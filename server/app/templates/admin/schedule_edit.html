@@ -19,37 +19,40 @@
         {% endfor %}
       </select>
     </label>
-    <label><span>Dni tygodnia</span><input type="text" name="week_day" value="{{ schedule.week_day }}" placeholder="np. 1-7 lub 1-5"></label>
-    <div>
-      <span>Wyzwalacz Start</span>
-      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
-        <select name="start_type" id="start-type-sel">
-          <option value="time" {% if (schedule.start_type or 'time') == 'time' %}selected{% endif %}>Godzina stała</option>
-          <option value="sunrise" {% if schedule.start_type == 'sunrise' %}selected{% endif %}>Wschód słońca</option>
-          <option value="sunset" {% if schedule.start_type == 'sunset' %}selected{% endif %}>Zachód słońca</option>
-        </select>
-        <input type="time" name="start_time" id="start-time-inp" value="{{ schedule.start_time }}"
-               {% if schedule.start_type and schedule.start_type != 'time' %}style="display:none"{% endif %}>
-        <span id="start-offset-wrap"
-              style="{% if not schedule.start_type or schedule.start_type == 'time' %}display:none{% else %}display:flex{% endif %};gap:.4rem;align-items:center;">
-          offset <input type="number" name="start_offset" id="start-offset-inp" value="{{ schedule.start_offset or 0 }}" min="-120" max="120" style="width:70px"> min
-        </span>
+    <label style="grid-column:1/-1"><span>Dni tygodnia</span><input type="text" name="week_day" value="{{ schedule.week_day }}" placeholder="np. 1-7 lub 1-5"></label>
+    <div class="trigger-row">
+      <div>
+        <span>Wyzwalacz Start</span>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+          <select name="start_type" id="start-type-sel">
+            <option value="time" {% if (schedule.start_type or 'time') == 'time' %}selected{% endif %}>Godzina stała</option>
+            <option value="sunrise" {% if schedule.start_type == 'sunrise' %}selected{% endif %}>Wschód słońca</option>
+            <option value="sunset" {% if schedule.start_type == 'sunset' %}selected{% endif %}>Zachód słońca</option>
+          </select>
+          <input type="time" name="start_time" id="start-time-inp" value="{{ schedule.start_time }}"
+                 {% if schedule.start_type and schedule.start_type != 'time' %}style="display:none"{% endif %}>
+          <span id="start-offset-wrap"
+                style="{% if schedule.start_type in ('sunrise', 'sunset') %}display:flex{% else %}display:none{% endif %};gap:.4rem;align-items:center;">
+            offset <input type="number" name="start_offset" id="start-offset-inp" value="{{ schedule.start_offset or 0 }}" min="-120" max="120" style="width:70px"> min
+          </span>
+        </div>
       </div>
-    </div>
-    <div>
-      <span>Wyzwalacz Stop</span>
-      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
-        <select name="stop_type" id="stop-type-sel">
-          <option value="time" {% if (schedule.stop_type or 'time') == 'time' %}selected{% endif %}>Godzina stała</option>
-          <option value="sunrise" {% if schedule.stop_type == 'sunrise' %}selected{% endif %}>Wschód słońca</option>
-          <option value="sunset" {% if schedule.stop_type == 'sunset' %}selected{% endif %}>Zachód słońca</option>
-        </select>
-        <input type="time" name="stop_time" id="stop-time-inp" value="{{ schedule.stop_time }}"
-               {% if schedule.stop_type and schedule.stop_type != 'time' %}style="display:none"{% endif %}>
-        <span id="stop-offset-wrap"
-              style="{% if not schedule.stop_type or schedule.stop_type == 'time' %}display:none{% else %}display:flex{% endif %};gap:.4rem;align-items:center;">
-          offset <input type="number" name="stop_offset" id="stop-offset-inp" value="{{ schedule.stop_offset or 0 }}" min="-120" max="120" style="width:70px"> min
-        </span>
+      <div>
+        <span>Wyzwalacz Stop</span>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+          <select name="stop_type" id="stop-type-sel">
+            <option value="time" {% if (schedule.stop_type or 'time') == 'time' %}selected{% endif %}>Godzina stała</option>
+            <option value="sunrise" {% if schedule.stop_type == 'sunrise' %}selected{% endif %}>Wschód słońca</option>
+            <option value="sunset" {% if schedule.stop_type == 'sunset' %}selected{% endif %}>Zachód słońca</option>
+            <option value="none" {% if schedule.stop_type == 'none' %}selected{% endif %}>Brak (jednorazowe)</option>
+          </select>
+          <input type="time" name="stop_time" id="stop-time-inp" value="{{ schedule.stop_time }}"
+                 {% if schedule.stop_type in ('none', 'sunrise', 'sunset') %}style="display:none"{% endif %}>
+          <span id="stop-offset-wrap"
+                style="{% if schedule.stop_type in ('sunrise', 'sunset') %}display:flex{% else %}display:none{% endif %};gap:.4rem;align-items:center;">
+            offset <input type="number" name="stop_offset" id="stop-offset-inp" value="{{ schedule.stop_offset or 0 }}" min="-120" max="120" style="width:70px"> min
+          </span>
+        </div>
       </div>
     </div>
     <div style="grid-column:1/-1">
@@ -154,11 +157,15 @@
       const timeInp = document.getElementById(timeInpId);
       const offsetWrap = document.getElementById(offsetWrapId);
       if (!typeSel) return;
-      typeSel.addEventListener("change", () => {
-        const isSolar = typeSel.value !== "time";
-        timeInp.style.display = isSolar ? "none" : "";
+      const update = () => {
+        const val = typeSel.value;
+        const isNone = val === "none";
+        const isSolar = !isNone && val !== "time";
+        timeInp.style.display = (isNone || isSolar) ? "none" : "";
         offsetWrap.style.display = isSolar ? "flex" : "none";
-      });
+      };
+      typeSel.addEventListener("change", update);
+      update();
     }
     bindTrigger("start-type-sel", "start-time-inp", "start-offset-wrap");
     bindTrigger("stop-type-sel", "stop-time-inp", "stop-offset-wrap");
