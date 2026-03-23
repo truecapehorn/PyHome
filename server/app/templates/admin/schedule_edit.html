@@ -57,8 +57,8 @@
           <label style="gap:.5rem;">
             <span>Akcja startu</span>
             <select name="start_action" id="start-action-sel">
-              <option value="on" {% if (schedule.start_action or 'on') == 'on' %}selected{% endif %}>Włącz urządzenia</option>
-              <option value="off" {% if schedule.start_action == 'off' %}selected{% endif %}>Wyłącz urządzenia</option>
+              <option value="on" {% if (schedule.start_action or 'on') == 'on' %}selected{% endif %}>Włącz</option>
+              <option value="off" {% if schedule.start_action == 'off' %}selected{% endif %}>Wyłącz</option>
             </select>
           </label>
         </div>
