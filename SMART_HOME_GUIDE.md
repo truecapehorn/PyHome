@@ -62,11 +62,11 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 ## 3. Funkcje
 
 * **Centralny serwer domowy** z danymi:
-	* Zarządznie użytkownikami , tworzenie kont użytkowników.
+  * Zarządzanie użytkownikami, tworzenie kont użytkowników.
 	* Dane domu.
-	* Nazwy pomiesczeń.
+  * Nazwy pomieszczeń.
 	* Nazwy i adresy komunikacji urządzeń,  przypisanie ich do pomieszczeń.
-	* Zarządzanie urządzeniami, ich przypisaniem do pomieszczeń. Jak mają sie wyświetlać na aplikacji 		klienckiej.
+  * Zarządzanie urządzeniami, ich przypisaniem do pomieszczeń. Jak mają się wyświetlać na aplikacji klienckiej.
 	* Przechowywanie danych z harmonogramów.
 	* Logowanie zdarzeń jak alarmy, powiadomienia, stany urządzeń, wskazania czujników.
 
@@ -77,18 +77,18 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 	* Sterowanie grzejnikowymi siłownikami termoelektrycznymi.
 	* Odbieranie danych z czujników temperatury.
 	* Sterowanie bramami garazowymi.
-	* Sterowanie urządzeniami według harmonogramu, zarządzanie harmonogramem.
-	* Wyświetlanie, zarządznie i sterownie OZE i HVAC, CO, CWU.
+	* Sterowanie urządzeniemi według harmonogramu, zarządzanie harmonogramem.
+  * Wyświetlanie, zarządzanie i sterowanie OZE i HVAC, CO, CWU.
 	* Wyświetlanie danych z merinków energii.
 	* Wyświetlanie CCTV.
 
 
 ### Dodatkowe właściwości
   
-* **Dostęp zdalny** aby zapewnić sterowanie domem, poza zasięgiem domowej sieci WIFI (najlepiej działający bez zewnetrznego IP). Ale wszystkie dane musza się znajdowac na serwerze domowym!.
+* **Dostęp zdalny** aby zapewnić sterowanie domem poza zasięgiem domowej sieci Wi‑Fi (najlepiej działający bez zewnętrznego IP). Ale wszystkie dane muszą się znajdować na serwerze domowym.
 * Działanie przycisków z podtrzymaniem (**bistabilne**) z podświetleniem.
-* Działanie przycisków bez potrzymania (**monostabilne**).  
-* Komunikacja z urządzeniami poprzez protokóły **http rest**, **Modbus TCP**, **MQTT**,.
+* Działanie przycisków bez podtrzymania (**monostabilne**).
+* Komunikacja z urządzeniemi poprzez protokóły **http rest**, **Modbus TCP**, **MQTT**,.
 
 ---
 
@@ -348,13 +348,13 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
      - Zastosowanie: Najbardziej uniwersalne rejestry. Służą do przechowywania parametrów konfiguracyjnych, nastaw (setpointów) oraz danych roboczych, które użytkownik może zmieniać.
      - Adresowanie: Zazwyczaj zakres 40001–49999
 
-- [x] Trzeba też pole wyboru "Protokół" na stronie edycji urzadzen zrobić wybieralne
+- [x] Trzeba też pole wyboru "Protokół" na stronie edycji urządzeń zrobić wybieralne
   - (rest_http, Modbus TCP). 
 - [x] Tak samo trzeba zmienic na wybieralne pole wyboru "Model kontrolera".  
   - (Fatek PLC, wLightBox, wLightBoxS, dimmerBox, switchBox, switchBoxD, switchBox Light, shutterBox, shutterBoxDC, gateBox, gateBoxPro, doorBox, airSensor, tempSensor, humiditySensor, rainSensor, windSensor, proximitySensor, openSensor, inputSensor, inBox, actionBox, uRemote, sRemote, µWiFi.).
 
 - [x] Przeniesc pola w edycji urządzenia. ma byc w tej kolejności:
-  - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Obszar Modbus, Adres Rejestru (Modbus), Priorytet. 
+  - dla Modbus TCP: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół, Ip, Port, Obszar Modbus, Adres Rejestru (Modbus), Priorytet.
   - A dla rest_http:  Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół,Ip, Port , Kanał, Priorytet. 
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisać wartość. (Zrealizowano: pole jest teraz edytowalne, użytkownik może wpisać dowolną nazwę pomieszczenia)
@@ -369,7 +369,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - Zrobić tak, że jak klikne na pole czujnika temperatury , to chce aby otwierało sie okno z wykresem temperatury. Chce aby można było wybierać zakres czasowy wykresu. 
 - [x] Na kliencie. Przenieść sceny na górę pod linki gdzie są harmonogramy i zdarzenia.
 - [x] Zrobic funkcjonalność taką aby mozna było wyeksportowac do pliku xml wszystkie urządzenia. I aby można było z pliku xml ładowac konfiguracje tych urządzeń. Wtedy bym mógł w excelu np skonfigurowac urządzenia i załadowac wszystko do serwera. Jeszcze lepiej aby to działało na plikach excel.
-- [ ] Dodac obsługe urządzeń Tuya. Dodac nowy plik w services do ich obsługi i obsługe urzadzen w Devices tabela.
+- [ ] Dodac obsługę urządzeń Tuya. Dodac nowy plik w services do ich obsługi i obsługę urządzeń w tabeli Devices.
 
   - Tuya Smart Inc.:,192.168.1.211
   - Tuya Smart Inc.:,192.168.1.84
@@ -380,7 +380,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Pole DPS Index (wcześniej "Kanał BleBox") pokazuje się dla Tuya i zmienia etykietę na DPS Index (Tuya) — dla switcha wpisz 1
     Jak zdobyć Device ID i Local Key: Wejdź na iot.tuya.com → Cloud → swój projekt → urządzenia — tam znajdziesz Device ID i Local Key dla każdego urządzenia.
 
-  - [ ] Tuya jest jescze w olu wyboru urządzeń. Wywalić 
+  - [ ] Tuya jest jeszcze w olu wyboru urządzeń. Wywalić 
   - [x] Dodać sterowanie grupowe. Czyli sterowanie grupą urządzeń on/off 
     - Przycisk na kliencie jak w scenach tylko ze bistabilny z sygnalizacją on/off.
     - Pozycja na samym dole ekranu klienta
@@ -390,16 +390,16 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
 - [x] Dodac sterowanie amplitunerem yamaha rx-v671 192.168.1.102 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...).
   - Aplet sterowania w oddzielnym oknie w stylu okna harmonogramów 
-  - Możliwośc załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu, nastawa głośności). Dodanie nowego pliku py do services.
-  - Możiwośc uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośności).
-  - Dodaj możliwośc nastawienia głośnośc przy starcie dla harmonogramu.
-  - Dodaj mozliwośc wyboru czestotliwości radiowej jeżli wejście jest ustawione na tuner.
+  - Możliwość załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu, nastawa głośność). Dodanie nowego pliku py do services.
+  - Możliwość uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośność).
+  - Dodaj możliwość nastawienia głośność przy starcie dla harmonogramu.
+  - Dodaj możliwość wyboru czestotliwości radiowej jeżeli wejście jest ustawione na tuner.
   - Jak ustawiłem w harmonogramie godzine startu i godzine stopu i włacz przy starcie. To yamha sie uruchomila ale nie wyłaczyła sie o godzinie stopu.
-  - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwośc nastawienia czestotliwosci radiowej.
+  - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwość nastawienia czestotliwosci radiowej.
   - Dla ustawionej sceny dla yamha  na przycisku pokazuje 0 urządzen 
-  - Zmień limit głośności do obecnych 80%
+  - Zmień limit głośność do obecnych 80%
   - W aplecie Yamaha zmien kolor dla stanu On z Zielonego na taki sam jak w przyciskach bistabilnych.
-  - Nie odświeża głośności, stanu uruchomienia, wejscia jeżli zmieniłem je za pomocą pilota.
+  - Nie odświeża głośność, stanu uruchomienia, wejscia jeżeli zmieniłem je za pomocą pilota.
   
   - Nie nastawia częstotliwości radiowej na wybraną wartość i dla scen i dla harmonogramu.
   - Nie ma wyboru częstotliwości radiowej przy wyborze wejścia na tuner  na stronie amplitunera. Amplituner musi sie wtedy też przestraiać na inną częstotliwość jak wybiore inną.
@@ -418,46 +418,46 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - Trzeba dodać jeszcze w miniutach przesunięcie +/-, właczenia i wyłaczenia tych urządzeń.
   
 - [ ] Na serwerze na stronie "Edytuj Device" i "Dodaj nowe urządzenie". Wartosci pola wyboru "Model kontrolera" przesunąc na pole "Nazwa kontrolera" (usunąc urządzenia marki Tuya). A model kontrolera ma być też polem wyboru ale z wartosciami: Fatek PLC, BleBox, Yeelight. 
-- [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toogle odnośnie urządzeń jakie są używane w domu. Dotyczy to urządzeń wpisanych do pola wyboru "Model kontrolera" czyli urządzeń Fatek PLC, BleBox, Yeelight.
-  - Jeżli są na off to nie chce aby były wyswietlane informacje o tych urządzeniach na kliencie i na serwerze w "Edytuj Device" i "Dodaj nowe urządzenie". 
-  - Przełacznik toogle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
+- [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toggle odnośnie urządzeń jakie są używane w domu. Dotyczy to urządzeń wpisanych do pola wyboru "Model kontrolera" czyli urządzeń Fatek PLC, BleBox, Yeelight.
+  - Jeżeli są na off to nie chce aby były wyswietlane informacje o tych urządzeniach na kliencie i na serwerze w "Edytuj Device" i "Dodaj nowe urządzenie". 
+  - Przełacznik toggle od Yamahy ma ukrywać też odnośnik Amplituner na stronie serwera.
   - 
-- [x] Bład na raspbery pi podczas importowania excela : "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowany ze nie pobieram pliku z przegladarki otwartej na rpi.
+- [x] Bład na raspberry pi podczas importowania excela : "Błąd: Nie można wczytać pliku Excel: 'SpooledTemporaryFile' object has no attribute 'seekable'". Spowodowany ze nie pobieram pliku z przegladarki otwartej na rpi.
 - [x] Na cliencie : 
-  - Przeniesc informacje o ilosci pomieszczeń , urzadzen i aktywnych swiatleł pod adres domu u góry z prawej. tylko nie w tych polach. Usunac pole Średnia temperatura.
-- [x] Dodac funkcjonalność Akcji  w panelu scen. chce np gdy uruchomie jakieś wyjście A , to chce uruhomiec wyjście B. Lub gdy temperatura na jakimś czujniku spadnie/wzrośnie to chce uruchomieć jakieś urządzenie. Chodzi o warunki if A do B. if temperatura </> to uruhom urzadznie A. Oczywiscie logika na serwerze + przechowywanie w bazie danych tych scen,  a frontend na cliencie. Cos jak ma blebox w swojej aplikacji (img) oczywiscie z istniejacą kolorystyką strony clienta.
-- [x] Trzeba zrobic dla każdego urządzenia osobne okno w cliencie , które by sie otwierało jak klikne na pole gdzie jest nazwa urządzenia. W tym oknie chce miec pole do wpisywania wartosci w miniutach, po których urządzenie ma sie wyłączyć jeżli jest uruchomione. Ma byc też pole do zaznaczenia czy akcja jest aktywna czy też nie. 
-- [x] Potrzebuje wiekszego (wyższego) suwaka głośności w amplitunerze. 
+  - Przenieść informacje o ilości pomieszczeń, urządzeń i aktywnych świateł pod adres domu u góry z prawej; usuń pole "Średnia temperatura".
+- [x] Dodac funkcjonalność Akcji w panelu scen. Chcę np. że gdy uruchomię wyjście A, uruchomi się wyjście B. Lub gdy temperatura na czujniku spadnie/wzrośnie, uruchomi się określone urządzenie. Logika powinna być na serwerze i przechowywana w bazie danych; frontend na kliencie. Podobnie jak w aplikacji BleBox, zachowując kolorystykę strony klienta.
+- [x] Trzeba zrobić dla każdego urządzenia osobne okno w kliencie, które otwiera się po kliknięciu nazwy urządzenia. W tym oknie ma być pole do wpisywania wartości w minutach, po których urządzenie ma się wyłączyć, oraz pole do zaznaczenia, czy akcja jest aktywna.
+- [x] Potrzebuje wiekszego (wyższego) suwaka głośność w amplitunerze. 
 - [x]  Chciałbym aby ten suwak był wyskalowany w dB. Teraz 0% = -80dB, 10% = -70dB 50% = -32dB, 80% = -3dB, Patrz jeszcze ustawienie Max głośność Yamaha w konfiguracji na stronie serwera, tez trzeba zadawac w dB. (Możesz zmienic ta nazwe na Max głośność Amplituner)
-- [x]  Dodać możliwość zadania jasności dla lamp z tą możliwość (dimmer), przy tworzeniu harmonogramu i scen i akcji.
+- [x]  Dodać możliwość zadania jasności dla lamp z tą możliwością (dimmer), przy tworzeniu harmonogramu, scen i akcji.
 - [x]  Dla serwera:
   - [x]  Dla protokou modbus ustaw domyślnie port 502
   - [x]  Daj domyslne sortowanie tabeli device po ID. I jak zmienie te sortowanie to jak odswierze strone to aby pamietało ostanie sortowanie.
-  - [x]  Dla urzadzen takich jak czujniki temperatury dac mozliwosc skalowania czytanej wartosci. no jezeli odczytuje wartosc 1234 to chce na dashbordzie wyswietlic 1.234 lub 123.4 lub 12.34. Dodac nowy typ odpowiedni do czytania nie tylko czujników tempperatury ale np.wartosci z mierników energii, parametrow fotowltaiki i wszystkich innych wartości liczbowych. Dodac tez tam skalowanie odczytanych lub zadanych wartości. A propo zadanych dac mozliwosc wczytwywania do urządzeń na jakiś adres wartosci z poziomu daschbord.
+  - [x]  Dla urządzeń takich jak czujniki temperatury dać możliwość skalowania czytanej wartości. Jeśli odczyt zwraca 1234, na dashboardzie można wyświetlić 1.234, 123.4 lub 12.34. Dodać nowy typ odpowiedni do czytania nie tylko czujników temperatury, ale np. wartości z mierników energii, parametrów fotowoltaiki i innych wartości liczbowych. Dodać też skalowanie odczytanych lub zadanych wartości oraz możliwość wczytywania wartości do urządzeń z poziomu dashboardu.
 - [x]  Na serwerze:
     - [x]  Dodac na stronie Device tabela dodatkowa kolumne do zaznaczanie czy dane urządzenie jest uruchomione czy też nie. Dawało by to możliwosc blokady odczytu i sterowania na wypadek serwisu.
     - [x]  Dodaj wszyskie pola dla urządzeń w exporcie i imporcie plików excela. Teraz jes tam taka kolumna meta i capabilities, które posiadają wazne ustawienia a nie można ich łatwo edytowac z poziomu excela. 
-- [x] Na serwerze dodac moziwosc exportu i importu beckupu wszytskich danych danego dotyczących danego domu. Adresy , amplitunery, urządzenia , konfiguracja, sceny, akcje, grupy, harmonogramy, pomiesczenia, itp.. Na wypadek pozniejszej reorganizacji bazy danych,chce aby infromowało o błedach w imporcie i jeżeli to mozliwe pomijało problemy. Teraz miałem problem na rpi bo chyba vo struktura bazy danych sie zmieniła i jak zrobilem git pull, to program już nie wystartował. Dopiero jak skasowalem baze danych to dało sie ponowanie uruchomić serwer i client.
+- [x] Na serwerze dodać możliwość eksportu i importu backupu wszystkich danych dotyczących danego domu: adresy, amplitunery, urządzenia, konfiguracja, sceny, akcje, grupy, harmonogramy, pomieszczenia itd. Na wypadek reorganizacji bazy danych system powinien informować o błędach w imporcie i, jeśli to możliwe, pomijać problemy. Miałem problem na RPi, bo struktura bazy danych się zmieniła po `git pull` i program nie wystartował; dopiero po usunięciu bazy danych serwer i klient uruchomiły się ponownie.
 
 - [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawiniac na innych komputrach kodu projektu.
 
-- [x] Na cliencie wyswietlanie czasu lokalnego dla "Ostania synchronizacja"
+- [x] Na kliencie wyświetlanie czasu lokalnego dla "Ostatnia synchronizacja"
 - [x] Na cliencie i serwerze. 
   - [x] Dodanie obsługi wielu użytkowników z poziomu serwera. 
   - [x] Poziomy użytkowników:
-    - [x]  admin prawo do wchodzenia na wszytskie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejscia i zmian:
-      - [x]  do panelu konafiguracja na serwerze. Jezli nie ma to tylko wejscie na clienta.
+    - [x]  admin prawo do wchodzenia na wszystkie okna i zmian. Dodawanie użytkowników, nadawanie praw użytkowników do wejścia i zmian:
+      - [x]  do panelu konfiguracja na serwerze. Jeśli nie ma, to tylko wejście na klienta.
       - [x]  do wszystkich zmian (dotyczy harmonogramów, scen, grup,akcji,auto-wyłączania itp.)
   - [x] Panel logowania na serwerze i kliencie. 
   - [x] Hasło szyfrowane
-  - [x] Możlwiosc przypomnienia hasła emeilmem.
-  - [x] Możliwośc zmiany hasła.
+  - [x] Możliwość przypomnienia hasła emailem.
+  - [x] możliwość zmiany hasła.
   
 - [x] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik w domie.
 
-- [x] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwośc edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
+- [x] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwość edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
 - [x] Na serwerze zrobic  domyślne sortowanie po ID we wszystkich tabelach. I zrobic poprawne sortowanie  rosnące i malejące dla kazdej kolumny we wszystkich tabelach.
-- [x] Dasz rade sterowac urządzeniam takim jak Odtwarzacz multimedialny 4K XIAOMI MI Box S (192.168.1.97). Chodzi mi sterowanie typy wł/wył, zwiększanie i zmniejszanie głośności.?
+- [x] Dasz rade sterowac urządzeniem takim jak Odtwarzacz multimedialny 4K XIAOMI MI Box S (192.168.1.97). Chodzi mi sterowanie typy wł/wył, zwiększanie i zmniejszanie głośność.?
   - [x]  Jezeli tak to dodaj dodawanie jego  na strone serwera  na strone Amplitunera.
   - [x]  A na kliencie wyświetlaj pod sterowaniem amplitunera.
   - [x]  I zmień nazwe tych stron z Amplituner na "Media".
