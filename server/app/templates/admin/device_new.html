@@ -61,6 +61,7 @@
         {% endfor %}
       </select>
     </label>
+    <label id="modbus-unit-id-field"><span>Adres Slave (Unit ID)</span><input type="number" name="modbus_unit_id" value="1" min="1" max="247"></label>
     <label id="modbus-register-field"><span>Adres rejestru (Modbus)</span><input type="number" name="modbus_register_address" value="1" min="0"></label>
     <label id="channel-index-field"><span id="channel-index-label">Kanał (BleBox)</span><input type="number" name="channel_index" value="0" min="0"></label>
     <label><span>Priorytet</span><input type="number" name="priority" value="5" min="1" max="10"></label>
@@ -113,6 +114,7 @@
     const buttonModeField = document.getElementById("button-mode-field");
     const channelIndexField = document.getElementById("channel-index-field");
     const channelIndexLabel = document.getElementById("channel-index-label");
+    const modbusUnitIdField = document.getElementById("modbus-unit-id-field");
     const modbusRegisterField = document.getElementById("modbus-register-field");
     const modbusAreaField = document.getElementById("modbus-area-field");
     const modbusScaleField = document.getElementById("modbus-scale-field");
@@ -130,6 +132,7 @@
       const isSensor = String(typeInput.value || "").trim().toLowerCase() === "temperature_sensor";
       const isModbus = String(protocolInput.value || "").trim().toLowerCase() === "modbus_tcp";
       channelIndexField.hidden = isModbus;
+      if (modbusUnitIdField) modbusUnitIdField.hidden = !isModbus;
       modbusRegisterField.hidden = !isModbus;
       modbusAreaField.hidden = !isModbus;
       if (channelIndexLabel) channelIndexLabel.textContent = "Kanał (BleBox)";      const isSensorType = isSensor || String(typeInput.value || "").trim().toLowerCase() === "analog_sensor";

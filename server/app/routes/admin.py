@@ -451,6 +451,7 @@ def create_device():
         address_index=address_index,
         button_mode=request.form.get("button_mode"),
         modbus_area=request.form.get("modbus_area"),
+        modbus_unit_id=request.form.get("modbus_unit_id", type=int),
         refresh_interval_seconds=refresh_interval_seconds,
         modbus_scale=request.form.get("modbus_scale"),
         modbus_offset=request.form.get("modbus_offset"),
@@ -518,6 +519,7 @@ def update_device(device_id: int):
         address_index=device.address_index,
         button_mode=request.form.get("button_mode", (device.meta or {}).get("button_mode")),
         modbus_area=request.form.get("modbus_area", (device.meta or {}).get("modbus_area")),
+        modbus_unit_id=request.form.get("modbus_unit_id", type=int) or (device.meta or {}).get("modbus_unit_id"),
         refresh_interval_seconds=refresh_interval_seconds,
         modbus_scale=request.form.get("modbus_scale", (device.meta or {}).get("modbus_scale")),
         modbus_offset=request.form.get("modbus_offset", (device.meta or {}).get("modbus_offset")),
@@ -880,6 +882,7 @@ def _build_device_meta(
     address_index: int,
     button_mode: str | None,
     modbus_area: str | None,
+    modbus_unit_id: int | None = None,
     refresh_interval_seconds: int,
     modbus_scale: str | None = None,
     modbus_offset: str | None = None,
@@ -896,6 +899,7 @@ def _build_device_meta(
         default_area = "input_register" if device_type == "temperature_sensor" else "coil"
         meta["modbus_area"] = _parse_modbus_area(modbus_area, default=default_area)
         meta["modbus_register_address"] = address_index
+        meta["modbus_unit_id"] = max(1, min(247, modbus_unit_id or 1))
         meta.pop("channel_index", None)
         meta.pop("tuya_device_id", None)
         meta.pop("tuya_local_key", None)
