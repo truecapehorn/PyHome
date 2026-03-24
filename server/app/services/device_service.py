@@ -569,14 +569,15 @@ def _execute_yamaha_actions(actions, source: str) -> list:
             if mode == "live":
                 if action.power == "on":
                     yamaha_service.set_power(amp, "on")
-                    time.sleep(3.0)  # poczekaj na gotowość amplitunera po włączeniu
+                    time.sleep(2.0)  # poczekaj na gotowość amplitunera po włączeniu
+                    if action.volume is not None:
+                        yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
+                    time.sleep(2.0)  # poczekaj na gotowość amplitunera po ustawieniu glosności
                     if action.input:
                         yamaha_service.set_input(amp, action.input)
                         if action.input == "TUNER" and getattr(action, "tuner_freq", None):
-                            time.sleep(1.5)  # poczekaj na przełączenie wejścia TUNER
+                            time.sleep(3)  # poczekaj na przełączenie wejścia TUNER
                             yamaha_service.set_tuner_freq(amp, action.tuner_freq)
-                    if action.volume is not None:
-                        yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
                 else:
                     yamaha_service.set_power(amp, "standby")
             # Aktualizuj last_* w bazie niezależnie od trybu
