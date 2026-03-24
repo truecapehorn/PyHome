@@ -16,7 +16,7 @@ Ten dokument opisuje kompleksową architekturę systemu Smart Home opartego na p
 
 
 
-### Moduły centrane do rozdzielnicy (szyna DIN) pod kątem Modbus TCP i czujników DS18B20.
+### Moduły centralne do rozdzielnicy (szyna DIN) pod kątem Modbus TCP i czujników DS18B20.
 
 * **Sterownik FATEK PLC FBs-60MCJ2-AC**
 * **Kincony KC868-A16**
@@ -25,7 +25,7 @@ Ten dokument opisuje kompleksową architekturę systemu Smart Home opartego na p
 
 
 
-Porównanie modułow centralnych:
+Porównanie modułów centralnych:
 
 | Cecha | **Kincony KC868-A16** (Rekomendowany) | **Waveshare Modbus POE Relay** | **Shelly Pro 4PM**|
 | :--- | :--- | :--- | :--- |
@@ -76,8 +76,8 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 	* Sterowanie oświetleniem.
 	* Sterowanie grzejnikowymi siłownikami termoelektrycznymi.
 	* Odbieranie danych z czujników temperatury.
-	* Sterowanie bramami garazowymi.
-	* Sterowanie urządzeniemi według harmonogramu, zarządzanie harmonogramem.
+	* Sterowanie bramami garażowymi.
+	* Sterowanie urządzeniami według harmonogramu, zarządzanie harmonogramem.
   * Wyświetlanie, zarządzanie i sterowanie OZE i HVAC, CO, CWU.
   * Wyświetlanie danych z mierników energii.
 	* Wyświetlanie CCTV.
@@ -88,7 +88,7 @@ Orientacyjne ceny rynkowe za jednostkę (stan na 2024/2025):
 * **Dostęp zdalny** aby zapewnić sterowanie domem poza zasięgiem domowej sieci Wi‑Fi (najlepiej działający bez zewnętrznego IP). Ale wszystkie dane muszą się znajdować na serwerze domowym.
 * Działanie przycisków z podtrzymaniem (**bistabilne**) z podświetleniem.
 * Działanie przycisków bez podtrzymania (**monostabilne**).
-* Komunikacja z urządzeniemi poprzez protokóły **http rest**, **Modbus TCP**, **MQTT**,.
+* Komunikacja z urządzeniami poprzez protokoły **http rest**, **Modbus TCP**, **MQTT**.
 
 ---
 
@@ -358,7 +358,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - A dla rest_http: Nazwa, Pomieszczenie, Tryb Przycisku, Model kontrolera, Nazwa Kontrolera, Protokół, Ip, Port, Kanał, Priorytet.
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisać wartość. (Zrealizowano: pole jest teraz edytowalne, użytkownik może wpisać dowolną nazwę pomieszczenia)
-- [x] Dodać możliwość sterowania żarówka Yeelight LED Bulp 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
+- [x] Dodać możliwość sterowania żarówka Yeelight LED Bulb 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
 - [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome.
 -- [x] Po stronie klienta.
   - Przenieść harmonogramy do innego okna.
@@ -388,15 +388,15 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Osobne okno na serwerze do zarządzania tymi scenami.
   
 - [x] Odświeżanie stanow urządzeń na kliencie nie działa jak należy. Nie wiem czy to nie problem ze nie działa WebSockets?
-- [x] Dodac sterowanie amplitunerem yamaha rx-v671 192.168.1.102 (api jest).Sterownie on/off, sterowanie głośność (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...).
+- [x] Dodac sterowanie amplitunerem yamaha rx-v671 192.168.1.102 (api jest).Sterowanie on/off, sterowanie głośnością (suwak), wybór wejścia (hdmi1,,..., tuner, v-aux,...).
   - Aplet sterowania w oddzielnym oknie w stylu okna harmonogramów 
   - Możliwość załączenia i wyłączenia za pomocą harmonogramu (wybór jakie wejście ma użyć przy uruchomieniu, nastawa głośność). Dodanie nowego pliku py do services.
   - Możliwość uruchamiania amplitunera za pomocą scen (wybór wejścia, nastawa głośność).
   - Dodaj możliwość nastawienia głośność przy starcie dla harmonogramu.
   - Dodaj możliwość wyboru czestotliwości radiowej jeżeli wejście jest ustawione na tuner.
-  - Jak ustawiłem w harmonogramie godzine startu i godzine stopu i włacz przy starcie. To yamha sie uruchomila ale nie wyłaczyła sie o godzinie stopu.
-  - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwość nastawienia czestotliwosci radiowej.
-  - Dla ustawionej sceny dla yamha  na przycisku pokazuje 0 urządzen 
+  - Jak ustawiłem w harmonogramie godzine startu i godzine stopu i włacz przy starcie. To Yamaha sie uruchomiła ale nie wyłączyła sie o godzinie stopu.
+  - W konfiguracji sceny dla yamaha przy wyborze wejscia na tuner dodaj możliwość nastawienia częstotliwości radiowej.
+  - Dla ustawionej sceny dla Yamaha  na przycisku pokazuje 0 urządzen 
   - Zmień limit głośność do obecnych 80%
   - W aplecie Yamaha zmien kolor dla stanu On z Zielonego na taki sam jak w przyciskach bistabilnych.
   - Nie odświeża głośność, stanu uruchomienia, wejscia jeżeli zmieniłem je za pomocą pilota.
@@ -413,9 +413,9 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - Oczywiście serwer ma ją monitorowac nie klient . Klient ma tylko ją wyświetlac. 
   
 - [x] Dodac sterowanie zmierzchowe do harmonogramów. 
-  - Chciałbym włączac i wyłączać urządzenia w zależności od wschodu i zachodu słońca.
-  -  Czyli chce np. o zachodzie słońca właczyć jakies lampy i o zachodzie wyłączyć.
-  - Trzeba dodać jeszcze w miniutach przesunięcie +/-, właczenia i wyłaczenia tych urządzeń.
+  - Chciałbym włączać i wyłączać urządzenia w zależności od wschodu i zachodu słońca.
+  - Czyli chcę np. o zachodzie słońca włączyć jakieś lampy i o zachodzie wyłączyć.
+  - Trzeba dodać jeszcze w minutach przesunięcie +/-, włączenia i wyłączenia tych urządzeń.
   
 - [ ] Na serwerze na stronie "Edytuj Device" i "Dodaj nowe urządzenie". Wartosci pola wyboru "Model kontrolera" przesunąc na pole "Nazwa kontrolera" (usunąc urządzenia marki Tuya). A model kontrolera ma być też polem wyboru ale z wartosciami: Fatek PLC, BleBox, Yeelight. 
 - [ ] Na stronie konfiguracji na serwerze dodac dodatkowe przełaczniki toggle odnośnie urządzeń jakie są używane w domu. Dotyczy to urządzeń wpisanych do pola wyboru "Model kontrolera" czyli urządzeń Fatek PLC, BleBox, Yeelight.
@@ -432,14 +432,13 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x]  Dodać możliwość zadania jasności dla lamp z tą możliwością (dimmer), przy tworzeniu harmonogramu, scen i akcji.
 - [x]  Dla serwera:
   - [x]  Dla protokou modbus ustaw domyślnie port 502
-  - [x]  Daj domyslne sortowanie tabeli device po ID. I jak zmienie te sortowanie to jak odswierze strone to aby pamietało ostanie sortowanie.
+  domyślne sortowanie tabeli device po ID. I jak zmienię to sortowanie, to jak odświeżę stronę, aby pamiętało ostatnie sortowanie.
   - [x]  Dla urządzeń takich jak czujniki temperatury dać możliwość skalowania czytanej wartości. Jeśli odczyt zwraca 1234, na dashboardzie można wyświetlić 1.234, 123.4 lub 12.34. Dodać nowy typ odpowiedni do czytania nie tylko czujników temperatury, ale np. wartości z mierników energii, parametrów fotowoltaiki i innych wartości liczbowych. Dodać też skalowanie odczytanych lub zadanych wartości oraz możliwość wczytywania wartości do urządzeń z poziomu dashboardu.
 - [x]  Na serwerze:
     - [x]  Dodac na stronie Device tabela dodatkowa kolumne do zaznaczanie czy dane urządzenie jest uruchomione czy też nie. Dawało by to możliwosc blokady odczytu i sterowania na wypadek serwisu.
-    - [x]  Dodaj wszyskie pola dla urządzeń w exporcie i imporcie plików excela. Teraz jes tam taka kolumna meta i capabilities, które posiadają wazne ustawienia a nie można ich łatwo edytowac z poziomu excela. 
-- [x] Na serwerze dodać możliwość eksportu i importu backupu wszystkich danych dotyczących danego domu: adresy, amplitunery, urządzenia, konfiguracja, sceny, akcje, grupy, harmonogramy, pomieszczenia itd. Na wypadek reorganizacji bazy danych system powinien informować o błędach w imporcie i, jeśli to możliwe, pomijać problemy. Miałem problem na RPi, bo struktura bazy danych się zmieniła po `git pull` i program nie wystartował; dopiero po usunięciu bazy danych serwer i klient uruchomiły się ponownie.
+    - [x]  Dodaj wszystkie pola dla urządzeń w eksporcie i imporcie plików Excela. Teraz jest tam taka kolumna meta i capabilities, które posiadają ważne ustawienia, a nie można ich łatwo edytować z poziomu Excela.- [x] Na serwerze dodać możliwość eksportu i importu backupu wszystkich danych dotyczących danego domu: adresy, amplitunery, urządzenia, konfiguracja, sceny, akcje, grupy, harmonogramy, pomieszczenia itd. Na wypadek reorganizacji bazy danych system powinien informować o błędach w imporcie i, jeśli to możliwe, pomijać problemy. Miałem problem na RPi, bo struktura bazy danych się zmieniła po `git pull` i program nie wystartował; dopiero po usunięciu bazy danych serwer i klient uruchomiły się ponownie.
 
-- [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawiniac na innych komputrach kodu projektu.
+- [ ] Zrobienie wersji instalacyjnej projektu. Tak aby nie ujawniać na innych komputerach kodu projektu.
 
 - [x] Na kliencie wyświetlanie czasu lokalnego dla "Ostatnia synchronizacja"
 - [x] Na kliencie i serwerze. 
@@ -453,9 +452,9 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [x] Możliwość przypomnienia hasła emailem.
   - [x] możliwość zmiany hasła.
   
-- [x] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik w domie.
+- [x] Przy tworzeniu i edycji użytkownika user (tylko admin), potrzeba zaznaczac jakie prawa ma ten użytkownik w domu.
 
-- [x] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w klięcie. Możliwość edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
+- [x] Na serwerze dodac taką samą funkcjonalność tworzenia harmonogramu jaka jest w kliencie. Możliwość edycji jasności dla żarówek dimmmer i mozliwosc uruchomienia amplitunera.
 - [x] Na serwerze zrobic  domyślne sortowanie po ID we wszystkich tabelach. I zrobic poprawne sortowanie  rosnące i malejące dla kazdej kolumny we wszystkich tabelach.
 - [x] Dasz rade sterowac urządzeniem takim jak Odtwarzacz multimedialny 4K XIAOMI MI Box S (192.168.1.97). Chodzi mi sterowanie typy wł/wył, zwiększanie i zmniejszanie głośność.?
   - [x]  Jezeli tak to dodaj dodawanie jego  na strone serwera  na strone Amplitunera.
@@ -464,3 +463,4 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x]  Poprawic wyswietlanie pól na stronie dodania i edycji harmonogramu. Chodzi o wyświetlanie na ekranie laptopa. Chce aby Wyzwalacz Start byl po lewej a Wyzwalacz Stop był po prawej. Oczywiscie nie dotyczy to wyswietlania na ekranie smartfona , gdzie pola musza być jedna pod drugą.
 - [x]  POprawic wygląd szerokich tabel na ekranie telefonu komórkowego. Tabele wychodzi poza pole przeznaczone na tabele. Trzeba rozszerzyć te pole.
 - [x]  Dodac dla harmonogramów wyzwalanie jednorazowe (bez godziny stopu). Np włącz o jakiejś godzinie lub wyłącz.
+- [ ]  Możesz przystosowac panel akcji (automatyzacji) do tego aby działał też nie tylko na stany urządzen i temperatury, ale także na stany wartości z mierników.? Dla przykłądu jezli miernik zmierzy moc większą lub mniejsza od zadanej to ma właczyć lub wyłączyć urządzenie. Zmiana i na serwerze i na kliencie.  
