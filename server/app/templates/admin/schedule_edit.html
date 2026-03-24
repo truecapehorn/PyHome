@@ -134,7 +134,7 @@
                 {% endfor %}
               </select>
             </label>
-            {% set vol_pct = ya.volume if ya and ya.volume is not none else 30 %}
+            {% set vol_pct = [0, [80, (((ya.volume + 800) / 9.6) | round | int)] | min] | max if ya and ya.volume is not none else 30 %}
             <label style="display:flex;align-items:center;gap:.4rem;font-size:.85em;">
               Głośność (0–80%)
               <input type="range" name="yamaha_vol_{{ amp.id }}" min="0" max="80" value="{{ vol_pct }}" style="width:110px"

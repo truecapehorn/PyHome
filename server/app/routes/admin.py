@@ -598,7 +598,8 @@ def create_schedule():
         amp_id = int(amp_id_str)
         power = request.form.get(f"yamaha_power_{amp_id}", "on")
         input_src = request.form.get(f"yamaha_input_{amp_id}", "HDMI1")
-        volume = request.form.get(f"yamaha_vol_{amp_id}", type=int)
+        vol_pct = request.form.get(f"yamaha_vol_{amp_id}", type=int) or 30
+        volume = round((-800 + 9.6 * vol_pct) / 5) * 5  # konwersja % → API (dziesiąte dB)
         freq = request.form.get(f"yamaha_freq_{amp_id}", "").strip() or None
         db.session.add(ScheduleYamahaAction(
             schedule_id=schedule.id, amp_id=amp_id,
@@ -663,7 +664,8 @@ def update_schedule(schedule_id: int):
         amp_id = int(amp_id_str)
         power = request.form.get(f"yamaha_power_{amp_id}", "on")
         input_src = request.form.get(f"yamaha_input_{amp_id}", "HDMI1")
-        volume = request.form.get(f"yamaha_vol_{amp_id}", type=int)
+        vol_pct = request.form.get(f"yamaha_vol_{amp_id}", type=int) or 30
+        volume = round((-800 + 9.6 * vol_pct) / 5) * 5  # konwersja % → API (dziesiąte dB)
         freq = request.form.get(f"yamaha_freq_{amp_id}", "").strip() or None
         db.session.add(ScheduleYamahaAction(
             schedule_id=schedule.id, amp_id=amp_id,
