@@ -304,5 +304,6 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Client+Server] Skrypt startowy Windows (`start_system.ps1`):** dodano uruchamianie całego systemu jednym poleceniem na wzór CyberTap. Skrypt przygotowuje `.venv`, instaluje zależności, uruchamia serwer, czeka na gotowość i następnie startuje klienta.
 
 - **[Server] Usunięcie obsługi wielu domów (model Home):** Uproszczono architekturę systemu — usunięto model `Home` i wszystkie powiązane kolumny `home_id` z modeli `Room`, `User`, `Schedule`, `YamahaAmp`. Jeden serwer obsługuje teraz jedną lokalizację bezpośrednio przez obiekty `Room → Device`. Usunięto filtry „Dom" z formularzy, tabel i dashboardu klienta; panel nawigacji, backup i scheduler zostały zaktualizowane.
+- **[Server] Oddzielne interwały i cooldowny dla mierników i czujników temperatury:** Scheduler używa teraz osobnych konfigurowalnych interwałów — `sensor_log_interval` dla `temperature_sensor` i `meter_log_interval` (domyślnie 30 s) dla `analog_sensor`. Analogicznie cooldown automatyzacji jest wybierany per typ wyzwalacza: `automation_temp_cooldown` dla `temp_above/below` i `automation_meter_cooldown` (domyślnie 30 s) dla `meter_above/below`. Wszystkie cztery wartości są dostępne i opisane na stronie konfiguracji w panelu admina.
 
 *Ostatnia aktualizacja: 28 lipca 2025*
