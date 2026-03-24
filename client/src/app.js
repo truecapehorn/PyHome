@@ -575,7 +575,7 @@ function renderSensorActions(device) {
   const isWritable = isAnalog && device.meta?.modbus_area === "holding_register";
   // Czujnik ma ręczne odświeżenie pomiaru oraz kliknięcie otwiera wykres.
   let html = '';
-  if (device.type === "temperature_sensor") {
+  if (device.type === "temperature_sensor" || device.type === "analog_sensor") {
     html += `<button class="small-button sensor-chart-btn" data-device-id="${device.id}" data-device-name="${device.name}" data-action="open-chart" title="Pokaż wykres">📈</button>`;
   }
   if (isWritable) {
@@ -1912,9 +1912,12 @@ async function loadTemperatureChart() {
         : d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
     });
     const values = data.records.map((r) => r.value);
+    const unit = data.records[0]?.unit ?? "?";
+    const displayUnit = unit === "C" ? "°C" : unit;
 
     if (temperatureChart) {
       temperatureChart.data.labels = labels;
+      temperatureChart.data.datasets[0].label = `${data.device_name} (${displayUnit})`;
       temperatureChart.data.datasets[0].data = values;
       temperatureChart.update();
     } else {
@@ -1923,7 +1926,7 @@ async function loadTemperatureChart() {
         data: {
           labels,
           datasets: [{
-            label: `Temperatura (°C)`,
+            label: `${data.device_name} (${displayUnit})`,
             data: values,
             borderColor: "rgba(139, 233, 253, 0.9)",
             backgroundColor: "rgba(139, 233, 253, 0.12)",
@@ -1941,7 +1944,7 @@ async function loadTemperatureChart() {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: (ctx) => `${ctx.parsed.y} °C`,
+                label: (ctx) => `${ctx.parsed.y} ${displayUnit}`,
               },
             },
           },
@@ -1951,7 +1954,7 @@ async function loadTemperatureChart() {
               grid: { color: "rgba(162, 210, 255, 0.08)" },
             },
             y: {
-              ticks: { color: "#9eb5c8", callback: (v) => `${v}°C` },
+              ticks: { color: "#9eb5c8", callback: (v) => `${v} ${displayUnit}` },
               grid: { color: "rgba(162, 210, 255, 0.08)" },
             },
           },
