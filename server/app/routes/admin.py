@@ -988,8 +988,10 @@ def config_page():
         return cfg
 
     # --- Czasy / interwały ---
-    sensor_log_cfg       = _ensure("sensor_log_interval",        "5",    "Czas logowania czujników (s)")
+    sensor_log_cfg       = _ensure("sensor_log_interval",        "5",    "Czas logowania czujników temperatury (s)")
+    meter_log_cfg        = _ensure("meter_log_interval",         "30",   "Czas odpytywania mierników analogowych (s)")
     cooldown_cfg         = _ensure("automation_temp_cooldown",    "300",  "Cooldown akcji temperaturowych (s)")
+    meter_cooldown_cfg   = _ensure("automation_meter_cooldown",   "30",   "Cooldown akcji miernikowych (s)")
     device_poll_cfg      = _ensure("device_state_poll_interval",  "2",   "Interwał pollingu urządzeń (s)")
     weather_poll_cfg     = _ensure("weather_poll_interval",      "1800", "Interwał odświeżania pogody (s)")
     dashboard_logs_cfg   = _ensure("dashboard_logs_limit",        "12",  "Ilość logów na dashboardzie")
@@ -1014,11 +1016,13 @@ def config_page():
     if request.method == "POST":
         # Pola numeryczne: (klucz formularza, obiekt Config, minimum)
         numeric_fields = [
-            ("sensor_log_interval",       sensor_log_cfg,     1),
-            ("automation_temp_cooldown",  cooldown_cfg,       0),
-            ("device_state_poll_interval", device_poll_cfg,   1),
-            ("weather_poll_interval",     weather_poll_cfg,   60),
-            ("dashboard_logs_limit",      dashboard_logs_cfg, 1),
+            ("sensor_log_interval",        sensor_log_cfg,      1),
+            ("meter_log_interval",         meter_log_cfg,       1),
+            ("automation_temp_cooldown",   cooldown_cfg,        0),
+            ("automation_meter_cooldown",  meter_cooldown_cfg,  0),
+            ("device_state_poll_interval", device_poll_cfg,     1),
+            ("weather_poll_interval",      weather_poll_cfg,    60),
+            ("dashboard_logs_limit",       dashboard_logs_cfg,  1),
         ]
         for field_name, cfg_obj, min_val in numeric_fields:
             raw = request.form.get(field_name, "").strip()
@@ -1057,7 +1061,9 @@ def config_page():
     return render_template(
         "admin/config.html",
         sensor_log_cfg=sensor_log_cfg,
+        meter_log_cfg=meter_log_cfg,
         cooldown_cfg=cooldown_cfg,
+        meter_cooldown_cfg=meter_cooldown_cfg,
         device_poll_cfg=device_poll_cfg,
         weather_poll_cfg=weather_poll_cfg,
         dashboard_logs_cfg=dashboard_logs_cfg,

@@ -75,8 +75,11 @@ def _temperature_logger_loop(app) -> None:
         with app.app_context():
             _log_sensor_temperatures()
             from ..models import Config
-            cfg = Config.query.filter_by(key="sensor_log_interval").first()
-            sleep_s = int(cfg.value) if cfg and cfg.value.isdigit() else 5
+            temp_cfg   = Config.query.filter_by(key="sensor_log_interval").first()
+            meter_cfg  = Config.query.filter_by(key="meter_log_interval").first()
+            temp_s  = int(temp_cfg.value)  if temp_cfg  and temp_cfg.value.isdigit()  else 5
+            meter_s = int(meter_cfg.value) if meter_cfg and meter_cfg.value.isdigit() else 30
+            sleep_s = max(1, min(temp_s, meter_s))
         socketio.sleep(sleep_s)
 
 
@@ -146,13 +149,16 @@ def _log_sensor_temperatures() -> None:
     from .device_service import create_device_error_log
     now = datetime.utcnow()
     sensors = Device.query.filter(Device.type.in_(("temperature_sensor", "analog_sensor"))).all()
-    config = Config.query.filter_by(key="sensor_log_interval").first()
-    interval = int(config.value) if config and config.value.isdigit() else 5
+    temp_config  = Config.query.filter_by(key="sensor_log_interval").first()
+    meter_config = Config.query.filter_by(key="meter_log_interval").first()
+    temp_interval  = int(temp_config.value)  if temp_config  and temp_config.value.isdigit()  else 5
+    meter_interval = int(meter_config.value) if meter_config and meter_config.value.isdigit() else 30
     mode = _app.config.get("DEVICE_BRIDGE_MODE", "mock")
     for sensor in sensors:
         # Pomijaj czujniki wyłączone (tryb serwisowy)
         if not getattr(sensor, "enabled", True):
             continue
+        interval = meter_interval if sensor.type == "analog_sensor" else temp_interval
         last_time = _last_temp_log.get(sensor.id)
         if last_time is not None and (now - last_time).total_seconds() < interval:
             continue

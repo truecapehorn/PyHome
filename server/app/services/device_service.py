@@ -765,10 +765,16 @@ def build_automation_payload(auto: Automation) -> dict:
 
 # Domyślny cooldown dla wyzwalaczy temperaturowych (fallback gdy brak wpisu w Config)
 _TEMP_TRIGGER_COOLDOWN_DEFAULT = 300
+# Domyślny cooldown dla wyzwalaczy miernikowych (fallback gdy brak wpisu w Config)
+_METER_TRIGGER_COOLDOWN_DEFAULT = 30
 
 
 def _get_temp_cooldown() -> int:
     return _get_config_int("automation_temp_cooldown", _TEMP_TRIGGER_COOLDOWN_DEFAULT)
+
+
+def _get_meter_cooldown() -> int:
+    return _get_config_int("automation_meter_cooldown", _METER_TRIGGER_COOLDOWN_DEFAULT)
 
 
 def evaluate_automations_for_device(device: Device) -> None:
@@ -818,10 +824,13 @@ def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
     if auto.trigger_value is None:
         return False
 
-    # Sprawdz cooldown
+    # Wybierz właściwy cooldown: miernik lub temperatura
+    is_meter = auto.trigger_type in ("meter_above", "meter_below")
+    cooldown = _get_meter_cooldown() if is_meter else _get_temp_cooldown()
+
     if auto.last_triggered_at:
         elapsed = (datetime.utcnow() - auto.last_triggered_at).total_seconds()
-        if elapsed < _get_temp_cooldown():
+        if elapsed < cooldown:
             return False
 
     if auto.trigger_type in ("temp_above", "meter_above") and temperature > auto.trigger_value:
@@ -841,16 +850,33 @@ def _fire_automation(auto: Automation) -> None:
 
     for action in actions:
         target_device = action.device
-        if not target_device or target_device.type in ("temperature_sensor", "analog_sensor"):
+        # Log why akcja może być pominięta
+        if not target_device:
+            current_app.logger.warning(
+                "[Akcja] '%s' → pomijam akcję id=%s: brak urządzenia docelowego (device_id=%s)",
+                auto.name, getattr(action, 'id', None), getattr(action, 'device_id', None),
+            )
             continue
+        if target_device.type in ("temperature_sensor", "analog_sensor"):
+            current_app.logger.info(
+                "[Akcja] '%s' → pomijam akcję id=%s dla czujnika '%s' (typ=%s)",
+                auto.name, getattr(action, 'id', None), target_device.name, target_device.type,
+            )
+            continue
+
+        # Przed wykonaniem — zarejestruj szczegóły akcji
+        current_app.logger.info(
+            "[Akcja] '%s' → wykonywanie akcji id=%s: urządzenie '%s' (id=%s) -> %s",
+            auto.name, getattr(action, 'id', None), target_device.name, target_device.id, action.target_state,
+        )
         try:
             control_device(target_device, "set_state", action.target_state, source="automation")
             current_app.logger.info(
-                "[Akcja] '%s' → urządzenie '%s' ustawione na '%s'",
-                auto.name, target_device.name, action.target_state,
+                "[Akcja] '%s' → OK akcja id=%s: urządzenie '%s' ustawione na '%s'",
+                auto.name, getattr(action, 'id', None), target_device.name, action.target_state,
             )
         except Exception as exc:
             current_app.logger.warning(
-                "[Akcja] '%s' → BŁĄD urządzenia '%s': %s",
-                auto.name, target_device.name, exc,
+                "[Akcja] '%s' → BŁĄD akcji id=%s urządzenia '%s': %s",
+                auto.name, getattr(action, 'id', None), target_device.name, exc,
             )

@@ -65,7 +65,16 @@
         <input type="number" min="1" name="sensor_log_interval" id="sensor_log_interval" value="{{ sensor_log_cfg.value }}" required>
         <span class="cfg-unit">sek</span>
       </div>
-      <small>Jak często zapisywana jest temperatura z czujników.</small>
+      <small>Jak często odczytywana i zapisywana jest wartość z czujników <strong>temperatury</strong> (typ: temperature_sensor). Bezpośrednio wpływa na gęstość historii pomiarów.</small>
+    </div>
+
+    <div class="cfg-row">
+      <label for="meter_log_interval">Odpytywanie mierników analogowych</label>
+      <div class="cfg-input">
+        <input type="number" min="1" name="meter_log_interval" id="meter_log_interval" value="{{ meter_log_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Jak często odczytywana i zapisywana jest wartość z <strong>mierników analogowych</strong> (typ: analog_sensor, np. miernik mocy, natężenia). Może być krótszy niż dla temperatury, bo wartości zmieniają się szybciej.</small>
     </div>
 
     <div class="cfg-row">
@@ -92,7 +101,16 @@
         <input type="number" min="0" name="automation_temp_cooldown" id="automation_temp_cooldown" value="{{ cooldown_cfg.value }}" required>
         <span class="cfg-unit">sek</span>
       </div>
-      <small>Minimalny czas między kolejnymi wyzwoleniami tej samej akcji. 0 = brak.</small>
+      <small>Minimalny czas między kolejnymi wyzwoleniami tej samej akcji z wyzwalaczem <strong>temperatura powyżej/poniżej</strong>. Zapobiega wielokrotnemu włączaniu/wyłączaniu gdy temperatura oscyluje wokół progu. 0 = brak zwłoki.</small>
+    </div>
+
+    <div class="cfg-row">
+      <label for="automation_meter_cooldown">Cooldown akcji miernikowych</label>
+      <div class="cfg-input">
+        <input type="number" min="0" name="automation_meter_cooldown" id="automation_meter_cooldown" value="{{ meter_cooldown_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Minimalny czas między kolejnymi wyzwoleniami tej samej akcji z wyzwalaczem <strong>wartość miernika powyżej/poniżej</strong>. Zazwyczaj krótszy niż cooldown temperatury, bo mierniki (np. moc) reagują szybciej. 0 = brak zwłoki.</small>
     </div>
 
     <!-- ===== Limity ===== -->
