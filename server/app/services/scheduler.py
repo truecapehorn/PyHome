@@ -7,6 +7,7 @@ from flask import current_app
 from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
 from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions, build_yamaha_payload, evaluate_automations_for_temperature
+from . import comm_logger
 
 
 _started = False
@@ -280,20 +281,35 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
         return
 
     current_app.logger.info("Uruchomienie harmonogramu %s -> %s", schedule.name, state)
+    comm_logger.log_sched_run(schedule.name, state, time_label)
+
     for link in schedule.devices:
-        if state == "on" and link.target_brightness is not None:
-            control_device(link.device, "set_brightness", str(link.target_brightness), source=f"schedule:{schedule.name}")
-        else:
-            control_device(link.device, "set_state", state, source=f"schedule:{schedule.name}")
+        action_desc = f"brightness={link.target_brightness}%" if (state == "on" and link.target_brightness is not None) else state
+        try:
+            if state == "on" and link.target_brightness is not None:
+                control_device(link.device, "set_brightness", str(link.target_brightness), source=f"schedule:{schedule.name}")
+            else:
+                control_device(link.device, "set_state", state, source=f"schedule:{schedule.name}")
+            comm_logger.log_sched_device_ok(schedule.name, link.device.name, action_desc)
+        except Exception as exc:
+            current_app.logger.warning("[Schedule] Błąd urządzenia '%s': %s", link.device.name, exc)
+            comm_logger.log_sched_device_err(schedule.name, link.device.name, exc)
 
     if state == "on":
         for scene_link in schedule.scenes:
-            activate_scene(scene_link.scene, source=f"schedule:{schedule.name}:scene")
+            try:
+                activate_scene(scene_link.scene, source=f"schedule:{schedule.name}:scene")
+                comm_logger.log_sched_scene_ok(schedule.name, scene_link.scene.name)
+            except Exception as exc:
+                current_app.logger.warning("[Schedule] Błąd sceny '%s': %s", scene_link.scene.name, exc)
+                comm_logger.log_sched_device_err(schedule.name, f"scena:{scene_link.scene.name}", exc)
 
     # Akcje Yamaha — na start uruchamiamy skonfigurowane akcje,
     # na stop wyłączamy każdy amplituner ustawiony w tym harmonogramie.
     if state == "on":
         _execute_yamaha_actions(schedule.yamaha_actions, source=f"schedule:{schedule.name}")
+        for ya in schedule.yamaha_actions:
+            comm_logger.log_sched_yamaha_ok(schedule.name, ya.amp.name, "konfiguracja")
     else:
         from . import yamaha as ym_svc
         for action in schedule.yamaha_actions:
@@ -305,10 +321,12 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
                 amp.last_power = "standby"
                 db.session.commit()
                 socketio.emit("yamaha:update", build_yamaha_payload(amp))
+                comm_logger.log_sched_yamaha_ok(schedule.name, amp.name, "standby")
             except Exception as exc:
                 current_app.logger.warning(
                     "[Yamaha] Błąd stopu dla %s: %s", amp.name, exc
                 )
+                comm_logger.log_sched_yamaha_err(schedule.name, amp.name, exc)
 
     _executed[marker] = datetime.now()
 

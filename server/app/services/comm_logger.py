@@ -172,3 +172,59 @@ def log_auto_cooldown(auto_name: str, elapsed: float, cooldown: float) -> None:
         "COOLDOWN| %-35s | elapsed=%.0fs < cooldown=%.0fs",
         auto_name, elapsed, cooldown,
     )
+
+
+# ---------------------------------------------------------------------------
+# Harmonogramy — server/logs/schedule.log
+# ---------------------------------------------------------------------------
+
+def _sched_logger() -> logging.Logger:
+    return _ensure_logger("schedule")
+
+
+def log_sched_run(schedule_name: str, state: str, time_label: str) -> None:
+    """Uruchomienie harmonogramu (start lub stop)."""
+    _sched_logger().info(
+        "RUN     | %-35s | %s | stan: %s",
+        schedule_name, time_label, state,
+    )
+
+
+def log_sched_device_ok(schedule_name: str, device_name: str, action: str) -> None:
+    """Urządzenie w harmonogramie wykonane pomyślnie."""
+    _sched_logger().info(
+        "DEVICE  | %-35s | %-30s | %s",
+        schedule_name, device_name, action,
+    )
+
+
+def log_sched_device_err(schedule_name: str, device_name: str, error) -> None:
+    """Błąd wykonania akcji dla urządzenia w harmonogramie."""
+    _sched_logger().error(
+        "ERROR   | %-35s | %-30s | %s",
+        schedule_name, device_name, error,
+    )
+
+
+def log_sched_scene_ok(schedule_name: str, scene_name: str) -> None:
+    """Scena uruchomiona przez harmonogram."""
+    _sched_logger().info(
+        "SCENE   | %-35s | %s",
+        schedule_name, scene_name,
+    )
+
+
+def log_sched_yamaha_ok(schedule_name: str, amp_name: str, action: str) -> None:
+    """Amplituner Yamaha obsłużony przez harmonogram."""
+    _sched_logger().info(
+        "YAMAHA  | %-35s | %-30s | %s",
+        schedule_name, amp_name, action,
+    )
+
+
+def log_sched_yamaha_err(schedule_name: str, amp_name: str, error) -> None:
+    """Błąd obsługi amplitunera Yamaha w harmonogramie."""
+    _sched_logger().error(
+        "YAMAHA  | %-35s | %-30s | ERR: %s",
+        schedule_name, amp_name, error,
+    )
