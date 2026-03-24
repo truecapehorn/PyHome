@@ -1068,7 +1068,7 @@ def config_page():
         weather_poll_cfg=weather_poll_cfg,
         dashboard_logs_cfg=dashboard_logs_cfg,
         yamaha_max_vol_cfg=yamaha_max_vol_cfg,
-        yamaha_max_vol_db=round(-80 + 0.96 * (int(yamaha_max_vol_cfg.value) if yamaha_max_vol_cfg.value.isdigit() else 80), 1),
+        yamaha_max_vol_db=int(round(-80 + 0.96 * (int(yamaha_max_vol_cfg.value) if yamaha_max_vol_cfg.value.isdigit() else 80))),
         yamaha_cfg=yamaha_cfg,
         mibox_cfg=mibox_cfg,
         blebox_cfg=blebox_cfg,
