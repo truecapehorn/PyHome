@@ -457,7 +457,7 @@ def sync_live_device_states() -> dict:
             "stats": build_dashboard_payload()["stats"],
         }
 
-    devices = Device.query.filter(Device.type != "temperature_sensor").all()
+    devices = Device.query.filter(Device.type.notin_(("temperature_sensor", "analog_sensor"))).all()
     updated_devices: list[Device] = []
     failures: list[dict] = []
 
