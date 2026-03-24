@@ -803,10 +803,9 @@ def evaluate_automations_for_temperature(device: Device, temperature: float) -> 
             is_meter = auto.trigger_type in ("meter_above", "meter_below")
             typ_pl = "powyżej" if auto.trigger_type in ("temp_above", "meter_above") else "poniżej"
             unit_label = (device.meta or {}).get("value_unit", "°C" if not is_meter else "") if not is_meter else (device.meta or {}).get("value_unit", "")
-            current_app.logger.info(
-                "[Akcja] Wyzwolono '%s': czujnik '%s' = %.1f%s (próg: %s %.1f)",
-                auto.name, device.name, temperature, unit_label, typ_pl, auto.trigger_value or 0,
-            )
+            trigger_desc = f"czujnik '{device.name}' = {temperature:.1f}{unit_label} (próg: {typ_pl} {auto.trigger_value or 0:.1f})"
+            current_app.logger.info("[Akcja] Wyzwolono '%s': %s", auto.name, trigger_desc)
+            comm_logger.log_auto_trigger(auto.name, trigger_desc)
             _fire_automation(auto)
 
 
@@ -831,6 +830,7 @@ def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
     if auto.last_triggered_at:
         elapsed = (datetime.utcnow() - auto.last_triggered_at).total_seconds()
         if elapsed < cooldown:
+            comm_logger.log_auto_cooldown(auto.name, elapsed, cooldown)
             return False
 
     if auto.trigger_type in ("temp_above", "meter_above") and temperature > auto.trigger_value:
@@ -852,16 +852,14 @@ def _fire_automation(auto: Automation) -> None:
         target_device = action.device
         # Log why akcja może być pominięta
         if not target_device:
-            current_app.logger.warning(
-                "[Akcja] '%s' → pomijam akcję id=%s: brak urządzenia docelowego (device_id=%s)",
-                auto.name, getattr(action, 'id', None), getattr(action, 'device_id', None),
-            )
+            reason = f"brak urządzenia docelowego (device_id={getattr(action, 'device_id', None)})"
+            current_app.logger.warning("[Akcja] '%s' → pomijam akcję id=%s: %s", auto.name, getattr(action, 'id', None), reason)
+            comm_logger.log_auto_action_skip(auto.name, getattr(action, 'id', None), reason)
             continue
         if target_device.type in ("temperature_sensor", "analog_sensor"):
-            current_app.logger.info(
-                "[Akcja] '%s' → pomijam akcję id=%s dla czujnika '%s' (typ=%s)",
-                auto.name, getattr(action, 'id', None), target_device.name, target_device.type,
-            )
+            reason = f"urządzenie docelowe '{target_device.name}' to czujnik (typ={target_device.type})"
+            current_app.logger.info("[Akcja] '%s' → pomijam akcję id=%s: %s", auto.name, getattr(action, 'id', None), reason)
+            comm_logger.log_auto_action_skip(auto.name, getattr(action, 'id', None), reason)
             continue
 
         # Przed wykonaniem — zarejestruj szczegóły akcji
@@ -875,8 +873,10 @@ def _fire_automation(auto: Automation) -> None:
                 "[Akcja] '%s' → OK akcja id=%s: urządzenie '%s' ustawione na '%s'",
                 auto.name, getattr(action, 'id', None), target_device.name, action.target_state,
             )
+            comm_logger.log_auto_action_ok(auto.name, getattr(action, 'id', None), target_device.name, action.target_state)
         except Exception as exc:
             current_app.logger.warning(
                 "[Akcja] '%s' → BŁĄD akcji id=%s urządzenia '%s': %s",
                 auto.name, getattr(action, 'id', None), target_device.name, exc,
             )
+            comm_logger.log_auto_action_err(auto.name, getattr(action, 'id', None), target_device.name, exc)

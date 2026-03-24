@@ -127,3 +127,48 @@ def log_yamaha_cmd(amp_label: str, cmd_snippet: str, response_snippet: str, ok: 
         cmd_snippet[:100],
         response_snippet[:120],
     )
+
+
+# ---------------------------------------------------------------------------
+# Automatyzacje — server/logs/automation.log
+# ---------------------------------------------------------------------------
+
+def _auto_logger() -> logging.Logger:
+    return _ensure_logger("automation")
+
+
+def log_auto_trigger(auto_name: str, trigger_desc: str) -> None:
+    """Wyzwolenie automatyzacji (warunek spełniony)."""
+    _auto_logger().info("TRIGGER | %-35s | %s", auto_name, trigger_desc)
+
+
+def log_auto_action_ok(auto_name: str, action_id, device_name: str, target_state: str) -> None:
+    """Akcja wykonana pomyślnie."""
+    _auto_logger().info(
+        "ACTION  | %-35s | akcja id=%-4s | %s -> %s",
+        auto_name, action_id, device_name, target_state,
+    )
+
+
+def log_auto_action_skip(auto_name: str, action_id, reason: str) -> None:
+    """Akcja pominięta (brak urządzenia, czujnik itp.)."""
+    _auto_logger().warning(
+        "SKIP    | %-35s | akcja id=%-4s | %s",
+        auto_name, action_id, reason,
+    )
+
+
+def log_auto_action_err(auto_name: str, action_id, device_name: str, error) -> None:
+    """Błąd wykonania akcji."""
+    _auto_logger().error(
+        "ERROR   | %-35s | akcja id=%-4s | %s | %s",
+        auto_name, action_id, device_name, error,
+    )
+
+
+def log_auto_cooldown(auto_name: str, elapsed: float, cooldown: float) -> None:
+    """Automatyzacja zablokowana przez cooldown."""
+    _auto_logger().debug(
+        "COOLDOWN| %-35s | elapsed=%.0fs < cooldown=%.0fs",
+        auto_name, elapsed, cooldown,
+    )
