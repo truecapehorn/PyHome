@@ -568,9 +568,17 @@ def _execute_yamaha_actions(actions, source: str) -> list:
             mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
             if mode == "live":
                 if action.power == "on":
+                    # Ustaw głośność PRZED włączeniem – amp w network standby akceptuje HTTP.
+                    # Dzięki temu uruchamia się już z właściwą głośnością, a nie ostatnią zapisaną.
+                    if action.volume is not None:
+                        try:
+                            yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
+                        except Exception:
+                            pass  # amp może być w głębokim standby bez sieci – ignoruj
                     yamaha_service.set_power(amp, "on")
-                    time.sleep(3.0)  # poczekaj na gotowość amplitunera po włączeniu
-                    yamaha_service.set_mute(amp, True)  # wycisz od razu – amp startuje na starej głośności
+                    time.sleep(3.0)  # poczekaj na pełną gotowość amplitunera po włączeniu
+                    # Wymuś głośność ponownie po boot + wycisz na czas przełączania wejścia
+                    yamaha_service.set_mute(amp, True)
                     if action.volume is not None:
                         yamaha_service.set_volume(amp, yamaha_service._api_to_pct(action.volume))
                     if action.input:
@@ -578,7 +586,7 @@ def _execute_yamaha_actions(actions, source: str) -> list:
                         if action.input == "TUNER" and getattr(action, "tuner_freq", None):
                             time.sleep(1.5)  # poczekaj na przełączenie wejścia TUNER
                             yamaha_service.set_tuner_freq(amp, action.tuner_freq)
-                    yamaha_service.set_mute(amp, False)  # odkryj po ustawieniu głośności i wejścia
+                    yamaha_service.set_mute(amp, False)
                 else:
                     yamaha_service.set_power(amp, "standby")
             # Aktualizuj last_* w bazie niezależnie od trybu
