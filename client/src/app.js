@@ -296,7 +296,10 @@ document.getElementById("automation-editor-form").addEventListener("submit", asy
 // Pokaż/ukryj pole wartości progowej w zależności od typu wyzwalacza.
 document.getElementById("automation-trigger-type").addEventListener("change", (e) => {
   const isTemp = e.target.value === "temp_above" || e.target.value === "temp_below";
-  document.getElementById("automation-trigger-value-group").hidden = !isTemp;
+  const isMeter = e.target.value === "meter_above" || e.target.value === "meter_below";
+  document.getElementById("automation-trigger-value-group").hidden = !(isTemp || isMeter);
+  const label = document.getElementById("automation-trigger-value-label");
+  if (label) label.textContent = isTemp ? "Wartość progowa (°C)" : "Wartość progowa";
 });
 
 // Przyciski zakresu wykresu temperatury.
@@ -2576,6 +2579,8 @@ const TRIGGER_LABELS = {
   device_off: "Urządzenie wyłączone",
   temp_above: "Temp. >",
   temp_below: "Temp. <",
+  meter_above: "Miernik >",
+  meter_below: "Miernik <",
 };
 
 function renderAutomations() {
@@ -2585,7 +2590,10 @@ function renderAutomations() {
     : state.automations.map((auto) => {
         const triggerLabel = TRIGGER_LABELS[auto.trigger_type] || auto.trigger_type;
         const valueStr = (auto.trigger_type === "temp_above" || auto.trigger_type === "temp_below")
-          ? ` ${auto.trigger_value ?? ""}°C` : "";
+          ? ` ${auto.trigger_value ?? ""}°C`
+          : (auto.trigger_type === "meter_above" || auto.trigger_type === "meter_below")
+            ? ` ${auto.trigger_value ?? ""}`
+            : "";
         const actionsStr = (auto.actions || []).map((a) => `${a.device_name || "?"} → ${a.target_state === "on" ? "wł." : "wył."}`).join(", ");
         return `
         <div class="scene-row">
@@ -2658,7 +2666,10 @@ async function openAutomationEditor(autoId) {
 
   // Pokaż/ukryj pole wartości progowej
   const isTemp = triggerTypeSelect.value === "temp_above" || triggerTypeSelect.value === "temp_below";
-  triggerValueGroup.hidden = !isTemp;
+  const isMeter = triggerTypeSelect.value === "meter_above" || triggerTypeSelect.value === "meter_below";
+  triggerValueGroup.hidden = !(isTemp || isMeter);
+  const triggerValueLabel = document.getElementById("automation-trigger-value-label");
+  if (triggerValueLabel) triggerValueLabel.textContent = isTemp ? "Wartość progowa (°C)" : "Wartość progowa";
 
   // Wypełnij listę urządzeń docelowych (akcje) z osobnym selectem on/off
   actionsListEl.innerHTML = allDevices
@@ -2707,7 +2718,7 @@ async function saveAutomationFromForm() {
   const isEnabled = document.getElementById("automation-editor-enabled").checked;
   const triggerType = document.getElementById("automation-trigger-type").value;
   const triggerDeviceId = Number(document.getElementById("automation-trigger-device").value);
-  const triggerValue = (triggerType === "temp_above" || triggerType === "temp_below")
+  const triggerValue = (triggerType === "temp_above" || triggerType === "temp_below" || triggerType === "meter_above" || triggerType === "meter_below")
     ? parseFloat(document.getElementById("automation-trigger-value").value) : null;
 
   const checkedDevices = Array.from(document.querySelectorAll("#automation-actions-list input[type=checkbox]:checked"));

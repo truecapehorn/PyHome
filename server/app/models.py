@@ -331,11 +331,11 @@ class Automation(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     is_enabled = db.Column(db.Boolean, default=True, nullable=False)
-    # Typ wyzwalacza: device_on, device_off, temp_above, temp_below
+    # Typ wyzwalacza: device_on, device_off, temp_above, temp_below, meter_above, meter_below
     trigger_type = db.Column(db.String(30), nullable=False)
     # Urządzenie-wyzwalacz (źródło zdarzenia)
     trigger_device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
-    # Wartość progowa (dla temperature triggers), np. 22.5
+    # Wartość progowa (dla temperature/meter triggers), np. 22.5
     trigger_value = db.Column(db.Float, nullable=True)
     # Ostatnie wyzwolenie (anty-oscylacja dla temperatury)
     last_triggered_at = db.Column(db.DateTime, nullable=True)

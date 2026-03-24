@@ -17,7 +17,7 @@
     </label>
 
     <label><span>Typ wyzwalacza</span>
-      <select name="trigger_type" id="trigger_type" onchange="document.getElementById('trigger_value_row').style.display = (this.value==='temp_above'||this.value==='temp_below') ? '' : 'none';">
+      <select name="trigger_type" id="trigger_type" onchange="updateTriggerValue()">
         {% for value, label in trigger_types %}
         <option value="{{ value }}" {% if auto.trigger_type == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
@@ -32,7 +32,7 @@
       </select>
     </label>
 
-    <label id="trigger_value_row" style="{{ '' if auto.trigger_type in ('temp_above', 'temp_below') else 'display:none;' }}"><span>Wartość progowa (°C)</span><input type="number" name="trigger_value" step="0.5" value="{{ auto.trigger_value if auto.trigger_value is not none else 22 }}"></label>
+    <label id="trigger_value_row" style="{{ '' if auto.trigger_type in ('temp_above', 'temp_below', 'meter_above', 'meter_below') else 'display:none;' }}"><span id="trigger_value_label">{{ 'Wartość progowa (°C)' if auto.trigger_type in ('temp_above', 'temp_below') else 'Wartość progowa' }}</span><input type="number" name="trigger_value" step="0.5" value="{{ auto.trigger_value if auto.trigger_value is not none else 22 }}"></label>
 
     <div>
       <span>Urządzenia docelowe (akcje)</span>
@@ -56,11 +56,18 @@
 
 <script>
   (() => {
+    function updateTriggerValue() {
+      const triggerType = document.getElementById("trigger_type");
+      const triggerValueRow = document.getElementById("trigger_value_row");
+      const triggerValueLabel = document.getElementById("trigger_value_label");
+      const isTemp = triggerType.value === 'temp_above' || triggerType.value === 'temp_below';
+      const isMeter = triggerType.value === 'meter_above' || triggerType.value === 'meter_below';
+      triggerValueRow.style.display = (isTemp || isMeter) ? '' : 'none';
+      triggerValueLabel.textContent = isTemp ? 'Wartość progowa (°C)' : 'Wartość progowa';
+    }
+    window.updateTriggerValue = updateTriggerValue;
     const triggerType = document.getElementById("trigger_type");
-    const triggerValueRow = document.getElementById("trigger_value_row");
-    if (triggerType) triggerType.addEventListener("change", () => {
-      triggerValueRow.style.display = (triggerType.value === 'temp_above' || triggerType.value === 'temp_below') ? '' : 'none';
-    });
+    if (triggerType) triggerType.addEventListener("change", updateTriggerValue);
   })();
 </script>
 {% endblock %}

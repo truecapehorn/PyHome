@@ -386,6 +386,8 @@
                   <option value="device_off">Urządzenie wyłączone</option>
                   <option value="temp_above">Temperatura większa niż</option>
                   <option value="temp_below">Temperatura mniejsza niż</option>
+                  <option value="meter_above">Wartość miernika większa niż</option>
+                  <option value="meter_below">Wartość miernika mniejsza niż</option>
                 </select>
               </div>
               <div class="form-group">
@@ -394,7 +396,7 @@
               </div>
             </div>
             <div class="form-group" id="automation-trigger-value-group" hidden>
-              <label for="automation-trigger-value">Wartość progowa (°C)</label>
+              <label for="automation-trigger-value" id="automation-trigger-value-label">Wartość progowa (°C)</label>
               <input type="number" id="automation-trigger-value" class="form-input" step="0.5" value="22">
             </div>
           </fieldset>

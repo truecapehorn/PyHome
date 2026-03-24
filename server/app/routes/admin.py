@@ -1216,6 +1216,8 @@ TRIGGER_TYPES = [
     ("device_off", "Urządzenie wyłączone"),
     ("temp_above", "Temperatura większa niż"),
     ("temp_below", "Temperatura mniejsza niż"),
+    ("meter_above", "Wartość miernika większa niż"),
+    ("meter_below", "Wartość miernika mniejsza niż"),
 ]
 
 @admin_bp.get("/automations")
@@ -1275,7 +1277,7 @@ def create_automation():
         name=name,
         trigger_type=trigger_type,
         trigger_device_id=trigger_device_id,
-        trigger_value=trigger_value if trigger_type in ("temp_above", "temp_below") else None,
+        trigger_value=trigger_value if trigger_type in ("temp_above", "temp_below", "meter_above", "meter_below") else None,
         is_enabled=is_enabled,
     )
     db.session.add(auto)
@@ -1314,7 +1316,7 @@ def update_automation(auto_id: int):
     auto.name = name
     auto.trigger_type = trigger_type
     auto.trigger_device_id = trigger_device_id
-    auto.trigger_value = trigger_value if trigger_type in ("temp_above", "temp_below") else None
+    auto.trigger_value = trigger_value if trigger_type in ("temp_above", "temp_below", "meter_above", "meter_below") else None
     auto.is_enabled = is_enabled
 
     AutomationAction.query.filter_by(automation_id=auto.id).delete(synchronize_session=False)

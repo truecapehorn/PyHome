@@ -28,7 +28,7 @@
         <td>{{ auto.name }}</td>
         <td>{{ auto.trigger_type }}</td>
         <td>{{ auto.trigger_device.name if auto.trigger_device else '—' }}</td>
-        <td>{{ (auto.trigger_value|string ~ ' °C') if auto.trigger_value is not none else '—' }}</td>
+        <td>{{ (auto.trigger_value|string ~ ' °C') if auto.trigger_value is not none and auto.trigger_type in ('temp_above', 'temp_below') else (auto.trigger_value|string if auto.trigger_value is not none else '—') }}</td>
         <td>{{ auto.actions|length }}</td>
         <td>{{ '✅' if auto.is_enabled else '❌' }}</td>
         <td class="action-row">

@@ -990,7 +990,7 @@ def create_automation():
         return jsonify({"error": "Nazwa jest wymagana."}), 400
 
     trigger_type = data.get("trigger_type", "")
-    if trigger_type not in {"device_on", "device_off", "temp_above", "temp_below"}:
+    if trigger_type not in {"device_on", "device_off", "temp_above", "temp_below", "meter_above", "meter_below"}:
         return jsonify({"error": "Nieprawidłowy typ wyzwalacza."}), 400
 
     trigger_device_id = data.get("trigger_device_id")
@@ -998,7 +998,7 @@ def create_automation():
         return jsonify({"error": "Urządzenie wyzwalacza jest wymagane."}), 400
 
     trigger_value = None
-    if trigger_type in {"temp_above", "temp_below"}:
+    if trigger_type in {"temp_above", "temp_below", "meter_above", "meter_below"}:
         try:
             trigger_value = float(data.get("trigger_value", 0))
         except (TypeError, ValueError):
@@ -1037,7 +1037,7 @@ def update_automation(auto_id: int):
         return jsonify({"error": "Nazwa jest wymagana."}), 400
 
     trigger_type = data.get("trigger_type", auto.trigger_type)
-    if trigger_type not in {"device_on", "device_off", "temp_above", "temp_below"}:
+    if trigger_type not in {"device_on", "device_off", "temp_above", "temp_below", "meter_above", "meter_below"}:
         return jsonify({"error": "Nieprawidłowy typ wyzwalacza."}), 400
 
     auto.name = name
@@ -1045,7 +1045,7 @@ def update_automation(auto_id: int):
     auto.trigger_type = trigger_type
     auto.trigger_device_id = int(data.get("trigger_device_id", auto.trigger_device_id))
 
-    if trigger_type in {"temp_above", "temp_below"}:
+    if trigger_type in {"temp_above", "temp_below", "meter_above", "meter_below"}:
         try:
             auto.trigger_value = float(data.get("trigger_value", 0))
         except (TypeError, ValueError):
