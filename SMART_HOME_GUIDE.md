@@ -463,4 +463,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x]  Poprawic wyswietlanie pól na stronie dodania i edycji harmonogramu. Chodzi o wyświetlanie na ekranie laptopa. Chce aby Wyzwalacz Start byl po lewej a Wyzwalacz Stop był po prawej. Oczywiscie nie dotyczy to wyswietlania na ekranie smartfona , gdzie pola musza być jedna pod drugą.
 - [x]  POprawic wygląd szerokich tabel na ekranie telefonu komórkowego. Tabele wychodzi poza pole przeznaczone na tabele. Trzeba rozszerzyć te pole.
 - [x]  Dodac dla harmonogramów wyzwalanie jednorazowe (bez godziny stopu). Np włącz o jakiejś godzinie lub wyłącz.
-- [ ]  Możesz przystosowac panel akcji (automatyzacji) do tego aby działał też nie tylko na stany urządzen i temperatury, ale także na stany wartości z mierników.? Dla przykłądu jezli miernik zmierzy moc większą lub mniejsza od zadanej to ma właczyć lub wyłączyć urządzenie. Zmiana i na serwerze i na kliencie.  
+- [x]  Możesz przystosowac panel akcji (automatyzacji) do tego aby działał też nie tylko na stany urządzen i temperatury, ale także na stany wartości z mierników.? Dla przykłądu jezli miernik zmierzy moc większą lub mniejsza od zadanej to ma właczyć lub wyłączyć urządzenie. Zmiana i na serwerze i na kliencie.  
+- [x]  Zmien wysokość slaidera lampy typu dimmer. Chciałbym aby ten pasek miał  wysokokośc podobna do włacznika bistabilnego. Zaznacz w komentarzu gdzie tą wysokość zmieniać.  
+- [ ]  
