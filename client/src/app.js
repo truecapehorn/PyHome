@@ -591,8 +591,8 @@ function renderRelayActions(device) {
     const brightness = getRenderedBrightness(device);
     const active = device.last_state === "on";
     const fillWidth = active ? brightness : 0;
-    // const statusLabel = active ? `Włączone • ${brightness}%` : `Wyłączone • ${brightness}%`;
-    const statusLabel = active ? `Włączone • ${brightness}%` : `Wyłączone `;
+    const statusLabel = active ? `Włączone • ${brightness}%` : `Wyłączone • ${brightness}%`;
+    // const statusLabel = active ? `Włączone • ${brightness}%` : `Wyłączone `;
 
 
     return `
