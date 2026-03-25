@@ -403,7 +403,8 @@ body {
 .dimmer-surface {
   position: relative;
   overflow: hidden;
-  min-height: 74px;
+  /* ===== WYSOKOŚĆ PASKA DIMMERA — zmień tę wartość aby dostosować rozmiar ===== */
+  min-height: 48px; /* 48px = identyczna wysokość jak włącznik bistabilny (.device-toggle) */
   padding: 0;
   border: 1px solid rgba(41, 199, 172, 0.58);
   border-radius: 999px;
@@ -433,10 +434,11 @@ body {
   position: relative;
   z-index: 1;
   display: flex;
-  min-height: 74px;
+  /* ===== WYSOKOŚĆ WNĘTRZA DIMMERA — musi być równa .dimmer-surface min-height ===== */
+  min-height: 48px;
   flex-direction: column;
   justify-content: center;
-  padding: 14px 22px;
+  padding: 8px 22px; /* zmniejszony padding pionowy dopasowany do nowej wysokości */
   text-align: left;
 }
 
