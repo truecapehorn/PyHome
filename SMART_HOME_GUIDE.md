@@ -465,4 +465,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x]  Dodac dla harmonogramów wyzwalanie jednorazowe (bez godziny stopu). Np włącz o jakiejś godzinie lub wyłącz.
 - [x]  Możesz przystosowac panel akcji (automatyzacji) do tego aby działał też nie tylko na stany urządzen i temperatury, ale także na stany wartości z mierników.? Dla przykłądu jezli miernik zmierzy moc większą lub mniejsza od zadanej to ma właczyć lub wyłączyć urządzenie. Zmiana i na serwerze i na kliencie.  
 - [x]  Zmien wysokość slaidera lampy typu dimmer. Chciałbym aby ten pasek miał  wysokokośc podobna do włacznika bistabilnego. Zaznacz w komentarzu gdzie tą wysokość zmieniać.  
-- [ ]  
+- [ ] Zmienic wygląd strony serwera na dark mode.
+- [ ] Tabele na stronach serwera na moim lenovo tab 11 (tablet) wystaja poza pole przeznaczone dla nich. Prosze o rozszerzenie pola.
+- [ ] 
