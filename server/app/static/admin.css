@@ -1,14 +1,15 @@
 :root {
-  --bg: #f3efe7;
-  --paper: #fffaf1;
-  --paper-strong: #fffdf8;
-  --ink: #1f2520;
-  --muted: #6b7469;
-  --line: #d8d0c2;
-  --accent: #1d6b57;
-  --accent-soft: #d9efe7;
-  --warn: #984b43;
-  --shadow: 0 20px 55px rgba(40, 35, 25, 0.12);
+  /* ===== DARK MODE – paleta kolorów serwera ===== */
+  --bg: #0d1117;
+  --paper: #161c26;
+  --paper-strong: #1e2636;
+  --ink: #e2e8f4;
+  --muted: #8898b5;
+  --line: rgba(255, 255, 255, 0.10);
+  --accent: #29c7ac;
+  --accent-soft: rgba(41, 199, 172, 0.18);
+  --warn: #e05c50;
+  --shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
 }
 
 * {
@@ -18,9 +19,9 @@
 body {
   margin: 0;
   background:
-    radial-gradient(circle at top right, rgba(29, 107, 87, 0.12), transparent 24%),
-    radial-gradient(circle at top left, rgba(152, 75, 67, 0.08), transparent 26%),
-    linear-gradient(180deg, #f8f4ec 0%, #f0ebdf 100%);
+    radial-gradient(circle at top right, rgba(41, 199, 172, 0.08), transparent 28%),
+    radial-gradient(circle at bottom left, rgba(224, 92, 80, 0.06), transparent 30%),
+    linear-gradient(180deg, #0d1117 0%, #101720 100%);
   color: var(--ink);
   font-family: "Manrope", sans-serif;
 }
@@ -36,8 +37,8 @@ body {
   justify-content: space-between;
   gap: 16px;
   align-items: center;
-  background: rgba(255, 250, 241, 0.92);
-  border: 1px solid rgba(216, 208, 194, 0.85);
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 24px;
   box-shadow: var(--shadow);
   padding: 18px 22px;
@@ -195,8 +196,8 @@ body {
 .panel,
 .stat-card,
 .flash {
-  background: rgba(255, 250, 241, 0.92);
-  border: 1px solid rgba(216, 208, 194, 0.85);
+  background: var(--paper);
+  border: 1px solid var(--line);
   box-shadow: var(--shadow);
 }
 
@@ -372,7 +373,8 @@ input,
 select {
   width: 100%;
   padding: 10px 12px;
-  background: #fffdfa;
+  background: var(--paper-strong);
+  color: var(--ink);
 }
 
 select[multiple] {
@@ -431,7 +433,7 @@ button.danger {
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fffdfa;
+  background: var(--paper-strong);
 }
 
 .check-item {
@@ -560,5 +562,16 @@ button.danger {
     display: block;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ===== TABLET (np. Lenovo Tab 11 ~1000–1200 px CSS) =====
+   Tabele poziomo przewijalne, gdy wychodzą poza ekran. ===== */
+@media (max-width: 1200px) {
+  .data-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
   }
 }
