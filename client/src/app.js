@@ -591,7 +591,7 @@ function renderRelayActions(device) {
     const brightness = getRenderedBrightness(device);
     const active = device.last_state === "on";
     const fillWidth = active ? brightness : 0;
-    const statusLabel = active ? `Wł. • ${brightness}%` : `Wył. • ${brightness}%`;
+    const statusLabel = active ? `Włączone • ${brightness}%` : `Wyłączone • ${brightness}%`;
 
     return `
       <div class="dimmer-shell">
@@ -1288,7 +1288,7 @@ function applyDimmerPreview(deviceId, button, brightness) {
     fill.style.width = `${isOn ? normalized : 0}%`;
   }
   if (status) {
-    status.textContent = `${isOn ? "Wł." : "Wył."} • ${normalized}%`;
+    status.textContent = `${isOn ? "Włączone" : "Wyłączone"} • ${normalized}%`;
   }
   button.dataset.state = isOn ? "on" : button.dataset.state || "off";
   button.setAttribute("aria-valuenow", String(normalized));
