@@ -611,7 +611,8 @@ function renderRelayActions(device) {
         >
           <span class="dimmer-fill" style="width: ${fillWidth}%;"></span>
           <span class="dimmer-content">
-            <span class="dimmer-device">${device.controller_name}</span>
+            <!-- Nazwa kontrolera usunięta z widoku dimmera.
+                 Aby przywrócić, odkomentuj poniższą linię i usuń/zmień komentarz. -->
             <span class="dimmer-status">${statusLabel}</span>
           </span>
         </button>
