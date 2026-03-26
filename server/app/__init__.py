@@ -139,16 +139,7 @@ def _resolve_last_change_date(repo_root: Path, cache_file: Path) -> str:
     """Zwraca datę ostatniej zmiany z pliku cache lub z GIT, a następnie zapisuje do cache."""
     from datetime import datetime
 
-    # 1) Cache: zawsze preferuj plik instance
-    if cache_file.exists():
-        try:
-            cached_value = cache_file.read_text(encoding="utf-8").strip()
-            if cached_value:
-                return cached_value
-        except Exception:
-            pass
-
-    # 2) Git: próba pobrania z repo, jeśli możliwe
+    # Najpierw spróbuj pobrać datę z GIT (jeśli dostępny) i od razu zaktualizuj cache.
     git_date = _get_git_last_change_date(repo_root)
     if git_date:
         try:
@@ -157,6 +148,15 @@ def _resolve_last_change_date(repo_root: Path, cache_file: Path) -> str:
         except Exception:
             pass
         return git_date
+
+    # Jeśli GIT niedostępny, użyj wartości z cache (jeśli istnieje).
+    if cache_file.exists():
+        try:
+            cached_value = cache_file.read_text(encoding="utf-8").strip()
+            if cached_value:
+                return cached_value
+        except Exception:
+            pass
 
     # 3) Fallback: data modyfikacji samego pliku
     try:
