@@ -66,6 +66,10 @@ def create_app() -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(backup_bp)
 
+    @app.context_processor
+    def inject_last_change_date():
+        return {"last_change_date": _get_git_last_change_date()}
+
     with app.app_context():
         db.create_all()
         _apply_column_migrations(app)
@@ -77,3 +81,41 @@ def create_app() -> Flask:
 
     start_scheduler(app)
     return app
+
+
+def _get_git_last_change_date() -> str:
+    """Zwraca datę ostatniego commita git w formacie YYYY-MM-DD HH:MM."""
+    from datetime import datetime
+    from pathlib import Path
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parents[1]
+
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo_root), "log", "-1", "--format=%cd", "--date=iso"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        date_str = result.stdout.strip()
+        if date_str:
+            try:
+                dt = datetime.fromisoformat(date_str)
+                return dt.strftime("%Y-%m-%d %H:%M")
+            except ValueError:
+                return date_str
+    except Exception:
+        pass
+
+    # Fallback: czas modyfikacji pliku tego modułu
+    try:
+        ts = Path(__file__).stat().st_mtime
+        return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return "n/d"
+
+
+

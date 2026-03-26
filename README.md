@@ -219,6 +219,12 @@ Adres Tailscale RPi sprawdzisz poleceniem `tailscale ip -4` na RPi.
 
 ### Opcja 2: Cloudflare Tunnel (bezpłatny, bez konta Tailscale)
 
+## Ostatnie usprawnienia
+
+- **Server: stopka z datą ostatniej zmiany kodu:** dodano stopkę w `server/app/templates/admin/base.html` i zmienną `last_change_date` w Flask context processor.
+
+*Ostatnia aktualizacja: 26 marca 2026*
+
 Generuje publiczny URL bez przekierowania portów:
 
 ```bash
