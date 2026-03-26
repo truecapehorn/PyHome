@@ -467,4 +467,4 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x]  Zmien wysokość slaidera lampy typu dimmer. Chciałbym aby ten pasek miał  wysokokośc podobna do włacznika bistabilnego. Zaznacz w komentarzu gdzie tą wysokość zmieniać.  
 - [x] Zmienic wygląd strony serwera na dark mode.
 - [x] Tabele na stronach serwera na moim lenovo tab 11 (tablet) wystaja poza pole przeznaczone dla nich. Prosze o rozszerzenie pola.
-- [ ] Dodac stopke na dole strony serwera z informacją o dacie ostatniej zmiany w kodzie programu.
+- [x] Dodac stopke na dole strony serwera z informacją o dacie ostatniej zmiany w kodzie programu.
