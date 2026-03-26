@@ -66,9 +66,15 @@ def create_app() -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(backup_bp)
 
+    # data ostatniego commita / modyfikacji (cache w instance)
+    app.config["LAST_CHANGE_DATE"] = _resolve_last_change_date(
+        repo_root=Path(__file__).resolve().parents[1],
+        cache_file=INSTANCE_DIR / "last_change_date.txt",
+    )
+
     @app.context_processor
     def inject_last_change_date():
-        return {"last_change_date": _get_git_last_change_date()}
+        return {"last_change_date": app.config.get("LAST_CHANGE_DATE", "n/d")}
 
     with app.app_context():
         db.create_all()
@@ -83,16 +89,17 @@ def create_app() -> Flask:
     return app
 
 
-def _get_git_last_change_date() -> str:
-    """Zwraca datę ostatniego commita git w formacie YYYY-MM-DD HH:MM."""
+def _get_git_last_change_date(repo_root: Path) -> str | None:
+    """Zwraca informację ostatniego commita git: "YYYY-MM-DD HH:MM [SHA]".
+
+    Jeśli git jest niedostępny lub repozytorium nie istnieje, zwraca None.
+    """
     from datetime import datetime
-    from pathlib import Path
     import subprocess
 
-    repo_root = Path(__file__).resolve().parents[1]
-
     try:
-        result = subprocess.run(
+        # data ostatniego commita
+        result_date = subprocess.run(
             ["git", "-C", str(repo_root), "log", "-1", "--format=%cd", "--date=iso"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -100,22 +107,71 @@ def _get_git_last_change_date() -> str:
             timeout=5,
             check=True,
         )
-        date_str = result.stdout.strip()
+        date_str = result_date.stdout.strip()
+
+        # skrócony SHA commita
+        result_hash = subprocess.run(
+            ["git", "-C", str(repo_root), "rev-parse", "--short", "HEAD"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        hash_str = result_hash.stdout.strip()
+
         if date_str:
             try:
                 dt = datetime.fromisoformat(date_str)
-                return dt.strftime("%Y-%m-%d %H:%M")
+                date_fmt = dt.strftime("%Y-%m-%d %H:%M")
             except ValueError:
-                return date_str
+                date_fmt = date_str
+
+            if hash_str:
+                return f"{date_fmt} [{hash_str}]"
+            return date_fmt
+
+    except Exception:
+        return None
+
+
+def _resolve_last_change_date(repo_root: Path, cache_file: Path) -> str:
+    """Zwraca datę ostatniej zmiany z pliku cache lub z GIT, a następnie zapisuje do cache."""
+    from datetime import datetime
+
+    # 1) Cache: zawsze preferuj plik instance
+    if cache_file.exists():
+        try:
+            cached_value = cache_file.read_text(encoding="utf-8").strip()
+            if cached_value:
+                return cached_value
+        except Exception:
+            pass
+
+    # 2) Git: próba pobrania z repo, jeśli możliwe
+    git_date = _get_git_last_change_date(repo_root)
+    if git_date:
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(git_date, encoding="utf-8")
+        except Exception:
+            pass
+        return git_date
+
+    # 3) Fallback: data modyfikacji samego pliku
+    try:
+        ts = Path(__file__).stat().st_mtime
+        fallback = datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        fallback = "n/d"
+
+    try:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(fallback, encoding="utf-8")
     except Exception:
         pass
 
-    # Fallback: czas modyfikacji pliku tego modułu
-    try:
-        ts = Path(__file__).stat().st_mtime
-        return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
-    except Exception:
-        return "n/d"
+    return fallback
 
 
 
