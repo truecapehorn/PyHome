@@ -988,19 +988,18 @@ function renderSchedules() {
               ? `${startLabel} \u2192 ${schedule.start_action === "off" ? "Wy\u0142\u0105cz" : "W\u0142\u0105cz"}`
               : `${startLabel} \u2013 ${stopLabel}`;
             return `
-            <article class="schedule-card ${schedule.is_enabled ? "" : "is-disabled"}">
-              <div class="schedule-card-body">
-                <strong>${schedule.name}</strong>
-                <p>${schedule.room_name || "Globalny"}</p>
-                <span>${schedule.week_day} • ${timeInfo}</span>
+            <div class="scene-row schedule-row">
+              <div class="scene-chip-trigger schedule-tile ${schedule.is_enabled ? "" : "schedule-tile-disabled"}">
+                <span>${schedule.name}</span>
+                <small>${schedule.room_name || "Globalny"} \u2022 ${schedule.week_day} \u2022 ${timeInfo}</small>
               </div>
-              <div class="schedule-card-actions">
+              <div class="scene-actions">
                 ${hasPermission('can_edit_schedules') ? `
-                <button class="small-button ghost" data-edit-schedule="${schedule.id}" title="Edytuj">✏️</button>
-                <button class="small-button ghost danger" data-delete-schedule="${schedule.id}" title="Usuń">🗑️</button>
+                <button class="small-button ghost" data-edit-schedule="${schedule.id}" title="Edytuj">\u270f\ufe0f</button>
+                <button class="small-button ghost danger" data-delete-schedule="${schedule.id}" title="Usu\u0144">\ud83d\uddd1\ufe0f</button>
                 ` : ''}
               </div>
-            </article>
+            </div>
           `;
           },
         )
@@ -2623,7 +2622,7 @@ function renderAutomations() {
         const actionsStr = (auto.actions || []).map((a) => `${a.device_name || "?"} → ${a.target_state === "on" ? "wł." : "wył."}`).join(", ");
         return `
         <div class="scene-row">
-          <div class="automation-info ${auto.is_enabled ? "" : "automation-disabled"}">
+          <div class="scene-chip-trigger automation-chip ${auto.is_enabled ? "" : "automation-disabled"}">
             <span class="automation-name">${auto.name}</span>
             <small class="automation-details">GDY ${auto.trigger_device_name || "?"}: ${triggerLabel}${valueStr} → ${actionsStr || "brak akcji"}</small>
           </div>

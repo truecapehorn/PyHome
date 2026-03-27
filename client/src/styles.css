@@ -368,13 +368,20 @@ body {
 .device-footer {
   margin-top: 14px;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 
 .device-footer.is-control-only {
-  justify-content: flex-end;
+  align-items: stretch;
+}
+
+/* Czujniki: pill po lewej, przyciski po prawej – jeden wiersz */
+.device-footer.has-status {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .state-pill {
@@ -394,7 +401,7 @@ body {
 }
 
 .device-toggle {
-  min-width: 168px;
+  width: 100%;
   min-height: 48px;
   padding: 0 18px;
   border: 1px solid rgba(120, 164, 186, 0.22);
@@ -439,7 +446,7 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  width: min(100%, 240px);
+  width: 100%;
 }
 
 .dimmer-surface {
@@ -594,7 +601,7 @@ body {
   }
 
   .device-footer {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
   }
 
@@ -681,9 +688,25 @@ body {
 }
 
 /* ============================================================
-   Schedule card z przyciskami akcji
+   Schedule tile (kafelki harmonogramów – jak grupy)
    ============================================================ */
 
+.schedule-row {
+  /* ponowne użycie .scene-row */
+}
+
+.schedule-tile {
+  /* styl kafelka harmonogramu – jak grupy */
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border-color: rgba(100, 140, 180, 0.28);
+  cursor: default;
+}
+
+.schedule-tile-disabled {
+  opacity: 0.48;
+}
+
+/* Stare style schedule-card (zachowane dla kompatybilności) */
 .schedule-card {
   display: flex;
   align-items: center;
@@ -1232,12 +1255,6 @@ body.modal-open {
   border-top: 2px solid rgba(139, 233, 253, 0.12);
 }
 
-.schedules-panel .schedule-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .groups-panel .scene-chip-trigger {
   background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
   border-color: rgba(100, 140, 180, 0.28);
@@ -1465,6 +1482,18 @@ body.modal-open {
 /* ============================================================
    Akcje (automatyzacje)
    ============================================================ */
+
+.automation-chip {
+  /* kafelek automatyzacji w stylu grup */
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border-color: rgba(100, 140, 180, 0.28);
+  cursor: default;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
 .automation-info {
   flex: 1;
