@@ -620,6 +620,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 18px 22px;
+  width: 100%;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 20px;
