@@ -144,6 +144,21 @@ ss -ltnp | grep 5000 || sudo netstat -ltnp | grep 5000
 
 Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTERM), a jeśli proces nie odpowie, wymusi zabicie (SIGKILL). Jeżeli masz dodatkowe menedżery procesów (systemd, supervisor), rozważ użycie ich do stabilnego uruchamiania usług.
 
+## Autostart Projektu na RPI
+
+Stworzyłem usługę systemd (pyhome.service), która przy każdym starcie Raspberry Pi uruchamia serwer i klienta Twojego projektu PyHome.
+
+Możesz teraz zarządzać projektem za pomocą standardowych poleceń:
+
+- `sudo systemctl status pyhome` – aby sprawdzić czy działa.
+- `sudo systemctl stop pyhome` – aby zatrzymać.
+- `sudo systemctl start pyhome` – aby uruchomić ponownie.
+
+Aplikacja jest dostępna pod adresami:
+
+- Panel admina: [http://192.168.1.101:5000](http://192.168.1.101:5000)
+- Klient: [http://192.168.1.101:5001](http://192.168.1.101:5001)
+
 
 ## Dostęp zdalny (spoza sieci domowej)
 
