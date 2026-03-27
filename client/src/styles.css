@@ -662,9 +662,10 @@ body {
 .scene-row {
   display: flex;
   flex-direction: column;
-  flex: 1 1 180px;
-  min-width: 160px;
-  max-width: 280px;
+  /* Ustawiamy bazę flex na 100% aby kafelki rozciągały się na całą szerokość kontenera */
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: none;
 }
 
 .scene-row .scene-chip-trigger {
