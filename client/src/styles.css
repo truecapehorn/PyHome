@@ -61,7 +61,7 @@ body {
 
 .hero {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 24px;
   padding: 28px;
   background: linear-gradient(135deg, rgba(18, 41, 58, 0.9), rgba(10, 26, 38, 0.74));
@@ -69,6 +69,11 @@ body {
   border-radius: 28px;
   box-shadow: var(--shadow);
   backdrop-filter: blur(12px);
+}
+
+.hero > div:first-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .eyebrow {
@@ -95,15 +100,17 @@ body {
 }
 
 .status-panel {
-  min-width: 280px;
+  min-width: 220px;
   display: grid;
-  gap: 18px;
+  gap: 10px;
+  align-self: center;
+  flex-shrink: 0;
 }
 
 .status-panel strong {
   display: block;
-  margin-top: 6px;
-  font-size: 1.1rem;
+  margin-top: 2px;
+  font-size: 1rem;
 }
 
 .layout {
@@ -212,6 +219,41 @@ body {
   background: rgba(139, 233, 253, 0.12);
   color: var(--text);
   border-color: rgba(139, 233, 253, 0.28);
+}
+
+/* ============================================================
+   Zakładki pomieszczeń (room tabs)
+   ============================================================ */
+
+.room-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.room-tab {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.room-tab:hover {
+  background: rgba(139, 233, 253, 0.12);
+  color: var(--text);
+}
+
+.room-tab.is-active {
+  background: rgba(139, 233, 253, 0.18);
+  border-color: rgba(139, 233, 253, 0.48);
+  color: var(--accent);
 }
 
 .rooms-grid {
@@ -1184,6 +1226,16 @@ body.modal-open {
 
 .groups-panel {
   border-top: 2px solid rgba(139, 233, 253, 0.12);
+}
+
+.schedules-panel {
+  border-top: 2px solid rgba(139, 233, 253, 0.12);
+}
+
+.schedules-panel .schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .groups-panel .scene-chip-trigger {

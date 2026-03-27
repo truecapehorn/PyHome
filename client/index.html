@@ -106,10 +106,6 @@
       <section class="stats" id="stats"></section>
 
       <nav class="quick-nav">
-        <button class="quick-nav-card" id="nav-schedules">
-          <span class="quick-nav-label">Harmonogramy</span>
-          <span id="nav-schedules-count" class="quick-nav-badge">-</span>
-        </button>
         <button class="quick-nav-card" id="nav-yamaha">
           <span class="quick-nav-label">🎵 Media</span>
           <span id="nav-yamaha-badge" class="quick-nav-badge">-</span>
@@ -133,7 +129,16 @@
           <h2>Pomieszczenia i urządzenia</h2>
           <button id="refresh-button" class="ghost-button">Odśwież</button>
         </div>
+        <div id="room-tabs" class="room-tabs"></div>
         <div id="rooms-grid" class="rooms-grid"></div>
+      </section>
+
+      <section class="panel schedules-panel">
+        <div class="panel-header">
+          <h2>Harmonogramy</h2>
+          <button class="ghost-button" id="add-schedule-button">+ Dodaj harmonogram</button>
+        </div>
+        <div id="schedules-list" class="schedule-list"></div>
       </section>
 
       <section class="panel groups-panel">
@@ -152,22 +157,6 @@
         <div id="automations-list" class="scene-list"></div>
       </section>
     </main>
-  </div>
-
-  <!-- Modal: Harmonogramy -->
-  <div id="modal-schedules" class="modal-overlay" hidden>
-    <div class="modal-box modal-box-wide">
-      <div class="modal-header">
-        <h2>Harmonogramy</h2>
-        <button class="modal-close" data-close="modal-schedules">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="modal-toolbar">
-          <button class="ghost-button" id="add-schedule-button">+ Dodaj harmonogram</button>
-        </div>
-        <div id="schedules-list" class="schedule-list"></div>
-      </div>
-    </div>
   </div>
 
   <!-- Modal: Ostatnie zdarzenia -->

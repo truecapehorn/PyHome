@@ -50,6 +50,7 @@ const state = {
   yeelight_enabled: true,
   fatek_plc_enabled: true,
   weather: null,
+  activeRoomTab: "all",
 };
 // Mapa: deviceId -> { timerId, intervalMs }, aby nie tworzyć duplikatów timerów.
 const sensorRefreshTimers = new Map();
@@ -83,8 +84,6 @@ const elements = {
   schedulesList: document.getElementById("schedules-list"),
   logsList: document.getElementById("logs-list"),
   refreshButton: document.getElementById("refresh-button"),
-  navSchedulesCount: document.getElementById("nav-schedules-count"),
-  modalSchedules: document.getElementById("modal-schedules"),
   modalLogs: document.getElementById("modal-logs"),
   modalTemperature: document.getElementById("modal-temperature"),
   modalSceneEditor: document.getElementById("modal-scene-editor"),
@@ -237,7 +236,6 @@ document.addEventListener("visibilitychange", () => {
 elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 
 // Przyciski szybkiej nawigacji.
-document.getElementById("nav-schedules").addEventListener("click", () => openSchedulesModal());
 document.getElementById("nav-yamaha").addEventListener("click", () => openYamahaModal());
 document.getElementById("nav-logs").addEventListener("click", () => openLogsModal());
 // Widget pogody – klik otwiera prognozę
@@ -387,9 +385,6 @@ async function bootstrapDashboard() {
     applyMiBoxVisibility(state.mibox_enabled);
     renderWeatherWidget(state.weather);
 
-    if (elements.navSchedulesCount) {
-      elements.navSchedulesCount.textContent = state.schedules.length;
-    }
     const yamahaBadge = document.getElementById("nav-yamaha-badge");
     if (yamahaBadge) {
       const onCount = state.amplifier.filter((a) => a.last_power === "on").length
@@ -528,8 +523,15 @@ function renderHeaderStats() {
 }
 
 function renderRooms() {
-  // Render wszystkich pomieszczeń i ich urządzeń.
-  elements.roomsGrid.innerHTML = state.rooms
+  // Renderuj zakładki pomieszczeń.
+  renderRoomTabs();
+
+  // Filtruj pokoje wg aktywnej zakładki.
+  const filteredRooms = state.activeRoomTab === "all"
+    ? state.rooms
+    : state.rooms.filter((r) => String(r.id) === String(state.activeRoomTab));
+
+  elements.roomsGrid.innerHTML = filteredRooms
     .map(
       (room) => `
         <section class="room-card">
@@ -546,6 +548,35 @@ function renderRooms() {
     .join("");
 
   bindRoomControls();
+}
+
+function renderRoomTabs() {
+  const tabsContainer = document.getElementById("room-tabs");
+  if (!tabsContainer) return;
+
+  if (state.rooms.length === 0) {
+    tabsContainer.innerHTML = "";
+    return;
+  }
+
+  const tabs = [
+    { id: "all", label: "Wszystkie pomieszczenia" },
+    ...state.rooms.map((r) => ({ id: String(r.id), label: r.name })),
+  ];
+
+  tabsContainer.innerHTML = tabs
+    .map(
+      (tab) =>
+        `<button class="room-tab ${String(state.activeRoomTab) === tab.id ? "is-active" : ""}" data-room-tab="${tab.id}">${tab.label}</button>`,
+    )
+    .join("");
+
+  tabsContainer.querySelectorAll("[data-room-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeRoomTab = btn.dataset.roomTab;
+      renderRooms();
+    });
+  });
 }
 
 function renderDevice(device) {
@@ -1438,15 +1469,6 @@ async function sendWriteValue() {
     showNotice(`Błąd zapisu wartości: ${error.message}`, "error");
     console.error(error);
   }
-}
-
-// ============================================================
-// Schedules modal
-// ============================================================
-
-function openSchedulesModal() {
-  renderSchedules();
-  openModal(elements.modalSchedules);
 }
 
 // ============================================================
@@ -2468,7 +2490,6 @@ async function saveScheduleFromForm() {
     const schedules = await api("/schedules");
     state.schedules = schedules;
     renderSchedules();
-    if (elements.navSchedulesCount) elements.navSchedulesCount.textContent = state.schedules.length;
   } catch (error) {
     showNotice(`Błąd zapisu harmonogramu: ${error.message}`, "error");
     console.error(error);
@@ -2483,7 +2504,6 @@ async function confirmDeleteSchedule(scheduleId) {
     showNotice("Harmonogram usunięty.", "success");
     state.schedules = state.schedules.filter((s) => s.id !== scheduleId);
     renderSchedules();
-    if (elements.navSchedulesCount) elements.navSchedulesCount.textContent = state.schedules.length;
   } catch (error) {
     showNotice(`Błąd usuwania harmonogramu: ${error.message}`, "error");
     console.error(error);
