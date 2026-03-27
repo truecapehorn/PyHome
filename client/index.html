@@ -105,16 +105,7 @@
     <main class="layout">
       <section class="stats" id="stats"></section>
 
-      <nav class="quick-nav">
-        <button class="quick-nav-card" id="nav-yamaha">
-          <span class="quick-nav-label">🎵 Media</span>
-          <span id="nav-yamaha-badge" class="quick-nav-badge">-</span>
-        </button>
-        <button class="quick-nav-card" id="nav-logs">
-          <span class="quick-nav-label">Ostatnie zdarzenia</span>
-          <span class="quick-nav-badge">→</span>
-        </button>
-      </nav>
+      <!-- quick-nav przeniesione: przycisk Media wstawiony po sekcji Sceny, Ostatnie zdarzenia na końcu strony -->
 
       <section class="panel">
         <div class="panel-header">
@@ -123,6 +114,14 @@
         </div>
         <div id="scenes-list" class="scene-list"></div>
       </section>
+
+      <!-- Media (przycisk) — przeniesione tutaj zgodnie z prośbą -->
+      <div style="margin:12px 0;">
+        <button class="quick-nav-card" id="nav-yamaha">
+          <span class="quick-nav-label">🎵 Media</span>
+          <span id="nav-yamaha-badge" class="quick-nav-badge">-</span>
+        </button>
+      </div>
 
       <section class="panel">
         <div class="panel-header">
@@ -156,6 +155,14 @@
         </div>
         <div id="schedules-list" class="scene-list"></div>
       </section>
+    
+      <!-- Ostatnie zdarzenia — przeniesione na sam dół -->
+      <div style="margin-top:18px;">
+        <button class="quick-nav-card" id="nav-logs">
+          <span class="quick-nav-label">Ostatnie zdarzenia</span>
+          <span class="quick-nav-badge">→</span>
+        </button>
+      </div>
     </main>
   </div>
 
