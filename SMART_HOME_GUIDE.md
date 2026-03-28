@@ -472,7 +472,9 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [x] Przenieść pole Harmonogramy na dół nad Grupy urządzeń. Nie jako oddzielną stone, ale aby upodobnic ją do panelu Grupy urządzeń i Akcje (automatyzacje)
   - [x] Rozdzielić panel "Pomieszczenia i urządzenia" na oddzielne strony dosępne jako zakładki o nazwach pomieszczeń. Plus odzilna zakładka "Wszystkie pomieszczenia".
   - [x] Przenieść informacje widoczne na górnym panelu (Połączenie,WebSocket,Ostatnia synchronizacja, user ) blizej prawego końca panela.
-  - [x] Dodać wpisywanie api-key (klucz do komunikacji miedzy klientem a serwerem);
+- [x] Dodać wpisywanie api-key (klucz do komunikacji miedzy klientem a serwerem);
     - [x] Na cliencie po kliknieciu na napis Połączenie w górnym pnaelu.
     - [x] Na serwerze w panelu Konfiguracja systemu. Możliwośc Generowanie bezpiecznego klucza w tym panelu.
-  - [ ] Dodanie pliku log dla komunikacji z mibox
+- [ ] Dodanie pliku log dla komunikacji z mibox
+- [ ] Nie monitoruje przycisku włącz wyłacz dla mibox w kliencie.
+- [ ] 
