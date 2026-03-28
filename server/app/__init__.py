@@ -80,6 +80,11 @@ def create_app() -> Flask:
         db.create_all()
         _apply_column_migrations(app)
         ensure_seed_data(app.config["API_KEY"])
+        # Załaduj klucz API z bazy (jeśli był wygenerowany przez panel admina)
+        from .models import Config as ConfigModel
+        db_key_row = ConfigModel.query.filter_by(key="api_key").first()
+        if db_key_row and db_key_row.value:
+            app.config["API_KEY"] = db_key_row.value
 
     # Ustaw ścieżkę klucza ADB dla serwisu MI Box
     from .services import mibox as mibox_service

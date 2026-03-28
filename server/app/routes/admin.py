@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import secrets
 from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
@@ -1015,6 +1016,9 @@ def config_page():
     yeelight_cfg   = _ensure("yeelight_enabled",   "1", "Włącz urządzenia Yeelight")
     fatek_plc_cfg  = _ensure("fatek_plc_enabled",  "1", "Włącz urządzenia Fatek PLC")
 
+    # --- API Key ---
+    api_key_cfg = _ensure("api_key", current_app.config.get("API_KEY", "pyhome-local-key"), "Klucz API klient-serwer")
+
     if request.method == "POST":
         # Pola numeryczne: (klucz formularza, obiekt Config, minimum)
         numeric_fields = [
@@ -1057,6 +1061,12 @@ def config_page():
         yeelight_cfg.value  = "1" if request.form.get("yeelight_enabled") == "1" else "0"
         fatek_plc_cfg.value = "1" if request.form.get("fatek_plc_enabled") == "1" else "0"
 
+        # API Key — ręczna edycja (min. 8 znaków, max 128)
+        raw_key = request.form.get("api_key", "").strip()
+        if 8 <= len(raw_key) <= 128:
+            api_key_cfg.value = raw_key
+            current_app.config["API_KEY"] = raw_key
+
         db.session.commit()
         flash("Konfiguracja zapisana.", "success")
 
@@ -1083,8 +1093,25 @@ def config_page():
         home_street_cfg=home_street_cfg,
         home_house_cfg=home_house_cfg,
         home_apt_cfg=home_apt_cfg,
+        api_key_cfg=api_key_cfg,
         **_layout_context(),
     )
+
+
+@admin_bp.post("/config/generate-api-key")
+@admin_required
+def generate_api_key():
+    """Generuje nowy bezpieczny klucz API i zapisuje do bazy + config aplikacji."""
+    new_key = secrets.token_hex(32)
+    cfg = Config.query.filter_by(key="api_key").first()
+    if cfg is None:
+        cfg = Config(key="api_key", value=new_key, description="Klucz API klient-serwer")
+        db.session.add(cfg)
+    else:
+        cfg.value = new_key
+    db.session.commit()
+    current_app.config["API_KEY"] = new_key
+    return jsonify({"api_key": new_key})
 
 
 # ============================================================

@@ -83,7 +83,7 @@
 
       <div class="status-panel">
         <div>
-          <span class="status-label">Połączenie</span>
+          <button class="status-label status-label-btn" id="btn-open-api-key" title="Kliknij aby ustawić klucz API">Połączenie</button>
           <strong id="connection-mode">-</strong>
         </div>
         <div>
@@ -491,6 +491,31 @@
           <div class="form-actions">
             <button type="submit" class="action-button">Wyślij</button>
             <button type="button" class="ghost-button" data-close="modal-write-value">Anuluj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Klucz API -->
+  <div id="modal-api-key" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2>🔑 Klucz API</h2>
+        <button class="modal-close" data-close="modal-api-key">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="api-key-form" class="editor-form">
+          <div class="form-group">
+            <label for="api-key-input">Klucz API (X-API-Key)</label>
+            <input type="text" id="api-key-input" class="form-input"
+                   placeholder="Wklej klucz z panelu serwera"
+                   autocomplete="off" spellcheck="false" required minlength="8">
+            <small class="form-hint">Klucz jest zapisywany lokalnie w przeglądarce i wysyłany do każdego żądania.</small>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz klucz</button>
+            <button type="button" class="ghost-button" data-close="modal-api-key">Anuluj</button>
           </div>
         </form>
       </div>

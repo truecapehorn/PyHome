@@ -31,6 +31,9 @@ function hasPermission(key) {
 const savedSession = getSession();
 if (savedSession && savedSession.api_key) {
   config.API_KEY = savedSession.api_key;
+} else {
+  const fallbackKey = localStorage.getItem("pyhome_api_key");
+  if (fallbackKey) config.API_KEY = fallbackKey;
 }
 
 // Jeden obiekt stanu dla całego dashboardu (prosty model bez frameworka).
@@ -231,6 +234,32 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     releaseAllMomentaryButtons();
   }
+});
+
+// ============================================================
+// API Key modal
+// ============================================================
+document.getElementById("btn-open-api-key").addEventListener("click", () => {
+  const currentKey = config.API_KEY || "";
+  document.getElementById("api-key-input").value = currentKey;
+  openModal(document.getElementById("modal-api-key"));
+});
+
+document.getElementById("api-key-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const newKey = document.getElementById("api-key-input").value.trim();
+  if (!newKey || newKey.length < 8) return;
+  config.API_KEY = newKey;
+  // Zapisz do sesji w localStorage
+  const session = getSession();
+  if (session) {
+    session.api_key = newKey;
+    setSession(session);
+  } else {
+    localStorage.setItem("pyhome_api_key", newKey);
+  }
+  closeModal(document.getElementById("modal-api-key"));
+  showNotice("Klucz API zapisany.", "success");
 });
 
 elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
