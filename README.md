@@ -66,6 +66,35 @@ Skrypt:
 - Klient może korzystać ze statycznego `client/src/config.js` albo z dynamicznej konfiguracji generowanej przez `client/run.py`.
 - Domyślny tryb integracji z urządzeniami to `mock`, dzięki czemu UI i logika działają bez fizycznego sprzętu.
 - Aby próbować wysyłać komendy do BleBox, ustaw `PYHOME_DEVICE_BRIDGE_MODE=live`.
+
+### Obsługa klucza API (API Key)
+
+W nowszej wersji dodano obsługę klucza API służącego do zabezpieczenia komunikacji między klientem a serwerem.
+
+- Gdzie generować i zarządzać kluczem:
+	- Na serwerze w panelu administracyjnym (`/admin/config`) dostępna jest sekcja **Klucz API (komunikacja klient–serwer)** z przyciskami `Generuj bezpieczny klucz` i `Kopiuj`.
+	- Generowanie klucza wywołuje endpoint `POST /admin/config/generate-api-key`, który tworzy nowy, bezpieczny klucz, zapisuje go w tabeli konfiguracyjnej w bazie i ustawia w konfiguracji aplikacji (`app.config["API_KEY"]`).
+
+- Jak klient obsługuje klucz:
+	- Klient ma teraz modal `Klucz API` (przycisk w górnym pasku "Połączenie"), w którym można wkleić klucz wygenerowany w panelu administracyjnym.
+	- Po zapisaniu klucz jest przechowywany lokalnie w przeglądarce: najpierw w sesji aplikacji, a jeśli sesja nie istnieje — w `localStorage` pod kluczem `pyhome_api_key`.
+	- Klucz jest następnie dołączany do żądań wysyłanych z klienta w nagłówku `X-API-Key` (konwencja komunikacji klient→serwer).
+
+- Działanie po stronie serwera:
+	- Przy starcie aplikacji serwer próbuje załadować klucz API z tabeli `Config` i ustawić go w `app.config["API_KEY"]` (jeśli istnieje).
+	- Po wygenerowaniu nowego klucza w panelu administracyjnym wartość jest zapisywana w bazie i od razu aktywowana w konfiguracji aplikacji — nie jest wymagany restart procesu w typowym scenariuszu (aktualizacja `app.config` następuje po wygenerowaniu).
+
+- Bezpieczeństwo i uwagi praktyczne:
+	- Klucz API to tajny sekret — nie umieszczaj go w repozytorium. Plik `server/.env` i panel admina to oddzielne miejsca; generowanie w panelu zapisuje klucz do bazy (bezpośrednio dostępny dla serwera).
+	- Klient przechowuje klucz lokalnie (w przeglądarce). Jeśli urządzenie z klientem jest współdzielone, rozważ użycie oddzielnych mechanizmów bezpieczeństwa lub wyczyszczenie klucza po użyciu.
+	- Minimalna długość akceptowanego klucza po stronie serwera to 8 znaków; server generuje 64-znakowy klucz (bezpieczny hex).
+
+- Szybkie kroki (przykład):
+	1. Wejdź do panelu admina: `/admin/config` → sekcja Klucz API.
+	2. Kliknij `Generuj bezpieczny klucz` → skopiuj wartość.
+	3. W kliencie kliknij górny pasek `Połączenie` → wklej klucz w modal `Klucz API` → `Zapisz klucz`.
+	4. Klient będzie wysyłać klucz w nagłówku `X-API-Key` przy kolejnych żądaniach.
+
  - Konfiguracja serwera znajduje się w [server/.env.example](server/.env.example). Aby nadpisać ustawienia środowiskowe, utwórz plik `server/.env` (w katalogu `server/`) i ustaw tam zmienne, np.:
 
 ```bash
