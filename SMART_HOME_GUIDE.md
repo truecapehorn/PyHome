@@ -475,4 +475,4 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [x] Dodać wpisywanie api-key (klucz do komunikacji miedzy klientem a serwerem);
     - [x] Na cliencie po kliknieciu na napis Połączenie w górnym pnaelu.
     - [x] Na serwerze w panelu Konfiguracja systemu. Możliwośc Generowanie bezpiecznego klucza w tym panelu.
-  - [ ] Dodanie pliku log dla komunikacji z 
+  - [ ] Dodanie pliku log dla komunikacji z mibox
