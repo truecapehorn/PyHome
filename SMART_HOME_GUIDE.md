@@ -468,7 +468,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Zmienic wygląd strony serwera na dark mode.
 - [x] Tabele na stronach serwera na moim lenovo tab 11 (tablet) wystaja poza pole przeznaczone dla nich. Prosze o rozszerzenie pola.
 - [x] Dodac stopke na dole strony serwera z informacją o dacie ostatniej zmiany w kodzie programu.
-- [ ] Przerobić stronę klienta tak:
-  - [ ] Przenieść pole Harmonogramy na dół nad Grupy urządzeń. Nie jako oddzielną stone, ale aby upodobnic ją do panelu Grupy urządzeń i Akcje (automatyzacje)
-  - [ ] Rozdzielić panel "Pomieszczenia i urządzenia" na oddzielne strony dosępne jako zakładki o nazwach pomieszczeń. Plus odzilna zakładka "Wszystkie pomieszczenia".
-  - [ ] Przenieść informacje widoczne na górnym panelu (Połączenie,WebSocket,Ostatnia synchronizacja, user ) blizej prawego końca panela.
+- [x] Przerobić stronę klienta tak:
+  - [x] Przenieść pole Harmonogramy na dół nad Grupy urządzeń. Nie jako oddzielną stone, ale aby upodobnic ją do panelu Grupy urządzeń i Akcje (automatyzacje)
+  - [x] Rozdzielić panel "Pomieszczenia i urządzenia" na oddzielne strony dosępne jako zakładki o nazwach pomieszczeń. Plus odzilna zakładka "Wszystkie pomieszczenia".
+  - [x] Przenieść informacje widoczne na górnym panelu (Połączenie,WebSocket,Ostatnia synchronizacja, user ) blizej prawego końca panela.

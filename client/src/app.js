@@ -1968,7 +1968,11 @@ async function loadTemperatureChart() {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: (ctx) => `${ctx.parsed.y} ${displayUnit}`,
+                label: (ctx) => {
+                  const v = ctx?.parsed?.y ?? ctx?.raw ?? ctx?.parsed;
+                  const n = Number(v);
+                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(1)} ${displayUnit}`;
+                },
               },
             },
           },
@@ -1978,7 +1982,13 @@ async function loadTemperatureChart() {
               grid: { color: "rgba(162, 210, 255, 0.08)" },
             },
             y: {
-              ticks: { color: "#9eb5c8", callback: (v) => `${v} ${displayUnit}` },
+              ticks: {
+                color: "#9eb5c8",
+                callback: (v) => {
+                  const n = Number(v);
+                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(1)} ${displayUnit}`;
+                },
+              },
               grid: { color: "rgba(162, 210, 255, 0.08)" },
             },
           },
