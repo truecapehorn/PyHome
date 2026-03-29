@@ -2000,7 +2000,7 @@ async function loadTemperatureChart() {
                 label: (ctx) => {
                   const v = ctx?.parsed?.y ?? ctx?.raw ?? ctx?.parsed;
                   const n = Number(v);
-                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(2)} ${displayUnit}`;
+                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(1)} ${displayUnit}`;
                 },
               },
             },
@@ -2015,7 +2015,7 @@ async function loadTemperatureChart() {
                 color: "#9eb5c8",
                 callback: (v) => {
                   const n = Number(v);
-                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(2)} ${displayUnit}`;
+                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(1)} ${displayUnit}`;
                 },
               },
               grid: { color: "rgba(162, 210, 255, 0.08)" },
