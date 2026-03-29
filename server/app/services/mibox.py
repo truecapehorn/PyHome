@@ -147,12 +147,12 @@ def get_status(mibox, log_ok: bool = True) -> dict:
     try:
         device = _connect(mibox)
         try:
-            result = device.shell("dumpsys power | grep 'mWakefulness='").strip()
-            is_awake = "Awake" in result
-            power = "on" if is_awake else "standby"
+            result = device.shell("dumpsys power | grep 'Display Power: state='").strip()
+            is_on = "state=ON" in result
+            power = "on" if is_on else "standby"
         finally:
             device.close()
-        if not log_ok: # czasem get_status jest wywolywany w petli i nie chcemy spamowac logow sukcesami
+        if log_ok:
             _cl.log_mibox_cmd(label, "GET Status", f"power={power}", ok=True)
         return {"power": power}
     except Exception as exc:
