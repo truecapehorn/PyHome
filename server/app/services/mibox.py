@@ -142,21 +142,27 @@ def volume_mute(mibox) -> None:
 
 def get_status(mibox, log_ok: bool = True) -> dict:
     if not ADB_AVAILABLE:
-        return {"power": mibox.last_power}
+        return {"power": mibox.last_power, "volume": mibox.last_volume}
     label = _device_label(mibox)
     try:
         device = _connect(mibox)
         try:
-            result = device.shell("dumpsys power | grep 'Display Power: state='").strip()
-            is_on = "state=ON" in result
+            raw = device.shell(
+                "dumpsys power | grep 'Display Power: state='; "
+                "media volume --get --stream 3"
+            ).strip()
+            is_on = "state=ON" in raw
             power = "on" if is_on else "standby"
+            import re as _re
+            vm = _re.search(r"volume is (\d+)", raw)
+            volume = int(vm.group(1)) if vm else mibox.last_volume
         finally:
             device.close()
         if log_ok:
-            _cl.log_mibox_cmd(label, "GET Status", f"power={power}", ok=True)
-        return {"power": power}
+            _cl.log_mibox_cmd(label, "GET Status", f"power={power} vol={volume}", ok=True)
+        return {"power": power, "volume": volume}
     except Exception as exc:
         _log.warning("[MiBox] get_status blad %s:%d - %s", mibox.ip_address, mibox.port, exc)
         _cl.log_mibox_cmd(label, "GET Status", str(exc), ok=False)
         # Brak polaczenia ADB = urzadzenie niedostepne w sieci = standby
-        return {"power": "standby"}
+        return {"power": "standby", "volume": mibox.last_volume}

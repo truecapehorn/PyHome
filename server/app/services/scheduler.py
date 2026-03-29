@@ -178,8 +178,15 @@ def _poll_mibox_states() -> None:
     for device in devices:
         try:
             status = mb_svc.get_status(device, log_ok=False)
+            changed = False
             if device.last_power != status["power"]:
                 device.last_power = status["power"]
+                changed = True
+            new_vol = status.get("volume")
+            if new_vol is not None and device.last_volume != new_vol:
+                device.last_volume = new_vol
+                changed = True
+            if changed:
                 db.session.commit()
                 socketio.emit("mibox:update", build_mibox_payload(device))
         except Exception as exc:
