@@ -477,4 +477,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - [x] Na serwerze w panelu Konfiguracja systemu. Możliwośc Generowanie bezpiecznego klucza w tym panelu.
 - [ ] Dodanie pliku log dla komunikacji z mibox na serwerze
 - [ ] Nie monitoruje przycisku włącz/wyłacz dla mibox w kliencie w modalu Media.
-- [ ] 
+- [ ] Poprawić meiejsce pola częstotliwośći radiowych dla wyjścia Tuner, wyświetlanych na urządzeniach typu smartfon. Wyświetla sie poza ekranem. Chce aby wyświetłała się poniżej. 
+- [ ] Dodać przyciski presset da częstotliwości radiowych. jakie są teraz zaprogramowane w urządzeniu to chyba można sciągnąć za pomoca API. 
+- [ ] Popsuło wyświetlanie pól w modalu Logowanie. Już nie jest takie ładne jak wczęsniej.
