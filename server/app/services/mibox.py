@@ -140,7 +140,7 @@ def volume_mute(mibox) -> None:
     send_keyevent(mibox, KEYCODE_VOLUME_MUTE)
 
 
-def get_status(mibox) -> dict:
+def get_status(mibox, log_ok: bool = True) -> dict:
     if not ADB_AVAILABLE:
         return {"power": mibox.last_power}
     label = _device_label(mibox)
@@ -152,7 +152,8 @@ def get_status(mibox) -> dict:
             power = "on" if is_awake else "standby"
         finally:
             device.close()
-        _cl.log_mibox_cmd(label, "GET Status", f"power={power}", ok=True)
+        if log_ok:
+            _cl.log_mibox_cmd(label, "GET Status", f"power={power}", ok=True)
         return {"power": power}
     except Exception as exc:
         _log.warning("[MiBox] get_status blad %s:%d - %s", mibox.ip_address, mibox.port, exc)

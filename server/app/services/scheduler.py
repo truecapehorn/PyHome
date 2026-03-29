@@ -177,7 +177,7 @@ def _poll_mibox_states() -> None:
     devices = MiBox.query.all()
     for device in devices:
         try:
-            status = mb_svc.get_status(device)
+            status = mb_svc.get_status(device, log_ok=False)
             if device.last_power != status["power"]:
                 device.last_power = status["power"]
                 db.session.commit()
