@@ -1572,6 +1572,7 @@ body.modal-open {
   flex-direction: column;
   gap: 6px;
   border-radius: 16px;
+}
 
 .automation-info {
   flex: 1;
