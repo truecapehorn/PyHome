@@ -158,4 +158,5 @@ def get_status(mibox, log_ok: bool = True) -> dict:
     except Exception as exc:
         _log.warning("[MiBox] get_status blad %s:%d - %s", mibox.ip_address, mibox.port, exc)
         _cl.log_mibox_cmd(label, "GET Status", str(exc), ok=False)
-        return {"power": mibox.last_power}
+        # Brak polaczenia ADB = urzadzenie niedostepne w sieci = standby
+        return {"power": "standby"}
