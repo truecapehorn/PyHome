@@ -152,7 +152,7 @@ def get_status(mibox, log_ok: bool = True) -> dict:
             power = "on" if is_awake else "standby"
         finally:
             device.close()
-        if log_ok:
+        if not log_ok: # czasem get_status jest wywolywany w petli i nie chcemy spamowac logow sukcesami
             _cl.log_mibox_cmd(label, "GET Status", f"power={power}", ok=True)
         return {"power": power}
     except Exception as exc:
