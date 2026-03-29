@@ -19,7 +19,7 @@ from pathlib import Path
 # server/logs/ — obok server/instance/
 _LOGS_DIR = Path(__file__).resolve().parents[3] / "server" / "logs"
 
-_PROTOCOLS = ("blebox", "modbus", "yeelight", "yamaha")
+_PROTOCOLS = ("blebox", "modbus", "yeelight", "yamaha", "mibox")
 
 _loggers: dict[str, logging.Logger] = {}
 
@@ -126,6 +126,18 @@ def log_yamaha_cmd(amp_label: str, cmd_snippet: str, response_snippet: str, ok: 
         status,
         cmd_snippet[:100],
         response_snippet[:120],
+    )
+
+
+def log_mibox_cmd(device_label: str, action: str, detail: str, ok: bool) -> None:
+    """Loguje komendę ADB do odtwarzacza MI Box (Android TV)."""
+    status = "OK" if ok else "ERR"
+    _ensure_logger("mibox").info(
+        "CMD   | %-40s | %s | %s | %s",
+        device_label,
+        status,
+        action[:80],
+        detail[:120],
     )
 
 

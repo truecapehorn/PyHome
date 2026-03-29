@@ -3,9 +3,9 @@
 Wymagania:
     pip install adb-shell rsa
 
-Urządzenie musi mieć włączone „Debugowanie USB" (Wi-Fi ADB) i zatwierdzić klucz
-przy pierwszym połączeniu.  Klucz RSA jest generowany automatycznie w katalogu
-instance/ serwera (lub ~/.android/adbkey jeśli instancja nie jest ustawiona).
+Urzadzenie musi miec wlaczone Debugowanie USB (Wi-Fi ADB) i zatwierdzic klucz
+przy pierwszym polaczeniu.  Klucz RSA jest generowany automatycznie w katalogu
+instance/ serwera (lub ~/.android/adbkey jesli instancja nie jest ustawiona).
 """
 from __future__ import annotations
 
@@ -13,9 +13,11 @@ import logging
 import os
 from pathlib import Path
 
+from . import comm_logger as _cl
+
 _log = logging.getLogger(__name__)
 
-# Ścieżka do klucza ADB – ustawiana przez create_app() na podstawie INSTANCE_DIR.
+# Sciezka do klucza ADB - ustawiana przez create_app() na podstawie INSTANCE_DIR.
 _ADB_KEY_PATH: str | None = None
 
 try:
@@ -37,7 +39,7 @@ KEYCODE_VOLUME_UP = 24
 KEYCODE_VOLUME_DOWN = 25
 KEYCODE_VOLUME_MUTE = 164
 
-# Zakres głośności Android TV (0 = wyciszone, 15 = maksimum)
+# Zakres glosnosci Android TV (0 = wyciszone, 15 = maksimum)
 VOLUME_MIN = 0
 VOLUME_MAX = 15
 
@@ -49,7 +51,6 @@ def _get_key_path() -> str:
 
 
 def _get_signer():
-    """Zwraca sygnatariusza RSA (tworzy klucz jeśli nie istnieje)."""
     if not ADB_AVAILABLE:
         raise RuntimeError("adb-shell nie jest zainstalowany")
     key_path = _get_key_path()
@@ -68,24 +69,25 @@ def _ensure_parent(path: str) -> None:
 
 
 def _connect(mibox):
-    """Nawiązuje połączenie ADB TCP i zwraca urządzenie."""
     signer = _get_signer()
     device = AdbDeviceTcp(mibox.ip_address, mibox.port, default_transport_timeout_s=9.0)
     device.connect(rsa_keys=[signer], auth_timeout_s=10.0)
     return device
 
 
-def send_keyevents(mibox, keycodes: list[int]) -> None:
-    """Wysyła listę keyeventów w jednym połączeniu ADB.
+def _device_label(mibox) -> str:
+    name = getattr(mibox, "name", None) or mibox.ip_address
+    return f"{name} ({mibox.ip_address}:{mibox.port})"
 
-    Wszystkie kody wysyłane są jako jedno polecenie `input keyevent K1 K2 …`,
-    co jest znacznie szybsze niż oddzielne połączenia.
-    """
+
+def send_keyevents(mibox, keycodes: list[int]) -> None:
     if not ADB_AVAILABLE:
-        _log.warning("[MiBox] adb-shell nie zainstalowany – keyevents pominięte")
+        _log.warning("[MiBox] adb-shell nie zainstalowany - keyevents pominiete")
         return
     if not keycodes:
         return
+    label = _device_label(mibox)
+    cmd_str = "keyevent " + " ".join(str(k) for k in keycodes[:8])
     try:
         device = _connect(mibox)
         try:
@@ -94,13 +96,14 @@ def send_keyevents(mibox, keycodes: list[int]) -> None:
         finally:
             device.close()
         _log.info("[MiBox] %s keyevents %s OK", mibox.ip_address, keycodes[:5])
+        _cl.log_mibox_cmd(label, cmd_str, "OK", ok=True)
     except Exception as exc:
-        _log.error("[MiBox] %s keyevents błąd: %s", mibox.ip_address, exc)
+        _log.error("[MiBox] %s keyevents blad: %s", mibox.ip_address, exc)
+        _cl.log_mibox_cmd(label, cmd_str, str(exc), ok=False)
         raise
 
 
 def send_keyevent(mibox, keycode: int, repeat: int = 1) -> None:
-    """Wysyła keyevent `repeat` razy w jednym połączeniu ADB."""
     send_keyevents(mibox, [keycode] * repeat)
 
 
@@ -117,19 +120,19 @@ def toggle_power(mibox) -> None:
 
 
 def set_volume(mibox, target: int) -> int:
-    """Ustawia głośność na podany poziom (0–15).
-
-    Oblicza deltę od ostatnio zapisanego poziomu i wysyła odpowiednią liczbę
-    klawiszy VOLUME_UP / VOLUME_DOWN w jednym połączeniu ADB.
-    Zwraca faktycznie ustawiony poziom.
-    """
     target = max(VOLUME_MIN, min(VOLUME_MAX, int(target)))
     current = max(VOLUME_MIN, min(VOLUME_MAX, int(mibox.last_volume)))
     delta = target - current
     if delta == 0:
         return target
     keycode = KEYCODE_VOLUME_UP if delta > 0 else KEYCODE_VOLUME_DOWN
-    send_keyevents(mibox, [keycode] * abs(delta))
+    label = _device_label(mibox)
+    try:
+        send_keyevents(mibox, [keycode] * abs(delta))
+        _cl.log_mibox_cmd(label, f"SET Volume={target} (delta={delta:+d})", f"{current}->{target}", ok=True)
+    except Exception as exc:
+        _cl.log_mibox_cmd(label, f"SET Volume={target}", str(exc), ok=False)
+        raise
     return target
 
 
@@ -138,143 +141,20 @@ def volume_mute(mibox) -> None:
 
 
 def get_status(mibox) -> dict:
-    """Sprawdza stan zasilania urządzenia. Zwraca {'power': 'on'|'standby'}."""
     if not ADB_AVAILABLE:
         return {"power": mibox.last_power}
+    label = _device_label(mibox)
     try:
         device = _connect(mibox)
         try:
             result = device.shell("dumpsys power | grep 'mWakefulness='").strip()
             is_awake = "Awake" in result
-            return {"power": "on" if is_awake else "standby"}
+            power = "on" if is_awake else "standby"
         finally:
             device.close()
+        _cl.log_mibox_cmd(label, "GET Status", f"power={power}", ok=True)
+        return {"power": power}
     except Exception as exc:
-        _log.warning("[MiBox] get_status błąd %s:%d – %s", mibox.ip_address, mibox.port, exc)
-        return {"power": mibox.last_power}
-
-import logging
-import os
-from pathlib import Path
-
-_log = logging.getLogger(__name__)
-
-# Ścieżka do klucza ADB – ustawiana przez create_app() na podstawie INSTANCE_DIR.
-_ADB_KEY_PATH: str | None = None
-
-try:
-    from adb_shell.adb_device import AdbDeviceTcp
-    from adb_shell.auth.sign_pythonrsa import PythonRSASigner
-    ADB_AVAILABLE = True
-except ImportError:
-    ADB_AVAILABLE = False
-    _log.warning(
-        "[MiBox] Biblioteka adb-shell nie jest zainstalowana. "
-        "Zainstaluj: pip install adb-shell rsa"
-    )
-
-# Android keycodes
-KEYCODE_POWER = 26
-KEYCODE_WAKEUP = 224
-KEYCODE_SLEEP = 223
-KEYCODE_VOLUME_UP = 24
-KEYCODE_VOLUME_DOWN = 25
-KEYCODE_VOLUME_MUTE = 164
-
-
-def _get_key_path() -> str:
-    if _ADB_KEY_PATH:
-        return _ADB_KEY_PATH
-    return str(Path.home() / ".android" / "adbkey")
-
-
-def _get_signer():
-    """Zwraca sygnatariusza RSA (tworzy klucz jeśli nie istnieje)."""
-    if not ADB_AVAILABLE:
-        raise RuntimeError("adb-shell nie jest zainstalowany")
-    key_path = _get_key_path()
-    if not os.path.exists(key_path):
-        _ensure_parent(key_path)
-        from adb_shell.auth.keygen import keygen
-        keygen(key_path)
-        _log.info("[MiBox] Wygenerowano klucz ADB: %s", key_path)
-    return PythonRSASigner.FromRSAKeyPath(key_path)
-
-
-def _ensure_parent(path: str) -> None:
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-
-
-def _connect(mibox):
-    """Nawiązuje połączenie ADB TCP i zwraca urządzenie."""
-    signer = _get_signer()
-    device = AdbDeviceTcp(mibox.ip_address, mibox.port, default_transport_timeout_s=9.0)
-    device.connect(rsa_keys=[signer], auth_timeout_s=10.0)
-    return device
-
-
-def send_keyevent(mibox, keycode: int, repeat: int = 1) -> None:
-    """Wysyła keyevent do urządzenia przez ADB."""
-    if not ADB_AVAILABLE:
-        _log.warning("[MiBox] adb-shell nie zainstalowany – keyevent %d pominięty", keycode)
-        return
-    try:
-        device = _connect(mibox)
-        try:
-            for _ in range(repeat):
-                device.shell(f"input keyevent {keycode}")
-        finally:
-            device.close()
-        _log.info("[MiBox] %s keyevent %d ×%d OK", mibox.ip_address, keycode, repeat)
-    except Exception as exc:
-        _log.error("[MiBox] %s keyevent %d błąd: %s", mibox.ip_address, keycode, exc)
-        raise
-
-
-def turn_on(mibox) -> None:
-    """Wybudza urządzenie (KEYCODE_WAKEUP)."""
-    send_keyevent(mibox, KEYCODE_WAKEUP)
-
-
-def turn_off(mibox) -> None:
-    """Usypia urządzenie (KEYCODE_SLEEP)."""
-    send_keyevent(mibox, KEYCODE_SLEEP)
-
-
-def toggle_power(mibox) -> None:
-    """Przełącza zasilanie (KEYCODE_POWER)."""
-    send_keyevent(mibox, KEYCODE_POWER)
-
-
-def volume_up(mibox, steps: int = 1) -> None:
-    """Zwiększa głośność o `steps` kroków."""
-    send_keyevent(mibox, KEYCODE_VOLUME_UP, steps)
-
-
-def volume_down(mibox, steps: int = 1) -> None:
-    """Zmniejsza głośność o `steps` kroków."""
-    send_keyevent(mibox, KEYCODE_VOLUME_DOWN, steps)
-
-
-def volume_mute(mibox) -> None:
-    """Wycisza/odcisza urządzenie."""
-    send_keyevent(mibox, KEYCODE_VOLUME_MUTE)
-
-
-def get_status(mibox) -> dict:
-    """Sprawdza stan zasilania urządzenia. Zwraca {'power': 'on'|'standby'}."""
-    if not ADB_AVAILABLE:
-        return {"power": mibox.last_power}
-    try:
-        device = _connect(mibox)
-        try:
-            result = device.shell("dumpsys power | grep 'mWakefulness='").strip()
-            is_awake = "Awake" in result
-            return {"power": "on" if is_awake else "standby"}
-        finally:
-            device.close()
-    except Exception as exc:
-        _log.warning("[MiBox] get_status błąd %s:%d – %s", mibox.ip_address, mibox.port, exc)
+        _log.warning("[MiBox] get_status blad %s:%d - %s", mibox.ip_address, mibox.port, exc)
+        _cl.log_mibox_cmd(label, "GET Status", str(exc), ok=False)
         return {"power": mibox.last_power}
