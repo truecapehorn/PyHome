@@ -2000,7 +2000,7 @@ async function loadTemperatureChart() {
                 label: (ctx) => {
                   const v = ctx?.parsed?.y ?? ctx?.raw ?? ctx?.parsed;
                   const n = Number(v);
-                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(1)} ${displayUnit}`;
+                  return isNaN(n) ? `${v} ${displayUnit}` : `${n.toFixed(2)} ${displayUnit}`;
                 },
               },
             },
