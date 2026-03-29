@@ -474,9 +474,9 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [x] Przenieść informacje widoczne na górnym panelu (Połączenie,WebSocket,Ostatnia synchronizacja, user ) blizej prawego końca panela.
 - [x] Dodać wpisywanie api-key (klucz do komunikacji miedzy klientem a serwerem);
     - [x] Na cliencie po kliknieciu na napis Połączenie w górnym pnaelu.
-    - [x] Na serwerze w panelu Konfiguracja systemu. Możliwośc Generowanie bezpiecznego klucza w tym panelu.
-- [ ] Dodanie pliku log dla komunikacji z mibox na serwerze
-- [ ] Nie monitoruje przycisku włącz/wyłacz dla mibox w kliencie w modalu Media.
-- [ ] Poprawić meiejsce pola częstotliwośći radiowych dla wyjścia Tuner, wyświetlanych na urządzeniach typu smartfon. Wyświetla sie poza ekranem. Chce aby wyświetłała się poniżej. 
-- [ ] Dodać przyciski presset da częstotliwości radiowych. jakie są teraz zaprogramowane w urządzeniu to chyba można sciągnąć za pomoca API. 
-- [ ] Popsuło wyświetlanie pól w modalu Logowanie. Już nie jest takie ładne jak wczęsniej.
+    - [x] Na serwerze w panelu Konfiguracja systemu. Możliwość Generowanie bezpiecznego klucza w tym panelu.
+- [ ] Dodanie pliku log dla komunikacji z MiBox na serwerze
+- [ ] Nie monitoruje przycisku włącz/wyłacz dla MiBox w kliencie w modalu Media.
+- [ ] Poprawić miejsce pola częstotliwości radiowych dla wyjścia Tuner, wyświetlanych na urządzeniach typu smartfon. Wyświetla sie poza ekranem. Chce aby wyświetłała się poniżej.
+- [ ] Dodać przyciski presset da częstotliwości radiowych. jakie są teraz zaprogramowane w urządzeniu to chyba można ściągnąć za pomoca API.
+- [ ] Popsuło się wyświetlanie pól w modalu Logowanie. Już nie jest takie ładne jak wczesniej.
