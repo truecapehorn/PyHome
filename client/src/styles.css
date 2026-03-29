@@ -1036,6 +1036,7 @@ body.modal-open {
 .yamaha-input-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 0.85rem;
 }
@@ -1085,6 +1086,16 @@ body.modal-open {
   gap: 6px;
   font-size: 0.82rem;
   margin-left: 6px;
+}
+
+/* Na wąskich ekranach pole FM przechodzi na nowy wiersz poniżej selektora wejścia */
+@media (max-width: 520px) {
+  .yamaha-freq-row {
+    display: flex;
+    width: 100%;
+    margin-left: 0;
+    margin-top: 4px;
+  }
 }
 
 .yamaha-freq-row.hidden {
