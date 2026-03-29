@@ -26,6 +26,7 @@ def start_scheduler(app) -> None:
     socketio.start_background_task(_temperature_logger_loop, app)
     socketio.start_background_task(_device_state_poller_loop, app)
     socketio.start_background_task(_yamaha_poller_loop, app)
+    socketio.start_background_task(_mibox_poller_loop, app)
     socketio.start_background_task(_weather_poller_loop, app)
     socketio.start_background_task(_auto_off_loop, app)
 
@@ -141,6 +142,50 @@ def _poll_yamaha_states() -> None:
             import logging
             logging.getLogger(__name__).debug(
                 "[YamahaPoller] Błąd odpytywania %s: %s", amp.name, exc
+            )
+
+
+def _mibox_poller_loop(app) -> None:
+    """Pętla w tle: co 10 s odpytuje odtwarzacze MI Box o stan i pushuje przez Socket.IO."""
+    with app.app_context():
+        mode = app.config["DEVICE_BRIDGE_MODE"]
+
+    if mode != "live":
+        return
+
+    while True:
+        try:
+            with app.app_context():
+                _poll_mibox_states()
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("[MiBoxPoller] Błąd: %s", exc)
+            try:
+                with app.app_context():
+                    db.session.rollback()
+            except Exception:
+                pass
+        socketio.sleep(10)
+
+
+def _poll_mibox_states() -> None:
+    """Odpytuje wszystkie urządzenia MI Box o stan zasilania i emituje mibox:update przy zmianie."""
+    from ..models import MiBox
+    from . import mibox as mb_svc
+    from .device_service import build_mibox_payload
+
+    devices = MiBox.query.all()
+    for device in devices:
+        try:
+            status = mb_svc.get_status(device)
+            if device.last_power != status["power"]:
+                device.last_power = status["power"]
+                db.session.commit()
+                socketio.emit("mibox:update", build_mibox_payload(device))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).debug(
+                "[MiBoxPoller] Błąd odpytywania %s: %s", device.name, exc
             )
 
 
