@@ -265,9 +265,13 @@ Adres Tailscale RPi sprawdzisz poleceniem `tailscale ip -4` na RPi.
 
 ## Ostatnie usprawnienia
 
-- **Server: stopka z datą ostatniej zmiany kodu:** dodano stopkę w `server/app/templates/admin/base.html` i zmienną `last_change_date` w Flask context processor.
+- **Server: logowanie komunikacji z MiBox:** dodano plik `logs/mibox.log` z rotacją (5 MB), wszystkie komendy ADB (keyeventy, głośność, status) są logowane przez `comm_logger`.
+- **Server+Client: monitorowanie stanu On/Off MiBox:** dodany poller w tle (co 10 s) odpytuje urządzenia MI Box o stan zasilania i pushuje zmiany do klienta przez WebSocket (`mibox:update`).
+- **Client: pole FM Tuner na smartfonie:** pole częstotliwości radiowej na małych ekranach (≤520 px) wyświetla się teraz poniżej selektora wejścia zamiast poza ekranem.
+- **Client: przyciski preset FM w aplecie Yamaha:** przycisk 📻 ładuje zaprogramowane presety z amplitunera przez API i wyświetla je jako przyciski do szybkiego przestrajania.
+- **Client: poprawka wyglądu modalu Logowanie:** naprawiono efekt Chrome autofill (żółte tło), dodano `overflow-y: auto` i `padding` na overlaycie, spójny styl inputów z resztą aplikacji.
 
-*Ostatnia aktualizacja: 26 marca 2026*
+*Ostatnia aktualizacja: 29 marca 2026*
 
 Generuje publiczny URL bez przekierowania portów:
 
