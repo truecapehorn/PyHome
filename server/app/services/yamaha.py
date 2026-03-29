@@ -240,7 +240,105 @@ def get_tuner_freq(amp) -> str:
     return getattr(amp, "last_tuner_freq", "100.2") or "100.2"
 
 
-def set_mute(amp, mute: bool) -> None:
+def get_tuner_freq(amp) -> str:
+    """Odczytuje aktualną częstotliwość tunera FM przez YNCA (zwraca string MHz, np. '100.0')."""
+    import logging, re
+    try:
+        resp = _ynca_command(amp.ip_address, "@TUN:FMFREQ=?")
+        # Odpowiedź: @TUN:FMFREQ=100.00
+        m = re.search(r"FMFREQ=([\d.]+)", resp)
+        if m:
+            return f"{float(m.group(1)):.1f}"
+    except Exception as exc:
+        logging.getLogger(__name__).debug("[Yamaha] get_tuner_freq YNCA error: %s", exc)
+    # Fallback: HTTP XML
+    xml = (
+        '<YAMAHA_AV cmd="GET">'
+        "<Tuner>"
+        "<Play_Info>GetParam</Play_Info>"
+        "</Tuner>"
+        "</YAMAHA_AV>"
+    )
+    try:
+        raw = send_command(amp.ip_address, amp.port, xml)
+        root = ET.fromstring(raw)
+        freq_el = root.find(".//Tuner/Play_Info/Tuning/Freq/Current/Val")
+        if freq_el is not None and freq_el.text:
+            return f"{int(freq_el.text) / 100:.1f}"
+    except Exception:
+        pass
+    return getattr(amp, "last_tuner_freq", "100.2") or "100.2"
+
+
+def get_fm_presets(amp) -> list[dict]:
+    """Zwraca listę zaprogramowanych presetów FM z amplitunera.
+
+    Próbuje odczytać presety przez HTTP XML API.
+    Zwraca listę słowników: [{'num': 1, 'name': 'RMF FM', 'freq': '96.4'}, ...]
+    Presety z pustą nazwą i częstotliwością 0 są pomijane.
+    """
+    import logging, re
+    log = logging.getLogger(__name__)
+    presets = []
+
+    # Metoda 1: XML API – żądanie listy programów FM
+    xml = (
+        '<YAMAHA_AV cmd="GET">'
+        "<Tuner>"
+        "<Preset>"
+        "<Preset_Sel_Item>GetParam</Preset_Sel_Item>"
+        "</Preset>"
+        "</Tuner>"
+        "</YAMAHA_AV>"
+    )
+    try:
+        raw = send_command(amp.ip_address, amp.port, xml)
+        root = ET.fromstring(raw)
+        items = root.findall(".//Tuner/Preset/Preset_Sel_Item/Item")
+        for item in items:
+            num_el = item.find("Preset_Sel")
+            freq_el = item.find("Param")
+            name_el = item.find("Title")
+            if num_el is None or freq_el is None:
+                continue
+            freq_raw = (freq_el.text or "").strip()
+            try:
+                freq_mhz = f"{int(freq_raw) / 100:.1f}"
+                if freq_mhz == "0.0":
+                    continue
+            except (ValueError, TypeError):
+                freq_mhz = freq_raw
+            name = (name_el.text or "").strip() if name_el is not None else ""
+            num = (num_el.text or "").strip()
+            presets.append({"num": num, "name": name or f"Preset {num}", "freq": freq_mhz})
+        if presets:
+            return presets
+    except Exception as exc:
+        log.debug("[Yamaha] get_fm_presets XML error: %s", exc)
+
+    # Metoda 2: YNCA – iteracja przez presety 1-40
+    try:
+        for i in range(1, 41):
+            try:
+                resp = _ynca_command(amp.ip_address, f"@TUN:FMPRESET={i}")
+                # Odpowiedź dla ustawienia presetu: @TUN:FMFREQ=xxxxx
+                freq_match = re.search(r"FMFREQ=([\d.]+)", resp or "")
+                if freq_match:
+                    freq_val = float(freq_match.group(1))
+                    if freq_val > 0:
+                        freq_mhz = f"{freq_val:.1f}"
+                        presets.append({"num": str(i), "name": f"Preset {i}", "freq": freq_mhz})
+            except Exception:
+                break
+        if presets:
+            return presets
+    except Exception as exc:
+        log.debug("[Yamaha] get_fm_presets YNCA error: %s", exc)
+
+    return presets
+
+
+
     """Włącza lub wyłącza wyciszenie."""
     state = "On" if mute else "Off"
     xml = (

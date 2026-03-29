@@ -1616,7 +1616,9 @@ function renderYamahaAmpCard(amp) {
             min="87.5" max="108.0" step="0.1"
             value="${amp.last_tuner_freq || '100.0'}"
           >
+          <button type="button" class="ghost-button ghost-button-sm" data-amp-id="${amp.id}" data-action="load-presets" title="Załaduj presety FM">📻</button>
         </span>
+        <div class="yamaha-preset-row ${amp.last_input === 'TUNER' ? '' : 'hidden'}" id="panel-preset-row-${amp.id}"></div>
       </div>
     </div>
   `;
@@ -1708,6 +1710,58 @@ function bindYamahaControls() {
       } catch (error) {
         showNotice(`Błąd nastawy częstotliwości: ${error.message}`, "error");
         console.error(error);
+      }
+    });
+  });
+
+  // Przycisk ładowania presetów FM
+  container.querySelectorAll("[data-action='load-presets']").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const ampId = btn.dataset.ampId;
+      const presetRow = document.getElementById(`panel-preset-row-${ampId}`);
+      if (!presetRow) return;
+      btn.disabled = true;
+      btn.textContent = "⏳";
+      try {
+        const presets = await api(`/yamaha/amps/${ampId}/presets`);
+        if (presets.length === 0) {
+          presetRow.innerHTML = `<span style="font-size:0.78rem;color:var(--muted);">Brak presetów</span>`;
+        } else {
+          presetRow.innerHTML = presets.map((p) =>
+            `<button type="button" class="yamaha-preset-btn" data-amp-id="${ampId}" data-freq="${p.freq}" title="${p.freq} MHz">
+              <span class="preset-num">${p.num}</span>
+              <span class="preset-name">${p.name}</span>
+              <span class="preset-freq">${p.freq}</span>
+            </button>`
+          ).join("");
+          // Binduj kliknięcia presetów
+          presetRow.querySelectorAll(".yamaha-preset-btn").forEach((pbtn) => {
+            pbtn.addEventListener("click", async () => {
+              const freqInput = document.getElementById(`yamaha-freq-${ampId}`);
+              if (freqInput) freqInput.value = pbtn.dataset.freq;
+              pbtn.disabled = true;
+              try {
+                const updated = await api(`/yamaha/amps/${ampId}/control`, {
+                  method: "POST",
+                  body: JSON.stringify({ action: "tuner_freq", value: pbtn.dataset.freq }),
+                });
+                upsertYamahaAmp(updated);
+                // Wizualnie zaznacz aktywny preset
+                presetRow.querySelectorAll(".yamaha-preset-btn").forEach((b) => b.classList.remove("is-active"));
+                pbtn.classList.add("is-active");
+              } catch (error) {
+                showNotice(`Błąd przestrojenia: ${error.message}`, "error");
+              } finally {
+                pbtn.disabled = false;
+              }
+            });
+          });
+        }
+      } catch (error) {
+        presetRow.innerHTML = `<span style="font-size:0.78rem;color:var(--danger);">Błąd pobierania presetów</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📻";
       }
     });
   });

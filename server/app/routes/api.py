@@ -891,6 +891,20 @@ def yamaha_amp_control(amp_id: int):
     return jsonify(build_yamaha_payload(amp))
 
 
+@api_bp.get("/yamaha/amps/<int:amp_id>/presets")
+def yamaha_get_presets(amp_id: int):
+    """Zwraca listę presetów FM zaprogramowanych w amplitunerze."""
+    amp = YamahaAmp.query.get_or_404(amp_id)
+    mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+    if mode == "live":
+        try:
+            presets = yamaha_service.get_fm_presets(amp)
+            return jsonify(presets)
+        except Exception as exc:
+            current_app.logger.warning("[Yamaha] get_fm_presets %s: %s", amp.name, exc)
+    return jsonify([])
+
+
 # ============================================================
 # Odtwarzacz multimedialny (MI Box / Android TV)
 # ============================================================
