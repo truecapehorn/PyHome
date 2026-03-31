@@ -35,7 +35,7 @@
     <label id="trigger_value_row" style="{{ '' if auto.trigger_type in ('temp_above', 'temp_below', 'meter_above', 'meter_below') else 'display:none;' }}"><span id="trigger_value_label">{{ 'Wartość progowa (°C)' if auto.trigger_type in ('temp_above', 'temp_below') else 'Wartość progowa' }}</span><input type="number" name="trigger_value" step="0.5" value="{{ auto.trigger_value if auto.trigger_value is not none else 22 }}"></label>
 
     <label><span>Opóźnienie wykonania (s)</span><input type="number" name="start_delay" min="0" value="{{ auto.start_delay or 0 }}" placeholder="0 = natychmiastowe"></label>
-    <label><span>Auto-stop po (s)</span><input type="number" name="stop_delay" min="0" value="{{ auto.stop_delay or 0 }}" placeholder="0 = brak auto-stopu"></label>
+    <label><span>Opóźnienie stopu po końcu wyzwalacza (s)</span><input type="number" name="stop_delay" min="0" value="{{ auto.stop_delay or 0 }}" placeholder="0 = brak auto-stopu"></label>
 
     <div>
       <span>Urządzenia docelowe (akcje)</span>

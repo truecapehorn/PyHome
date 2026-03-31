@@ -758,6 +758,7 @@ def build_automation_payload(auto: Automation) -> dict:
         "id": auto.id,
         "name": auto.name,
         "is_enabled": auto.is_enabled,
+        "is_active": auto.is_active,
         "trigger_type": auto.trigger_type,
         "trigger_device_id": auto.trigger_device_id,
         "trigger_device_name": auto.trigger_device.name if auto.trigger_device else None,
@@ -799,6 +800,8 @@ def evaluate_automations_for_device(device: Device) -> None:
     for auto in automations:
         if _should_fire(auto, device):
             _fire_automation(auto)
+        elif _should_stop_device(auto, device) and auto.is_active and (auto.stop_delay or 0) > 0:
+            _schedule_reverse(auto)
 
 
 def evaluate_automations_for_temperature(device: Device, temperature: float) -> None:
@@ -820,6 +823,9 @@ def evaluate_automations_for_temperature(device: Device, temperature: float) -> 
             current_app.logger.info("[Akcja] Wyzwolono '%s': %s", auto.name, trigger_desc)
             comm_logger.log_auto_trigger(auto.name, trigger_desc)
             _fire_automation(auto)
+        elif _should_stop_temperature(auto, temperature) and auto.is_active and (auto.stop_delay or 0) > 0:
+            current_app.logger.info("[Akcja] Koniec wyzwolenia '%s': wartość=%s wróciła poza próg", auto.name, temperature)
+            _schedule_reverse(auto)
 
 
 def _should_fire(auto: Automation, device: Device) -> bool:
@@ -827,6 +833,26 @@ def _should_fire(auto: Automation, device: Device) -> bool:
     if auto.trigger_type == "device_on" and device.last_state == "on":
         return True
     if auto.trigger_type == "device_off" and device.last_state == "off":
+        return True
+    return False
+
+
+def _should_stop_device(auto: Automation, device: Device) -> bool:
+    """Sprawdza czy warunek wyzwolenia się zakończył (urządzenie zmieniło stan na przeciwny)."""
+    if auto.trigger_type == "device_on" and device.last_state == "off":
+        return True
+    if auto.trigger_type == "device_off" and device.last_state == "on":
+        return True
+    return False
+
+
+def _should_stop_temperature(auto: Automation, temperature: float) -> bool:
+    """Sprawdza czy warunek temperaturowy/miernikowy odwrócił się (wartość wróciła za próg)."""
+    if auto.trigger_value is None:
+        return False
+    if auto.trigger_type in ("temp_above", "meter_above") and temperature <= auto.trigger_value:
+        return True
+    if auto.trigger_type in ("temp_below", "meter_below") and temperature >= auto.trigger_value:
         return True
     return False
 
@@ -854,8 +880,7 @@ def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
 
 
 def _fire_automation(auto: Automation) -> None:
-    """Wykonuje wszystkie akcje danej automatyzacji (z opcjonalnym opóźnieniem startu i stopu)."""
-    # Pobierz wszystkie potrzebne dane PRZED commitem, aby uniknąć problemów z sesją w wątkach
+    """Wykonuje wszystkie akcje danej automatyzacji (z opcjonalnym opóźnieniem startu)."""
     actions_snapshot = [
         {
             "id": a.id,
@@ -866,16 +891,16 @@ def _fire_automation(auto: Automation) -> None:
     ]
     auto_name = auto.name
     start_delay = auto.start_delay or 0
-    stop_delay = auto.stop_delay or 0
 
     auto.last_triggered_at = datetime.utcnow()
+    auto.is_active = True
     db.session.commit()
 
     app = current_app._get_current_object()
 
-    def _execute_snapshot(snapshot, label="wykonanie"):
+    def _execute_actions():
         with app.app_context():
-            for snap in snapshot:
+            for snap in actions_snapshot:
                 target_device = Device.query.get(snap["device_id"])
                 if not target_device:
                     reason = f"brak urządzenia docelowego (device_id={snap['device_id']})"
@@ -888,8 +913,8 @@ def _fire_automation(auto: Automation) -> None:
                     comm_logger.log_auto_action_skip(auto_name, snap["id"], reason)
                     continue
                 app.logger.info(
-                    "[Akcja] '%s' → %s akcji id=%s: urządzenie '%s' (id=%s) -> %s",
-                    auto_name, label, snap["id"], target_device.name, target_device.id, snap["target_state"],
+                    "[Akcja] '%s' → wykonywanie akcji id=%s: urządzenie '%s' (id=%s) -> %s",
+                    auto_name, snap["id"], target_device.name, target_device.id, snap["target_state"],
                 )
                 try:
                     control_device(target_device, "set_state", snap["target_state"], source="automation")
@@ -905,31 +930,56 @@ def _fire_automation(auto: Automation) -> None:
                     )
                     comm_logger.log_auto_action_err(auto_name, snap["id"], target_device.name, exc)
 
-    def _run_stop():
-        reverse_snapshot = []
-        for snap in actions_snapshot:
-            state = snap["target_state"]
-            if state == "on":
-                rev_state = "off"
-            elif state == "off":
-                rev_state = "on"
-            else:
-                rev_state = "off"  # np. brightness → wyłącz
-            reverse_snapshot.append({**snap, "target_state": rev_state})
-        _execute_snapshot(reverse_snapshot, label="auto-stop")
-
-    def _run_start():
-        _execute_snapshot(actions_snapshot, label="wykonanie")
-        if stop_delay > 0:
-            app.logger.info("[Akcja] '%s' → zaplanowano auto-stop za %ss", auto_name, stop_delay)
-            t_stop = threading.Timer(stop_delay, _run_stop)
-            t_stop.daemon = True
-            t_stop.start()
-
     if start_delay > 0:
         app.logger.info("[Akcja] '%s' → zaplanowano start za %ss", auto_name, start_delay)
-        t_start = threading.Timer(start_delay, _run_start)
-        t_start.daemon = True
-        t_start.start()
+        t = threading.Timer(start_delay, _execute_actions)
+        t.daemon = True
+        t.start()
     else:
-        _run_start()
+        _execute_actions()
+
+
+def _schedule_reverse(auto: Automation) -> None:
+    """Planuje odwrócenie akcji po stop_delay sekundach od zakończenia wyzwalacza."""
+    stop_delay = auto.stop_delay or 0
+    if stop_delay == 0:
+        return
+
+    actions_snapshot = [
+        {
+            "id": a.id,
+            "device_id": a.device_id,
+            "target_state": "off" if a.target_state == "on" else ("on" if a.target_state == "off" else "off"),
+        }
+        for a in auto.actions
+    ]
+    auto_name = auto.name
+
+    # Oznacz jako nieaktywne natychmiast — zapobiega wielokrotnemu planowaniu odwrócenia
+    auto.is_active = False
+    db.session.commit()
+
+    app = current_app._get_current_object()
+
+    def _run_reverse():
+        with app.app_context():
+            for snap in actions_snapshot:
+                target_device = Device.query.get(snap["device_id"])
+                if not target_device:
+                    continue
+                if target_device.type in ("temperature_sensor", "analog_sensor"):
+                    continue
+                app.logger.info(
+                    "[Akcja-Stop] '%s' → zatrzymanie: urządzenie '%s' -> %s",
+                    auto_name, target_device.name, snap["target_state"],
+                )
+                try:
+                    control_device(target_device, "set_state", snap["target_state"], source="automation_stop")
+                    comm_logger.log_auto_action_ok(auto_name, snap["id"], target_device.name, snap["target_state"])
+                except Exception as exc:
+                    app.logger.warning("[Akcja-Stop] '%s' → BŁĄD urządzenia '%s': %s", auto_name, target_device.name, exc)
+
+    app.logger.info("[Akcja] '%s' → zaplanowano stop za %ss (koniec wyzwalacza)", auto_name, stop_delay)
+    t = threading.Timer(stop_delay, _run_reverse)
+    t.daemon = True
+    t.start()

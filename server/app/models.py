@@ -339,8 +339,10 @@ class Automation(TimestampMixin, db.Model):
     trigger_value = db.Column(db.Float, nullable=True)
     # Opóźnienie wykonania akcji (START) w sekundach (0 = natychmiastowe)
     start_delay = db.Column(db.Integer, default=0, nullable=False)
-    # Opóźnienie zatrzymania (auto-wyłączenie po N sekundach), 0 = brak auto-stopu
+    # Opóźnienie zatrzymania po zakończeniu wyzwalacza (0 = brak auto-stopu)
     stop_delay = db.Column(db.Integer, default=0, nullable=False)
+    # Czy akcje są aktualnie aktywne (wyzwalacz wciąż aktywny)
+    is_active = db.Column(db.Boolean, default=False, nullable=False)
     # Ostatnie wyzwolenie (anty-oscylacja dla temperatury)
     last_triggered_at = db.Column(db.DateTime, nullable=True)
 

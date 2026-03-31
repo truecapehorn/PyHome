@@ -2715,7 +2715,7 @@ function renderAutomations() {
         const actionsStr = (auto.actions || []).map((a) => `${a.device_name || "?"} → ${a.target_state === "on" ? "wł." : "wył."}`).join(", ");
         const delayStr = [
           auto.start_delay > 0 ? `start: ${auto.start_delay}s` : "",
-          auto.stop_delay > 0 ? `stop: ${auto.stop_delay}s` : "",
+          auto.stop_delay > 0 ? `stop: ${auto.stop_delay}s po końcu` : "",
         ].filter(Boolean).join(", ");
         return `
         <div class="scene-row">
