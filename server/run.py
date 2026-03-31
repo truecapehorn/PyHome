@@ -25,6 +25,6 @@ if __name__ == "__main__":
         host=app.config["HOST"],
         port=app.config["PORT"],
         debug=False,
-        allow_unsafe_werkzeug=True,
+        allow_unsafe_werkzeug=False, # Nie pozwalamy na uruchomienie na Werkzeug, ale eventlet może nie być dostępny.
     )
 

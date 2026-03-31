@@ -50,4 +50,4 @@ app = create_app()
 if __name__ == "__main__":
     host = os.getenv("PYHOME_CLIENT_HOST", "0.0.0.0")
     port = int(os.getenv("PYHOME_CLIENT_PORT", "5001"))
-    app.run(host=host, port=port, debug=True)
+    app.run(host=host, port=port, debug=False) # Nie używamy debug=True, bo wtedy Flask uruchamia się na Werkzeug, który nie obsługuje WebSocket.
