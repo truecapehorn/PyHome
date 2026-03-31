@@ -215,7 +215,11 @@ body {
   letter-spacing: 0.16em;
   color: var(--accent);
   font-family: "Space Grotesk", sans-serif;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
+}
+
+header .eyebrow {
+  color: #f1c40f;
 }
 
 .hero h1,
