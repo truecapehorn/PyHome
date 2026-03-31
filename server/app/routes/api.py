@@ -1024,6 +1024,8 @@ def create_automation():
         trigger_type=trigger_type,
         trigger_device_id=int(trigger_device_id),
         trigger_value=trigger_value,
+        start_delay=max(0, int(data.get("start_delay") or 0)),
+        stop_delay=max(0, int(data.get("stop_delay") or 0)),
     )
     db.session.add(auto)
     db.session.flush()
@@ -1058,6 +1060,8 @@ def update_automation(auto_id: int):
     auto.is_enabled = bool(data.get("is_enabled", auto.is_enabled))
     auto.trigger_type = trigger_type
     auto.trigger_device_id = int(data.get("trigger_device_id", auto.trigger_device_id))
+    auto.start_delay = max(0, int(data.get("start_delay") or 0))
+    auto.stop_delay = max(0, int(data.get("stop_delay") or 0))
 
     if trigger_type in {"temp_above", "temp_below", "meter_above", "meter_below"}:
         try:

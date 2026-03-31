@@ -337,6 +337,10 @@ class Automation(TimestampMixin, db.Model):
     trigger_device_id = db.Column(db.Integer, db.ForeignKey("device.id"), nullable=False)
     # Wartość progowa (dla temperature/meter triggers), np. 22.5
     trigger_value = db.Column(db.Float, nullable=True)
+    # Opóźnienie wykonania akcji (START) w sekundach (0 = natychmiastowe)
+    start_delay = db.Column(db.Integer, default=0, nullable=False)
+    # Opóźnienie zatrzymania (auto-wyłączenie po N sekundach), 0 = brak auto-stopu
+    stop_delay = db.Column(db.Integer, default=0, nullable=False)
     # Ostatnie wyzwolenie (anty-oscylacja dla temperatury)
     last_triggered_at = db.Column(db.DateTime, nullable=True)
 

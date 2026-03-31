@@ -2713,11 +2713,15 @@ function renderAutomations() {
             ? ` ${auto.trigger_value ?? ""}`
             : "";
         const actionsStr = (auto.actions || []).map((a) => `${a.device_name || "?"} → ${a.target_state === "on" ? "wł." : "wył."}`).join(", ");
+        const delayStr = [
+          auto.start_delay > 0 ? `start: ${auto.start_delay}s` : "",
+          auto.stop_delay > 0 ? `stop: ${auto.stop_delay}s` : "",
+        ].filter(Boolean).join(", ");
         return `
         <div class="scene-row">
           <div class="scene-chip-trigger automation-chip ${auto.is_enabled ? "" : "automation-disabled"}">
             <span class="automation-name">${auto.name}</span>
-            <small class="automation-details">GDY ${auto.trigger_device_name || "?"}: ${triggerLabel}${valueStr} → ${actionsStr || "brak akcji"}</small>
+            <small class="automation-details">GDY ${auto.trigger_device_name || "?"}: ${triggerLabel}${valueStr} → ${actionsStr || "brak akcji"}${delayStr ? ` ⏱ ${delayStr}` : ""}</small>
           </div>
           <div class="scene-actions">
             ${hasPermission('can_edit_automations') ? `
@@ -2755,10 +2759,14 @@ async function openAutomationEditor(autoId) {
   const triggerValueInput = document.getElementById("automation-trigger-value");
   const triggerValueGroup = document.getElementById("automation-trigger-value-group");
   const actionsListEl = document.getElementById("automation-actions-list");
+  const startDelayInput = document.getElementById("automation-start-delay");
+  const stopDelayInput = document.getElementById("automation-stop-delay");
 
   form.reset();
   idInput.value = autoId || "";
   enabledInput.checked = true;
+  startDelayInput.value = 0;
+  stopDelayInput.value = 0;
 
   // Wypełnij listę urządzeń źródłowych (trigger)
   triggerDeviceSelect.innerHTML = allDevices.map((d) => `<option value="${d.id}">${d.name} (${labelForType(d.type)})</option>`).join("");
@@ -2771,6 +2779,8 @@ async function openAutomationEditor(autoId) {
       nameInput.value = auto.name;
       enabledInput.checked = auto.is_enabled;
       triggerTypeSelect.value = auto.trigger_type;
+      startDelayInput.value = auto.start_delay || 0;
+      stopDelayInput.value = auto.stop_delay || 0;
       triggerDeviceSelect.value = auto.trigger_device_id;
       triggerValueInput.value = auto.trigger_value ?? 22;
       (auto.actions || []).forEach((a) => selectedActions.set(a.device_id, a.target_state));
@@ -2861,7 +2871,10 @@ async function saveAutomationFromForm() {
     return;
   }
 
-  const body = { name, is_enabled: isEnabled, trigger_type: triggerType, trigger_device_id: triggerDeviceId, trigger_value: triggerValue, actions };
+  const body = { name, is_enabled: isEnabled, trigger_type: triggerType, trigger_device_id: triggerDeviceId, trigger_value: triggerValue, actions,
+    start_delay: Math.max(0, parseInt(document.getElementById("automation-start-delay").value, 10) || 0),
+    stop_delay: Math.max(0, parseInt(document.getElementById("automation-stop-delay").value, 10) || 0),
+  };
 
   try {
     if (autoId) {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from datetime import datetime
 
 from flask import current_app
@@ -761,6 +762,8 @@ def build_automation_payload(auto: Automation) -> dict:
         "trigger_device_id": auto.trigger_device_id,
         "trigger_device_name": auto.trigger_device.name if auto.trigger_device else None,
         "trigger_value": auto.trigger_value,
+        "start_delay": auto.start_delay or 0,
+        "stop_delay": auto.stop_delay or 0,
         "last_triggered_at": auto.last_triggered_at.isoformat() if auto.last_triggered_at else None,
         "actions": [
             {
@@ -851,42 +854,82 @@ def _should_fire_temperature(auto: Automation, temperature: float) -> bool:
 
 
 def _fire_automation(auto: Automation) -> None:
-    """Wykonuje wszystkie akcje danej automatyzacji."""
-    # Pobierz akcje PRZED commitem, żeby uniknąć lazy-load po wygaszeniu sesji
-    actions = list(auto.actions)
+    """Wykonuje wszystkie akcje danej automatyzacji (z opcjonalnym opóźnieniem startu i stopu)."""
+    # Pobierz wszystkie potrzebne dane PRZED commitem, aby uniknąć problemów z sesją w wątkach
+    actions_snapshot = [
+        {
+            "id": a.id,
+            "device_id": a.device_id,
+            "target_state": a.target_state,
+        }
+        for a in auto.actions
+    ]
+    auto_name = auto.name
+    start_delay = auto.start_delay or 0
+    stop_delay = auto.stop_delay or 0
 
     auto.last_triggered_at = datetime.utcnow()
     db.session.commit()
 
-    for action in actions:
-        target_device = action.device
-        # Log why akcja może być pominięta
-        if not target_device:
-            reason = f"brak urządzenia docelowego (device_id={getattr(action, 'device_id', None)})"
-            current_app.logger.warning("[Akcja] '%s' → pomijam akcję id=%s: %s", auto.name, getattr(action, 'id', None), reason)
-            comm_logger.log_auto_action_skip(auto.name, getattr(action, 'id', None), reason)
-            continue
-        if target_device.type in ("temperature_sensor", "analog_sensor"):
-            reason = f"urządzenie docelowe '{target_device.name}' to czujnik (typ={target_device.type})"
-            current_app.logger.info("[Akcja] '%s' → pomijam akcję id=%s: %s", auto.name, getattr(action, 'id', None), reason)
-            comm_logger.log_auto_action_skip(auto.name, getattr(action, 'id', None), reason)
-            continue
+    app = current_app._get_current_object()
 
-        # Przed wykonaniem — zarejestruj szczegóły akcji
-        current_app.logger.info(
-            "[Akcja] '%s' → wykonywanie akcji id=%s: urządzenie '%s' (id=%s) -> %s",
-            auto.name, getattr(action, 'id', None), target_device.name, target_device.id, action.target_state,
-        )
-        try:
-            control_device(target_device, "set_state", action.target_state, source="automation")
-            current_app.logger.info(
-                "[Akcja] '%s' → OK akcja id=%s: urządzenie '%s' ustawione na '%s'",
-                auto.name, getattr(action, 'id', None), target_device.name, action.target_state,
-            )
-            comm_logger.log_auto_action_ok(auto.name, getattr(action, 'id', None), target_device.name, action.target_state)
-        except Exception as exc:
-            current_app.logger.warning(
-                "[Akcja] '%s' → BŁĄD akcji id=%s urządzenia '%s': %s",
-                auto.name, getattr(action, 'id', None), target_device.name, exc,
-            )
-            comm_logger.log_auto_action_err(auto.name, getattr(action, 'id', None), target_device.name, exc)
+    def _execute_snapshot(snapshot, label="wykonanie"):
+        with app.app_context():
+            for snap in snapshot:
+                target_device = Device.query.get(snap["device_id"])
+                if not target_device:
+                    reason = f"brak urządzenia docelowego (device_id={snap['device_id']})"
+                    app.logger.warning("[Akcja] '%s' → pomijam akcję id=%s: %s", auto_name, snap["id"], reason)
+                    comm_logger.log_auto_action_skip(auto_name, snap["id"], reason)
+                    continue
+                if target_device.type in ("temperature_sensor", "analog_sensor"):
+                    reason = f"urządzenie docelowe '{target_device.name}' to czujnik (typ={target_device.type})"
+                    app.logger.info("[Akcja] '%s' → pomijam akcję id=%s: %s", auto_name, snap["id"], reason)
+                    comm_logger.log_auto_action_skip(auto_name, snap["id"], reason)
+                    continue
+                app.logger.info(
+                    "[Akcja] '%s' → %s akcji id=%s: urządzenie '%s' (id=%s) -> %s",
+                    auto_name, label, snap["id"], target_device.name, target_device.id, snap["target_state"],
+                )
+                try:
+                    control_device(target_device, "set_state", snap["target_state"], source="automation")
+                    app.logger.info(
+                        "[Akcja] '%s' → OK akcja id=%s: urządzenie '%s' ustawione na '%s'",
+                        auto_name, snap["id"], target_device.name, snap["target_state"],
+                    )
+                    comm_logger.log_auto_action_ok(auto_name, snap["id"], target_device.name, snap["target_state"])
+                except Exception as exc:
+                    app.logger.warning(
+                        "[Akcja] '%s' → BŁĄD akcji id=%s urządzenia '%s': %s",
+                        auto_name, snap["id"], target_device.name, exc,
+                    )
+                    comm_logger.log_auto_action_err(auto_name, snap["id"], target_device.name, exc)
+
+    def _run_stop():
+        reverse_snapshot = []
+        for snap in actions_snapshot:
+            state = snap["target_state"]
+            if state == "on":
+                rev_state = "off"
+            elif state == "off":
+                rev_state = "on"
+            else:
+                rev_state = "off"  # np. brightness → wyłącz
+            reverse_snapshot.append({**snap, "target_state": rev_state})
+        _execute_snapshot(reverse_snapshot, label="auto-stop")
+
+    def _run_start():
+        _execute_snapshot(actions_snapshot, label="wykonanie")
+        if stop_delay > 0:
+            app.logger.info("[Akcja] '%s' → zaplanowano auto-stop za %ss", auto_name, stop_delay)
+            t_stop = threading.Timer(stop_delay, _run_stop)
+            t_stop.daemon = True
+            t_stop.start()
+
+    if start_delay > 0:
+        app.logger.info("[Akcja] '%s' → zaplanowano start za %ss", auto_name, start_delay)
+        t_start = threading.Timer(start_delay, _run_start)
+        t_start.daemon = True
+        t_start.start()
+    else:
+        _run_start()

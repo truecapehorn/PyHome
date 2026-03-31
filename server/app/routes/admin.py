@@ -1307,6 +1307,8 @@ def create_automation():
     trigger_value = request.form.get("trigger_value", type=float)
     is_enabled = "is_enabled" in request.form
     action_device_ids = request.form.getlist("action_device_ids")
+    start_delay = max(0, request.form.get("start_delay", 0, type=int))
+    stop_delay = max(0, request.form.get("stop_delay", 0, type=int))
 
     if not name or not trigger_type or not trigger_device_id:
         flash("Nazwa, typ wyzwalacza i urządzenie źródłowe są wymagane.", "error")
@@ -1318,6 +1320,8 @@ def create_automation():
         trigger_device_id=trigger_device_id,
         trigger_value=trigger_value if trigger_type in ("temp_above", "temp_below", "meter_above", "meter_below") else None,
         is_enabled=is_enabled,
+        start_delay=start_delay,
+        stop_delay=stop_delay,
     )
     db.session.add(auto)
     db.session.flush()
@@ -1347,6 +1351,8 @@ def update_automation(auto_id: int):
     trigger_value = request.form.get("trigger_value", type=float)
     is_enabled = "is_enabled" in request.form
     action_device_ids = request.form.getlist("action_device_ids")
+    start_delay = max(0, request.form.get("start_delay", 0, type=int))
+    stop_delay = max(0, request.form.get("stop_delay", 0, type=int))
 
     if not name or not trigger_type or not trigger_device_id:
         flash("Nazwa, typ wyzwalacza i urządzenie źródłowe są wymagane.", "error")
@@ -1357,6 +1363,8 @@ def update_automation(auto_id: int):
     auto.trigger_device_id = trigger_device_id
     auto.trigger_value = trigger_value if trigger_type in ("temp_above", "temp_below", "meter_above", "meter_below") else None
     auto.is_enabled = is_enabled
+    auto.start_delay = start_delay
+    auto.stop_delay = stop_delay
 
     AutomationAction.query.filter_by(automation_id=auto.id).delete(synchronize_session=False)
     for did in action_device_ids:
