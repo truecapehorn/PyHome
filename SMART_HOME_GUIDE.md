@@ -480,5 +480,5 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Poprawić miejsce pola częstotliwości radiowych dla wyjścia Tuner, wyświetlanych na urządzeniach typu smartfon. Wyświetla sie poza ekranem. Chce aby wyświetłała się poniżej.
 - [x] Dodać przyciski presset da częstotliwości radiowych. jakie są teraz zaprogramowane w urządzeniu to chyba można ściągnąć za pomoca API.
 - [x] Popsuło się wyświetlanie pól w modalu Logowanie. Już nie jest takie ładne jak wczesniej.
-- [ ] (Serwer, Klient) Dodać opóźnienie w sek. wykonania i zatrzymania akcji w panelu "Akcje (automatyzacje)".
-- [ ] 
+- [x] (Serwer, Klient) Dodać opóźnienie w sek. wykonania i zatrzymania akcji w panelu "Akcje (automatyzacje)".
+- [x] (Klient) Przerobić panele Sceny, Grupy urządzeń, Akcje (automatyzacje), Harmonogramy na oddzielne podstrony (modale).
