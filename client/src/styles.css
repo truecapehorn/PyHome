@@ -799,6 +799,12 @@ body {
   font-size: 1.35rem;
 }
 
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .modal-close {
   width: 36px;
   height: 36px;

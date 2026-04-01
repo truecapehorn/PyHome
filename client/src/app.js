@@ -100,6 +100,10 @@ const elements = {
   automationsList: document.getElementById("automations-list"),
   modalAutomationEditor: document.getElementById("modal-automation-editor"),
   wsStatus: document.getElementById("ws-status"),
+  modalScenes: document.getElementById("modal-scenes"),
+  modalGroups: document.getElementById("modal-groups"),
+  modalAutomations: document.getElementById("modal-automations"),
+  modalSchedules: document.getElementById("modal-schedules"),
 };
 
 let noticeTimer = null;
@@ -267,6 +271,10 @@ elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
 // Przyciski szybkiej nawigacji.
 document.getElementById("nav-yamaha").addEventListener("click", () => openYamahaModal());
 document.getElementById("nav-logs").addEventListener("click", () => openLogsModal());
+document.getElementById("nav-scenes").addEventListener("click", () => openModal(elements.modalScenes));
+document.getElementById("nav-groups").addEventListener("click", () => openModal(elements.modalGroups));
+document.getElementById("nav-automations").addEventListener("click", () => openModal(elements.modalAutomations));
+document.getElementById("nav-schedules").addEventListener("click", () => openModal(elements.modalSchedules));
 // Widget pogody – klik otwiera prognozę
 document.getElementById("weather-widget").addEventListener("click", () => openWeatherModal());
 document.getElementById("add-scene-button").addEventListener("click", () => openSceneEditor(null));
@@ -420,6 +428,24 @@ async function bootstrapDashboard() {
         + state.miboxes.filter((m) => m.last_power === "on").length;
       const totalCount = state.amplifier.length + state.miboxes.length;
       yamahaBadge.textContent = totalCount === 0 ? "-" : onCount > 0 ? `${onCount} wł.` : "standby";
+    }
+
+    const scenesBadge = document.getElementById("nav-scenes-badge");
+    if (scenesBadge) scenesBadge.textContent = state.scenes.length > 0 ? String(state.scenes.length) : "-";
+
+    const groupsBadge = document.getElementById("nav-groups-badge");
+    if (groupsBadge) groupsBadge.textContent = state.groups.length > 0 ? String(state.groups.length) : "-";
+
+    const automationsBadge = document.getElementById("nav-automations-badge");
+    if (automationsBadge) {
+      const activeAutos = state.automations.filter((a) => a.is_enabled).length;
+      automationsBadge.textContent = state.automations.length > 0 ? `${activeAutos}/${state.automations.length}` : "-";
+    }
+
+    const schedulesBadge = document.getElementById("nav-schedules-badge");
+    if (schedulesBadge) {
+      const activeSchedules = state.schedules.filter((s) => s.is_enabled).length;
+      schedulesBadge.textContent = state.schedules.length > 0 ? `${activeSchedules}/${state.schedules.length}` : "-";
     }
   } catch (error) {
     elements.homeName.textContent = "Błąd połączenia";
