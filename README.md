@@ -263,16 +263,6 @@ Adres Tailscale RPi sprawdzisz poleceniem `tailscale ip -4` na RPi.
 
 ### Opcja 2: Cloudflare Tunnel (bezpłatny, bez konta Tailscale)
 
-## Ostatnie usprawnienia
-
-- **Server: logowanie komunikacji z MiBox:** dodano plik `logs/mibox.log` z rotacją (5 MB), wszystkie komendy ADB (keyeventy, głośność, status) są logowane przez `comm_logger`.
-- **Server+Client: monitorowanie stanu On/Off MiBox:** dodany poller w tle (co 10 s) odpytuje urządzenia MI Box o stan zasilania i pushuje zmiany do klienta przez WebSocket (`mibox:update`).
-- **Client: pole FM Tuner na smartfonie:** pole częstotliwości radiowej na małych ekranach (≤520 px) wyświetla się teraz poniżej selektora wejścia zamiast poza ekranem.
-- **Client: przyciski preset FM w aplecie Yamaha:** przycisk 📻 ładuje zaprogramowane presety z amplitunera przez API i wyświetla je jako przyciski do szybkiego przestrajania.
-- **Client: poprawka wyglądu modalu Logowanie:** naprawiono efekt Chrome autofill (żółte tło), dodano `overflow-y: auto` i `padding` na overlaycie, spójny styl inputów z resztą aplikacji.
-
-*Ostatnia aktualizacja: 29 marca 2026*
-
 Generuje publiczny URL bez przekierowania portów:
 
 ```bash
@@ -294,9 +284,16 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 ---
 
-*Ostatnia aktualizacja: 22 marca 2026*
-
 ## Ostatnie usprawnienia
+
+- **[Server] Logowanie komunikacji z MiBox:** dodano plik `logs/mibox.log` z rotacją (5 MB); wszystkie komendy ADB (keyeventy, głośność, status) są logowane przez `comm_logger`.
+- **[Server+Client] Monitorowanie stanu On/Off MiBox:** dodany poller w tle (co 10 s) odpytuje urządzenia MI Box o stan zasilania i pushuje zmiany do klienta przez WebSocket (`mibox:update`).
+- **[Client] Pole FM Tuner na smartfonie:** pole częstotliwości radiowej na małych ekranach (≤520 px) wyświetla się teraz poniżej selektora wejścia zamiast poza ekranem.
+- **[Client] Przyciski preset FM w aplecie Yamaha:** przycisk 📻 ładuje zaprogramowane presety z amplitunera przez API i wyświetla je jako przyciski do szybkiego przestrajania.
+- **[Client] Poprawka wyglądu modalu Logowanie:** naprawiono efekt Chrome autofill (żółte tło), dodano `overflow-y: auto` i `padding` na overlaycie; spójny styl inputów z resztą aplikacji.
+- **[Server+Client] Backup pełnej bazy danych (JSON):** serwer udostępnia endpoint `GET /backup/export` pobierający JSON z całą bazą (schema_version 1 — encje: Config, Settings, Users, Rooms, Devices, Yamaha, Sceny, Harmonogramy, Grupy, Automatyzacje). Import przez `POST /backup/import` czyści bazę i wgrywa nową konfigurację. Panel dostępny w panelu admina pod `/backup`.
+- **[Server+Client] System automatyzacji warunkowych:** dodano model `Automation` z sześcioma typami wyzwalaczy — `device_on`, `device_off`, `temp_above`, `temp_below`, `meter_above`, `meter_below`. Każda automatyzacja ma konfigurowalny cooldown, opcjonalne opóźnienie startu i zatrzymania (sekundy) oraz flagę aktywności. Zarządzanie (CRUD) dostępne bezpośrednio z dashboardu klienta przez REST API (`/api/automations`).
+- **[Client] Zapis wartości do Modbus Holding Register:** przy czujnikach analogowych (`analog_sensor`) z zapisywalnym rejestrem Holding Register dostępny jest przycisk ✏️ otwierający inline-edytor wartości — umożliwia ustawienie dowolnej wartości rejestru z poziomu panelu operatora.
 
 - **[Client+Server] Sterowanie Xiaomi MI Box S (Android TV) + strona Media:** Dodano obsługę odtwarzacza multimedialnego Xiaomi MI Box S przez ADB over WiFi (`adb-shell`). Nowy serwis `mibox.py` umożliwia włączanie/wyłączanie (KEYCODE_WAKEUP/SLEEP) i sterowanie głośnością (przyciski +/−). Na serwerze strona "Amplituner" przemianowana na "Media" — zawiera teraz sekcję odtwarzaczy Android TV (CRUD: dodaj/edytuj/usuń). Na kliencie przycisk nawigacyjny "Amplituner" → "Media"; panel modalny wyświetla sterowanie Yamaha oraz MI Box z przyciskami Wł/Standby i regulacją głośności. Nowy model `MiBox` w bazie, nowe API endpoints `/api/mibox/devices`.
 
@@ -361,4 +358,4 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Server] Oddzielne interwały i cooldowny dla mierników i czujników temperatury:** Scheduler używa teraz osobnych konfigurowalnych interwałów — `sensor_log_interval` dla `temperature_sensor` i `meter_log_interval` (domyślnie 30 s) dla `analog_sensor`. Analogicznie cooldown automatyzacji jest wybierany per typ wyzwalacza: `automation_temp_cooldown` dla `temp_above/below` i `automation_meter_cooldown` (domyślnie 30 s) dla `meter_above/below`. Wszystkie cztery wartości są dostępne i opisane na stronie konfiguracji w panelu admina.
 - **[Client] Wykres historii pomiarów dla mierników analogowych:** Przy każdym mierniku analogowym (typ: analog_sensor) dostępny jest teraz przycisk 📈 otwierający wykres historii z wyborem zakresu 1h/24h/7d/30d (analogicznie jak dla czujników temperatury). Wykres wyświetla właściwą jednostkę miernika (np. W, kWh, A) pobraną z danych — zamiast hardcoded °C. Wartości mierników są zapisywane cyklicznie do tabeli Temperature w bazie danych.
 
-*Ostatnia aktualizacja: 28 lipca 2025*
+*Ostatnia aktualizacja: 2 kwietnia 2026*
