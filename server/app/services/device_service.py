@@ -320,8 +320,15 @@ def build_dashboard_payload() -> dict:
         "weather": weather,
         "stats": {
             "rooms": len(room_payloads),
+            "rooms_total": len(rooms),
+            "rooms_with_on": sum(
+                1 for rp in room_payloads
+                if any(d["last_state"] == "on" for d in rp["devices"])
+            ),
             "devices": len(devices),
+            "devices_on": sum(1 for d in devices if d.last_state == "on"),
             "active_lights": active_lights,
+            "lights_available": sum(1 for d in devices if d.type == "light"),
             "average_temperature": round(sum(temperatures) / len(temperatures), 1) if temperatures else None,
         },
         "connection_mode": current_app.config["DEVICE_BRIDGE_MODE"],

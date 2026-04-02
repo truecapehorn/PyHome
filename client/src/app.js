@@ -560,19 +560,22 @@ function renderStats() {
 }
 
 function renderHeaderStats() {
-  const rooms = state.stats.rooms ?? "-";
-  const devices = state.stats.devices ?? "-";
-  const activeLights = state.stats.active_lights ?? "-";
+  const s = state.stats;
+  const roomsOn   = s.rooms_with_on   ?? "-";
+  const roomsAll  = s.rooms_total     ?? "-";
+  const devOn     = s.devices_on      ?? "-";
+  const devAll    = s.devices         ?? "-";
+  const lightsOn  = s.active_lights   ?? "-";
+  const lightsAll = s.lights_available ?? "-";
 
   const container = elements.headerStats;
   if (!container) return;
 
-  // Jeden zminializowany wiersz tekstu umieszczony bezpośrednio pod adresem domu.
   container.innerHTML = `
     <div class="header-stats-vertical">
-      <div class="header-stat-line">Pomieszczenia: <strong>${rooms}</strong></div>
-      <div class="header-stat-line">Urządzenia: <strong>${devices}</strong></div>
-      <div class="header-stat-line">Aktywne światła: <strong>${activeLights}</strong></div>
+      <div class="header-stat-line">Pomieszczenia: <strong>${roomsOn}/${roomsAll}</strong></div>
+      <div class="header-stat-line">Urządzenia: <strong>${devOn}/${devAll}</strong></div>
+      <div class="header-stat-line">Aktywne światła: <strong>${lightsOn}/${lightsAll}</strong></div>
     </div>
   `;
 }
