@@ -1,17 +1,18 @@
-"""Równoległy asynchroniczny odczyt stanów urządzeń BleBox (HTTP/REST).
+"""Równoległy odczyt stanów wszystkich urządzeń — wszystkie protokoły naraz.
 
-Używa aiohttp do wykonania wszystkich żądań HTTP jednocześnie (asyncio.gather),
-zamiast sekwencyjnej pętli requests.get(). Wywoływany z kodu synchronicznego
-przez asyncio.run(), który tworzy nową pętlę zdarzeń w bieżącym wątku.
+Strategia per protokół:
+ • BleBox (HTTP/REST) — aiohttp, prawdziwe async I/O, brak blokowania wątku.
+ • Yeelight (TCP), Modbus TCP, inne — asyncio.run_in_executor (pula wątków),
+   transparentne dla dowolnego przyszłego protokołu.
 
-Obsługiwane: urządzenia BleBox z protokołem HTTP (REST).
-Pomijane:    Yeelight (TCP), Modbus TCP (obsługiwane poza tym modułem).
+Wywoływany z synchronicznego kodu Flaska przez asyncio.run().
 """
 from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Callable
 
 try:
     import aiohttp
@@ -117,16 +118,12 @@ def _extract_state(payload: Any, device: Any) -> str | None:
 # Async core
 # ---------------------------------------------------------------------------
 
-async def _fetch_one(
+async def _fetch_blebox(
     session: "aiohttp.ClientSession",
     device: Any,
     timeout: "aiohttp.ClientTimeout",
 ) -> str:
-    """Asynchronicznie pobiera stan jednego urządzenia BleBox.
-
-    Próbuje kolejnych ścieżek URL (jak BleBoxClient.read_state).
-    Rzuca RuntimeError gdy wszystkie kandydaci zawiodą.
-    """
+    """aiohttp fetch dla jednego urządzenia BleBox. Próbuje kolejnych URL kandydatów."""
     paths = _MODEL_STATE_PATHS.get(device.controller_model, ["/state"])
     for path in paths:
         url = f"http://{device.ip_address}:{device.port}{path}"
@@ -142,49 +139,75 @@ async def _fetch_one(
     raise RuntimeError(f"Nie udało się odczytać stanu urządzenia {device.name}")
 
 
-async def _fetch_all(
-    devices: list[Any],
-    timeout_seconds: float,
-) -> dict[int, str | Exception]:
-    """Pobiera stany wszystkich urządzeń jednocześnie (asyncio.gather).
+async def _run_all(
+    http_devices: list[Any],
+    sync_pairs: list[tuple[Any, Callable]],
+    blebox_timeout: float,
+) -> dict[int, Any]:
+    """Uruchamia wszystkie zadania równolegle — aiohttp + executor.
 
-    Zwraca słownik device.id → wynik (str) lub wyjątek.
+    http_devices  — BleBox: równoległe zapytania aiohttp
+    sync_pairs    — (device, read_fn): synchroniczne klienty (Yeelight, Modbus, inne)
+                    wywoływane równolegle w puli wątków
     """
-    client_timeout = aiohttp.ClientTimeout(total=timeout_seconds)
-    connector = aiohttp.TCPConnector(limit=100, limit_per_host=4)
-    async with aiohttp.ClientSession(connector=connector) as session:
-        tasks = [
-            asyncio.create_task(_fetch_one(session, d, client_timeout))
-            for d in devices
-        ]
-        raw = await asyncio.gather(*tasks, return_exceptions=True)
+    loop = asyncio.get_running_loop()
+    coros: list = []
+    ordered_devices: list = []
 
-    return {d.id: result for d, result in zip(devices, raw)}
+    # 1. Zadania BleBox przez aiohttp
+    session = None
+    if http_devices and _AIOHTTP_AVAILABLE:
+        client_timeout = aiohttp.ClientTimeout(total=blebox_timeout)
+        connector = aiohttp.TCPConnector(limit=100, limit_per_host=4)
+        session = aiohttp.ClientSession(connector=connector)
+        for d in http_devices:
+            coros.append(_fetch_blebox(session, d, client_timeout))
+            ordered_devices.append(d)
+    elif http_devices:
+        log.warning("[AsyncPoller] aiohttp niedostępny — urządzenia BleBox pominięte w async fetch.")
+
+    # 2. Zadania Yeelight / Modbus / inne — pula wątków.
+    #    read_fn jest metodą pre-zbudowanego klienta (bez Flask context w wątku).
+    executor = None
+    if sync_pairs:
+        executor = ThreadPoolExecutor(max_workers=min(32, len(sync_pairs)))
+        for d, fn in sync_pairs:
+            coros.append(loop.run_in_executor(executor, fn, d))
+            ordered_devices.append(d)
+
+    try:
+        results = await asyncio.gather(*coros, return_exceptions=True)
+    finally:
+        if session:
+            await session.close()
+        if executor:
+            executor.shutdown(wait=False)
+
+    return {d.id: r for d, r in zip(ordered_devices, results)}
 
 
 # ---------------------------------------------------------------------------
 # Publiczne API — synchroniczny wrapper
 # ---------------------------------------------------------------------------
 
-def fetch_blebox_states(
-    devices: list[Any],
-    timeout: float = 2.5,
-) -> dict[int, str | Exception]:
-    """Równoległe pobieranie stanów urządzeń BleBox. Wywołuje asyncio.run().
+def fetch_all_states(
+    http_devices: list[Any],
+    sync_pairs: list[tuple[Any, Callable]],
+    blebox_timeout: float = 2.5,
+) -> dict[int, Any]:
+    """Równoległe pobieranie stanów wszystkich urządzeń. Wywołuje asyncio.run().
 
-    Bezpieczne do użycia z wątku synchronicznego (Flask/threading).
-    Zwraca pusty słownik jeśli aiohttp nie jest zainstalowany lub lista urządzeń jest pusta.
+    http_devices  — urządzenia BleBox/HTTP (obsługiwane przez aiohttp)
+    sync_pairs    — lista (device, read_fn) dla Yeelight, Modbus i każdego
+                    przyszłego protokołu (obsługiwane przez executor wątków)
+
+    Zwraca dict device.id → wynik lub Exception.
+    Zwraca pusty dict przy błędzie krytycznym lub braku urządzeń.
     """
-    if not _AIOHTTP_AVAILABLE:
-        log.warning(
-            "[AsyncPoller] aiohttp nie jest zainstalowany — polling sekwencyjny (fallback)."
-        )
+    if not http_devices and not sync_pairs:
         return {}
-    if not devices:
-        return {}
-
     try:
-        return asyncio.run(_fetch_all(devices, timeout))
+        return asyncio.run(_run_all(http_devices, sync_pairs, blebox_timeout))
     except Exception as exc:
-        log.warning("[AsyncPoller] Błąd async fetch: %s — fallback na polling sekwencyjny.", exc)
+        log.warning("[AsyncPoller] Błąd asyncio.run: %s — fallback na polling sekwencyjny.", exc)
         return {}

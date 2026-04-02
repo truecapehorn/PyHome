@@ -472,17 +472,29 @@ def sync_live_device_states() -> dict:
     updated_devices: list[Device] = []
     failures: list[dict] = []
 
-    # Pre-fetch stanów urządzeń BleBox (HTTP) równolegle zamiast sekwencyjnie.
-    # Yeelight i Modbus TCP pozostają sekwencyjne (osobne protokoły).
-    from .async_poller import fetch_blebox_states
+    # Pre-fetch stanów wszystkich urządzeń równolegle:
+    #  • BleBox (HTTP)      → aiohttp (true async I/O)
+    #  • Yeelight, Modbus TCP, inne → asyncio.run_in_executor (pula wątków)
+    from .async_poller import fetch_all_states
     _blebox_timeout = current_app.config.get("BLEBOX_TIMEOUT", 2.5)
+    _modbus_timeout = current_app.config.get("MODBUS_TIMEOUT", 2.5)
+    # Klienci pre-zbudowani raz — ich metody mogą być wywołane z wątków executora
+    # bez konieczności posiadania Flask app context.
+    _blebox_cl = BleBoxClient(timeout=_blebox_timeout)
+    _yeelight_cl = YeelightClient(timeout=_blebox_timeout)
+    _modbus_cl = ModbusTcpClient(timeout=_modbus_timeout)
+    _enabled = [d for d in devices if getattr(d, "enabled", True)]
     _http_devices = [
-        d for d in devices
+        d for d in _enabled
         if not is_yeelight_device(d)
         and _normalize_protocol(d.protocol) not in ("modbus_tcp",)
-        and getattr(d, "enabled", True)
     ]
-    _async_states: dict = fetch_blebox_states(_http_devices, timeout=_blebox_timeout)
+    _sync_pairs = (
+        [(d, _yeelight_cl.read_status) for d in _enabled if is_yeelight_device(d)]
+        + [(d, _modbus_cl.read_state) for d in _enabled
+           if _normalize_protocol(d.protocol) == "modbus_tcp"]
+    )
+    _async_states: dict = fetch_all_states(_http_devices, _sync_pairs, _blebox_timeout)
 
     for device in devices:
         try:
@@ -494,25 +506,45 @@ def sync_live_device_states() -> dict:
                 continue
 
             prev_state = device.last_state
-            if is_yeelight_device(device):
-                status = get_yeelight_client().read_status(device)
-                live_state = str(status["power"])
-                live_brightness = int(status["brightness"])
-                if live_state != device.last_state:
-                    # Podwójne sprawdzenie przed zaakceptowaniem zmiany stanu
-                    # (chroni przed fałszywymi odczytami przy chwilowym glitchu sieci/sprzętu)
-                    if live_state in ("off", "standby") and device.last_state == "on":
-                        confirm = get_yeelight_client().read_state(device)
-                        if confirm not in ("off", "standby"):
-                            live_state = confirm
-                    elif live_state == "on" and device.last_state in ("off", "standby"):
-                        confirm = get_yeelight_client().read_state(device)
-                        if confirm != "on":
-                            live_state = confirm
-                    if live_state != device.last_state:
-                        device.last_state = live_state
-                        state_changed = True
+            live_brightness: int | None = None
 
+            # Użyj pre-fetched wyniku (async); fallback na sync jeśli brak
+            if device.id in _async_states:
+                _raw = _async_states[device.id]
+                if isinstance(_raw, Exception):
+                    raise RuntimeError(str(_raw)) from _raw
+                if is_yeelight_device(device):
+                    live_state = str(_raw["power"])
+                    live_brightness = int(_raw["brightness"])
+                else:
+                    live_state = _raw
+            else:
+                if is_yeelight_device(device):
+                    _status = _yeelight_cl.read_status(device)
+                    live_state = str(_status["power"])
+                    live_brightness = int(_status["brightness"])
+                else:
+                    live_state = _read_live_state(device)
+
+            # Podwójne sprawdzenie przed zaakceptowaniem zmiany stanu
+            # (chroni przed fałszywymi odczytami przy chwilowym glitchu sprzętu)
+            if live_state != device.last_state:
+                if live_state in ("off", "standby") and device.last_state == "on":
+                    confirm = (_yeelight_cl.read_state(device) if is_yeelight_device(device)
+                               else _read_live_state(device))
+                    if confirm not in ("off", "standby"):
+                        live_state = confirm
+                elif live_state == "on" and device.last_state in ("off", "standby"):
+                    confirm = (_yeelight_cl.read_state(device) if is_yeelight_device(device)
+                               else _read_live_state(device))
+                    if confirm != "on":
+                        live_state = confirm
+                if live_state != device.last_state:
+                    device.last_state = live_state
+                    state_changed = True
+
+            # Zmiana jasności (tylko Yeelight)
+            if live_brightness is not None:
                 current_brightness = _get_device_brightness(device)
                 if live_brightness != current_brightness:
                     device.meta = {
@@ -520,29 +552,6 @@ def sync_live_device_states() -> dict:
                         "brightness": live_brightness,
                     }
                     meta_changed = True
-            else:
-                # Użyj wyniku async fetch jeśli dostępny, inaczej fallback na sync
-                if device.id in _async_states:
-                    async_result = _async_states[device.id]
-                    if isinstance(async_result, Exception):
-                        raise RuntimeError(str(async_result)) from async_result
-                    live_state = async_result
-                else:
-                    live_state = _read_live_state(device)
-                if live_state != device.last_state:
-                    # Podwójne sprawdzenie przed zaakceptowaniem zmiany stanu
-                    # (chroni przed fałszywymi odczytami przy chwilowym glitchu sprzętu)
-                    if live_state in ("off", "standby") and device.last_state == "on":
-                        confirm = _read_live_state(device)
-                        if confirm not in ("off", "standby"):
-                            live_state = confirm
-                    elif live_state == "on" and device.last_state in ("off", "standby"):
-                        confirm = _read_live_state(device)
-                        if confirm != "on":
-                            live_state = confirm
-                    if live_state != device.last_state:
-                        device.last_state = live_state
-                        state_changed = True
 
             if state_changed:
                 if _update_auto_off_timestamp(device, prev_state):
