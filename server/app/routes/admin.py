@@ -996,6 +996,7 @@ def config_page():
     cooldown_cfg         = _ensure("automation_temp_cooldown",    "300",  "Cooldown akcji temperaturowych (s)")
     meter_cooldown_cfg   = _ensure("automation_meter_cooldown",   "30",   "Cooldown akcji miernikowych (s)")
     device_poll_cfg      = _ensure("device_state_poll_interval",  "2",   "Interwał pollingu urządzeń (s)")
+    device_poll_timeout_cfg = _ensure("device_poll_timeout",       "1.5", "Timeout pojedynczego odczytu podczas pollingu (s)")
     weather_poll_cfg     = _ensure("weather_poll_interval",      "1800", "Interwał odświeżania pogody (s)")
     dashboard_logs_cfg   = _ensure("dashboard_logs_limit",        "12",  "Ilość logów na dashboardzie")
     yamaha_max_vol_cfg   = _ensure("yamaha_max_volume",           "80",  "Maksymalna głośność Amplituner (% wewnętrznie)")
@@ -1027,6 +1028,7 @@ def config_page():
             ("automation_temp_cooldown",   cooldown_cfg,        0),
             ("automation_meter_cooldown",  meter_cooldown_cfg,  0),
             ("device_state_poll_interval", device_poll_cfg,     1),
+            ("device_poll_timeout",        device_poll_timeout_cfg, 1),
             ("weather_poll_interval",      weather_poll_cfg,    60),
             ("dashboard_logs_limit",       dashboard_logs_cfg,  1),
         ]
@@ -1077,6 +1079,7 @@ def config_page():
         cooldown_cfg=cooldown_cfg,
         meter_cooldown_cfg=meter_cooldown_cfg,
         device_poll_cfg=device_poll_cfg,
+        device_poll_timeout_cfg=device_poll_timeout_cfg,
         weather_poll_cfg=weather_poll_cfg,
         dashboard_logs_cfg=dashboard_logs_cfg,
         yamaha_max_vol_cfg=yamaha_max_vol_cfg,

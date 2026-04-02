@@ -83,7 +83,16 @@
         <input type="number" min="1" name="device_state_poll_interval" id="device_state_poll_interval" value="{{ device_poll_cfg.value }}" required>
         <span class="cfg-unit">sek</span>
       </div>
-      <small>Jak często serwer odpytuje sprzęt o aktualny stan (tryb live).</small>
+      <small>Jak często serwer odpytuje sprzęt o aktualny stan (tryb live). Powinno być większe niż <em>Timeout pollingu</em> poniżej.</small>
+    </div>
+
+    <div class="cfg-row">
+      <label for="device_poll_timeout">Timeout pollingu urządzeń</label>
+      <div class="cfg-input">
+        <input type="number" min="1" name="device_poll_timeout" id="device_poll_timeout" value="{{ device_poll_timeout_cfg.value }}" required>
+        <span class="cfg-unit">sek</span>
+      </div>
+      <small>Maksymalny czas oczekiwania na odpowiedź urządzenia podczas cyklicznego pollingu. Musi być <strong>krótszy</strong> niż interwał pollingu — inaczej cykle mogą na siebie nachodzić.</small>
     </div>
 
     <div class="cfg-row">

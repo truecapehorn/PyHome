@@ -476,13 +476,16 @@ def sync_live_device_states() -> dict:
     #  • BleBox (HTTP)      → aiohttp (true async I/O)
     #  • Yeelight, Modbus TCP, inne → asyncio.run_in_executor (pula wątków)
     from .async_poller import fetch_all_states
-    _blebox_timeout = current_app.config.get("BLEBOX_TIMEOUT", 2.5)
+    # Timeout pollingu pochodzi z DB (konfigurowalny przez UI), krótszy niż BLEBOX_TIMEOUT —
+    # dzięki temu cykle pollingu nie nachodzą na siebie przy niedostępnych urządzeniach.
+    _poll_timeout = float(_get_config_int("device_poll_timeout", 0) or 0) or \
+        current_app.config.get("DEVICE_POLL_TIMEOUT", 1.5)
     _modbus_timeout = current_app.config.get("MODBUS_TIMEOUT", 2.5)
     # Klienci pre-zbudowani raz — ich metody mogą być wywołane z wątków executora
     # bez konieczności posiadania Flask app context.
-    _blebox_cl = BleBoxClient(timeout=_blebox_timeout)
-    _yeelight_cl = YeelightClient(timeout=_blebox_timeout)
-    _modbus_cl = ModbusTcpClient(timeout=_modbus_timeout)
+    _blebox_cl = BleBoxClient(timeout=_poll_timeout)
+    _yeelight_cl = YeelightClient(timeout=_poll_timeout)
+    _modbus_cl = ModbusTcpClient(timeout=min(_poll_timeout, _modbus_timeout))
     _enabled = [d for d in devices if getattr(d, "enabled", True)]
     _http_devices = [
         d for d in _enabled
@@ -494,7 +497,7 @@ def sync_live_device_states() -> dict:
         + [(d, _modbus_cl.read_state) for d in _enabled
            if _normalize_protocol(d.protocol) == "modbus_tcp"]
     )
-    _async_states: dict = fetch_all_states(_http_devices, _sync_pairs, _blebox_timeout)
+    _async_states: dict = fetch_all_states(_http_devices, _sync_pairs, _poll_timeout)
 
     for device in devices:
         try:

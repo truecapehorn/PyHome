@@ -20,6 +20,10 @@ class Config:
     DEVICE_BRIDGE_MODE = os.getenv("PYHOME_DEVICE_BRIDGE_MODE", "mock").strip().lower()
     BLEBOX_TIMEOUT = float(os.getenv("PYHOME_BLEBOX_TIMEOUT", "2.5"))
     MODBUS_TIMEOUT = float(os.getenv("PYHOME_MODBUS_TIMEOUT", "2.5"))
+    # Timeout używany wyłącznie podczas cyklicznego pollingu urządzeń.
+    # Musi być krótszy niż interwał pollingu (DEVICE_STATE_POLL_INTERVAL),
+    # żeby cykle nie nachodziły na siebie przy niedostępnych urządzeniach.
+    DEVICE_POLL_TIMEOUT = float(os.getenv("PYHOME_DEVICE_POLL_TIMEOUT", "1.5"))
     CORS_ORIGINS = os.getenv("PYHOME_CORS_ORIGINS", "*")
     # Jak często (w sekundach) serwer odpytuje sprzęt w trybie live i pushuje zmiany przez Socket.IO.
     DEVICE_STATE_POLL_INTERVAL = int(os.getenv("PYHOME_DEVICE_STATE_POLL_INTERVAL", "2"))
