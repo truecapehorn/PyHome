@@ -1021,14 +1021,13 @@ def config_page():
     api_key_cfg = _ensure("api_key", current_app.config.get("API_KEY", "pyhome-local-key"), "Klucz API klient-serwer")
 
     if request.method == "POST":
-        # Pola numeryczne: (klucz formularza, obiekt Config, minimum)
+        # Pola numeryczne całkowite: (klucz formularza, obiekt Config, minimum)
         numeric_fields = [
             ("sensor_log_interval",        sensor_log_cfg,      1),
             ("meter_log_interval",         meter_log_cfg,       1),
             ("automation_temp_cooldown",   cooldown_cfg,        0),
             ("automation_meter_cooldown",  meter_cooldown_cfg,  0),
             ("device_state_poll_interval", device_poll_cfg,     1),
-            ("device_poll_timeout",        device_poll_timeout_cfg, 1),
             ("weather_poll_interval",      weather_poll_cfg,    60),
             ("dashboard_logs_limit",       dashboard_logs_cfg,  1),
         ]
@@ -1036,6 +1035,19 @@ def config_page():
             raw = request.form.get(field_name, "").strip()
             if raw.isdigit() and int(raw) >= min_val:
                 cfg_obj.value = raw
+
+        # Pola numeryczne zmiennoprzecinkowe: (klucz formularza, obiekt Config, minimum)
+        float_fields = [
+            ("device_poll_timeout", device_poll_timeout_cfg, 0.5),
+        ]
+        for field_name, cfg_obj, min_val in float_fields:
+            raw = request.form.get(field_name, "").strip()
+            try:
+                val = float(raw)
+                if val >= min_val:
+                    cfg_obj.value = str(round(val, 2))
+            except (ValueError, TypeError):
+                pass
 
         # Dom
         home_name_cfg.value    = request.form.get("home_name", "").strip()
