@@ -472,6 +472,18 @@ def sync_live_device_states() -> dict:
     updated_devices: list[Device] = []
     failures: list[dict] = []
 
+    # Pre-fetch stanów urządzeń BleBox (HTTP) równolegle zamiast sekwencyjnie.
+    # Yeelight i Modbus TCP pozostają sekwencyjne (osobne protokoły).
+    from .async_poller import fetch_blebox_states
+    _blebox_timeout = current_app.config.get("BLEBOX_TIMEOUT", 2.5)
+    _http_devices = [
+        d for d in devices
+        if not is_yeelight_device(d)
+        and _normalize_protocol(d.protocol) not in ("modbus_tcp",)
+        and getattr(d, "enabled", True)
+    ]
+    _async_states: dict = fetch_blebox_states(_http_devices, timeout=_blebox_timeout)
+
     for device in devices:
         try:
             state_changed = False
@@ -509,7 +521,14 @@ def sync_live_device_states() -> dict:
                     }
                     meta_changed = True
             else:
-                live_state = _read_live_state(device)
+                # Użyj wyniku async fetch jeśli dostępny, inaczej fallback na sync
+                if device.id in _async_states:
+                    async_result = _async_states[device.id]
+                    if isinstance(async_result, Exception):
+                        raise RuntimeError(str(async_result)) from async_result
+                    live_state = async_result
+                else:
+                    live_state = _read_live_state(device)
                 if live_state != device.last_state:
                     # Podwójne sprawdzenie przed zaakceptowaniem zmiany stanu
                     # (chroni przed fałszywymi odczytami przy chwilowym glitchu sprzętu)
