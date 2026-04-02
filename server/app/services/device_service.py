@@ -80,7 +80,7 @@ def build_device_payload(device: Device) -> dict:
 
 def build_room_payload(room: Room, brand_flags: dict | None = None) -> dict:
     bf = brand_flags or {}
-    filtered = [d for d in room.devices if _device_brand_enabled(d, bf)]
+    filtered = [d for d in room.devices if d.enabled and _device_brand_enabled(d, bf)]
     return {
         "id": room.id,
         "name": room.name,
@@ -236,7 +236,7 @@ def build_dashboard_payload() -> dict:
     ).limit(_get_config_int("dashboard_logs_limit", 12)).all() if device_ids else []
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
 
-    devices = [d for room in rooms for d in room.devices]
+    devices = [d for room in rooms for d in room.devices if d.enabled]
     active_lights = sum(1 for device in devices if device.type == "light" and device.last_state == "on")
     temperatures = [
         float(device.last_state)
@@ -296,12 +296,15 @@ def build_dashboard_payload() -> dict:
     if weather is None and _home_address_display:
         weather = get_weather(_home_address_display)
 
+    room_payloads = [build_room_payload(room, brand_flags) for room in rooms]
+    room_payloads = [r for r in room_payloads if r["devices"]]
+
     return {
         "home": {
             "name": _cfg_val(home_name_cfg) or "PyHome",
             "address": _home_address_display,
         },
-        "rooms": [build_room_payload(room, brand_flags) for room in rooms],
+        "rooms": room_payloads,
         "scenes": [build_scene_payload(scene) for scene in scenes],
         "groups": [build_group_payload(group) for group in groups],
         "schedules": [build_schedule_payload(schedule) for schedule in schedules],
@@ -316,7 +319,7 @@ def build_dashboard_payload() -> dict:
         "fatek_plc_enabled": fatek_plc_enabled,
         "weather": weather,
         "stats": {
-            "rooms": len(rooms),
+            "rooms": len(room_payloads),
             "devices": len(devices),
             "active_lights": active_lights,
             "average_temperature": round(sum(temperatures) / len(temperatures), 1) if temperatures else None,
