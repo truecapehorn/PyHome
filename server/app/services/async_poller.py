@@ -5,7 +5,11 @@ Strategia per protokół:
  • Yeelight (TCP), Modbus TCP, inne — asyncio.run_in_executor (pula wątków),
    transparentne dla dowolnego przyszłego protokołu.
 
-Wywoływany z synchronicznego kodu Flaska przez asyncio.run().
+WYKRYWANIE EVENTLET:
+ Gdy eventlet.monkey_patch() jest aktywny, asyncio.run() wywołane z zielonego
+ wątku (greenlet) zawiesza się — eventlet patchuje selektory I/O używane przez
+ asyncio. Rozwiązanie: uruchom asyncio.run() w PRAWDZIWYM natywnym wątku OS
+ przez eventlet.tpool.execute(), który działa poza greenletów.
 """
 from __future__ import annotations
 
@@ -19,6 +23,13 @@ try:
     _AIOHTTP_AVAILABLE = True
 except ImportError:
     _AIOHTTP_AVAILABLE = False
+
+# Wykryj czy eventlet jest aktywny (monkey-patch) — sprawdzamy raz przy imporcie.
+try:
+    import eventlet.patcher as _ep
+    _EVENTLET_PATCHED = _ep.is_monkey_patched('socket')
+except ImportError:
+    _EVENTLET_PATCHED = False
 
 log = logging.getLogger(__name__)
 
@@ -195,7 +206,11 @@ def fetch_all_states(
     sync_pairs: list[tuple[Any, Callable]],
     blebox_timeout: float = 2.5,
 ) -> dict[int, Any]:
-    """Równoległe pobieranie stanów wszystkich urządzeń. Wywołuje asyncio.run().
+    """Równoległe pobieranie stanów wszystkich urządzeń.
+
+    Bezpieczne nawet gdy eventlet.monkey_patch() jest aktywny — w tym przypadku
+    asyncio.run() jest wywoływane w prawdziwym wątku OS przez eventlet.tpool,
+    a nie wewnątrz greenletów gdzie zawieszałoby się na patchowanych selektorach.
 
     http_devices  — urządzenia BleBox/HTTP (obsługiwane przez aiohttp)
     sync_pairs    — lista (device, read_fn) dla Yeelight, Modbus i każdego
@@ -207,7 +222,13 @@ def fetch_all_states(
     if not http_devices and not sync_pairs:
         return {}
     try:
-        return asyncio.run(_run_all(http_devices, sync_pairs, blebox_timeout))
+        coro = _run_all(http_devices, sync_pairs, blebox_timeout)
+        if _EVENTLET_PATCHED:
+            # asyncio.run() wewnątrz greenletów eventeltu zawiesza się.
+            # eventlet.tpool uruchamia wywołanie w NATYWNYM wątku OS.
+            import eventlet.tpool
+            return eventlet.tpool.execute(asyncio.run, coro)
+        return asyncio.run(coro)
     except Exception as exc:
         log.warning("[AsyncPoller] Błąd asyncio.run: %s — fallback na polling sekwencyjny.", exc)
         return {}
