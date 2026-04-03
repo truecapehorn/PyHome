@@ -483,7 +483,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] (Serwer, Klient) Dodać opóźnienie w sek. wykonania i zatrzymania akcji w panelu "Akcje (automatyzacje)".
 - [x] (Klient) Przerobić panele Sceny, Grupy urządzeń, Akcje (automatyzacje), Harmonogramy na oddzielne podstrony (modale).
 - [ ] (Klient) Jezeli w serwerze ustawie Aktywnośc urządzenia na Nie, to chce aby te urządzenie nie pojawiało się na stronie klienta. Jeśli wszystkie urządzenia z danego pomiesczenia sa ustawione na nie Nie to też dane pomiesczenie nie może sie pojawiac w kliencie.
-- [ ] (Klient) Przerobic opis na górnym panelu na:
+- [x] (Klient) Przerobic opis na górnym panelu na:
     - Pomieszczenia: ilosc pomiesczen z uruchomionymi urzadzeniami / całkowita ilosc pomieszczeń
     - Urządzenia: ilosc uruchmionych urzadzen / ilosc aktywnych urzadzen
     - Aktywne światła: ilosc zapalonych / ilosc dostepnych swiateł
