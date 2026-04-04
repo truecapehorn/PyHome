@@ -285,6 +285,7 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 ---
 
 ## Ostatnie usprawnienia
+- **[Repo] Dodano plik preferencji agenta:** Dodano `AGENT_PREFERENCES.md` zawierający zasady commitowania i dokumentacji.
 
 - **[Server] Logowanie komunikacji z MiBox:** dodano plik `logs/mibox.log` z rotacją (5 MB); wszystkie komendy ADB (keyeventy, głośność, status) są logowane przez `comm_logger`.
 - **[Server+Client] Monitorowanie stanu On/Off MiBox:** dodany poller w tle (co 10 s) odpytuje urządzenia MI Box o stan zasilania i pushuje zmiany do klienta przez WebSocket (`mibox:update`).
@@ -358,4 +359,4 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Server] Oddzielne interwały i cooldowny dla mierników i czujników temperatury:** Scheduler używa teraz osobnych konfigurowalnych interwałów — `sensor_log_interval` dla `temperature_sensor` i `meter_log_interval` (domyślnie 30 s) dla `analog_sensor`. Analogicznie cooldown automatyzacji jest wybierany per typ wyzwalacza: `automation_temp_cooldown` dla `temp_above/below` i `automation_meter_cooldown` (domyślnie 30 s) dla `meter_above/below`. Wszystkie cztery wartości są dostępne i opisane na stronie konfiguracji w panelu admina.
 - **[Client] Wykres historii pomiarów dla mierników analogowych:** Przy każdym mierniku analogowym (typ: analog_sensor) dostępny jest teraz przycisk 📈 otwierający wykres historii z wyborem zakresu 1h/24h/7d/30d (analogicznie jak dla czujników temperatury). Wykres wyświetla właściwą jednostkę miernika (np. W, kWh, A) pobraną z danych — zamiast hardcoded °C. Wartości mierników są zapisywane cyklicznie do tabeli Temperature w bazie danych.
 
-*Ostatnia aktualizacja: 2 kwietnia 2026*
+*Ostatnia aktualizacja: 4 kwietnia 2026*
