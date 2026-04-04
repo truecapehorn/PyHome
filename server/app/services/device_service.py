@@ -147,6 +147,7 @@ def build_yamaha_payload(amp: YamahaAmp) -> dict:
         "last_input": amp.last_input,
         "last_mute": amp.last_mute,
         "last_tuner_freq": getattr(amp, "last_tuner_freq", "100.0") or "100.0",
+        "tuner_presets": getattr(amp, "tuner_presets", []) or [],
     }
 
 

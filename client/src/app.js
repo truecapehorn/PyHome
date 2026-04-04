@@ -1645,9 +1645,14 @@ function renderYamahaAmpCard(amp) {
             min="87.5" max="108.0" step="0.1"
             value="${amp.last_tuner_freq || '100.0'}"
           >
-          <button type="button" class="ghost-button ghost-button-sm" data-amp-id="${amp.id}" data-action="load-presets" title="Załaduj presety FM">📻</button>
         </span>
-        <div class="yamaha-preset-row ${amp.last_input === 'TUNER' ? '' : 'hidden'}" id="panel-preset-row-${amp.id}"></div>
+        ${(amp.tuner_presets && amp.tuner_presets.length > 0) ? `
+        <div class="yamaha-preset-row ${amp.last_input === 'TUNER' ? '' : 'hidden'}" id="panel-preset-row-${amp.id}">
+          <select class="yamaha-preset-select form-select-inline" data-amp-id="${amp.id}" id="yamaha-preset-select-${amp.id}" title="Wybierz preset tunera FM">
+            <option value="">— wybierz preset —</option>
+            ${amp.tuner_presets.map((p) => `<option value="${p.freq}" ${amp.last_tuner_freq === p.freq ? 'selected' : ''}>${p.num}. ${p.name} (${p.freq} MHz)</option>`).join('')}
+          </select>
+        </div>` : `<div class="yamaha-preset-row ${amp.last_input === 'TUNER' ? '' : 'hidden'}" id="panel-preset-row-${amp.id}"></div>`}
       </div>
     </div>
   `;
@@ -1696,12 +1701,14 @@ function bindYamahaControls() {
     });
   });
 
-  // Wybór wejścia — pokazuje/ukrywa pole freq, a przy TUNER wysyła także freq
+  // Wybór wejścia — pokazuje/ukrywa pole freq i rząd presetów, a przy TUNER wysyła także freq
   container.querySelectorAll(".yamaha-input-select").forEach((sel) => {
     sel.addEventListener("change", async () => {
       const ampId = sel.dataset.ampId;
       const freqRow = document.getElementById(`panel-freq-row-${ampId}`);
+      const presetRow = document.getElementById(`panel-preset-row-${ampId}`);
       freqRow?.classList.toggle("hidden", sel.value !== "TUNER");
+      presetRow?.classList.toggle("hidden", sel.value !== "TUNER");
       try {
         const updated = await api(`/yamaha/amps/${ampId}/control`, {
           method: "POST",
@@ -1739,6 +1746,26 @@ function bindYamahaControls() {
       } catch (error) {
         showNotice(`Błąd nastawy częstotliwości: ${error.message}`, "error");
         console.error(error);
+      }
+    });
+  });
+
+  // Dropdown presetów FM (lista wybieralna)
+  container.querySelectorAll(".yamaha-preset-select").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const freq = sel.value;
+      if (!freq) return;
+      const ampId = sel.dataset.ampId;
+      const freqInput = document.getElementById(`yamaha-freq-${ampId}`);
+      if (freqInput) freqInput.value = freq;
+      try {
+        const updated = await api(`/yamaha/amps/${ampId}/control`, {
+          method: "POST",
+          body: JSON.stringify({ action: "tuner_freq", value: freq }),
+        });
+        upsertYamahaAmp(updated);
+      } catch (error) {
+        showNotice(`Błąd przestrojenia: ${error.message}`, "error");
       }
     });
   });

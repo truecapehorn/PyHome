@@ -8,7 +8,7 @@
     <h2>Edytuj amplituner: {{ amp.name }}</h2>
     <a class="btn-link secondary" href="{{ url_for('admin.yamaha_table') }}">Wróć do listy</a>
   </div>
-  <form method="post" action="{{ url_for('admin.update_yamaha', amp_id=amp.id) }}" class="form-grid two-col">
+  <form method="post" action="{{ url_for('admin.update_yamaha', amp_id=amp.id) }}" class="form-grid two-col" id="yamaha-edit-form">
     <label>
       <span>Nazwa</span>
       <input type="text" name="name" value="{{ amp.name }}" required>
@@ -30,7 +30,86 @@
       <span>Port</span>
       <input type="number" name="port" value="{{ amp.port }}" min="1" max="65535">
     </label>
+
+    <!-- Presety tunera FM -->
+    <div class="form-full-row">
+      <h3 style="margin-bottom:0.5rem;font-size:1rem;">Presety tunera FM</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.75rem;">Definiuj presety ręcznie — będą dostępne jako lista wyboru na kliencie po przełączeniu wejścia na TUNER.</p>
+      <table class="data-table" id="preset-table" style="margin-bottom:0.5rem;">
+        <thead>
+          <tr>
+            <th style="width:60px;">Nr</th>
+            <th>Nazwa stacji</th>
+            <th style="width:110px;">Częstotliwość (MHz)</th>
+            <th style="width:50px;"></th>
+          </tr>
+        </thead>
+        <tbody id="preset-tbody">
+          {% set presets = amp.tuner_presets if amp.tuner_presets else [] %}
+          {% for p in presets %}
+          <tr class="preset-row">
+            <td>
+              <input type="hidden" name="preset_num[]" value="{{ p.num }}">
+              <span class="preset-num-display">{{ p.num }}</span>
+            </td>
+            <td><input type="text" name="preset_name[]" value="{{ p.name }}" placeholder="np. RMF FM" style="width:100%;"></td>
+            <td><input type="number" name="preset_freq[]" value="{{ p.freq }}" min="87.5" max="108.0" step="0.1" style="width:100%;"></td>
+            <td><button type="button" class="btn-link danger preset-remove-btn" title="Usuń">✕</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <button type="button" id="add-preset-btn" class="btn-link secondary" style="font-size:0.85rem;">+ Dodaj preset</button>
+    </div>
+
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
+
+<script>
+(function () {
+  const tbody = document.getElementById("preset-tbody");
+  let nextNum = {{ (amp.tuner_presets | length + 1) if amp.tuner_presets else 1 }};
+
+  function attachRemove(row) {
+    row.querySelector(".preset-remove-btn").addEventListener("click", function () {
+      row.remove();
+      renumber();
+    });
+  }
+
+  function renumber() {
+    let i = 1;
+    tbody.querySelectorAll(".preset-row").forEach(function (row) {
+      row.querySelector("input[name='preset_num[]']").value = i;
+      row.querySelector(".preset-num-display").textContent = i;
+      i++;
+    });
+    nextNum = i;
+  }
+
+  // Podpięcie usuwania dla istniejących wierszy
+  tbody.querySelectorAll(".preset-row").forEach(function (row) {
+    attachRemove(row);
+  });
+
+  document.getElementById("add-preset-btn").addEventListener("click", function () {
+    const row = document.createElement("tr");
+    row.className = "preset-row";
+    row.innerHTML = `
+      <td>
+        <input type="hidden" name="preset_num[]" value="${nextNum}">
+        <span class="preset-num-display">${nextNum}</span>
+      </td>
+      <td><input type="text" name="preset_name[]" value="" placeholder="np. RMF FM" style="width:100%;"></td>
+      <td><input type="number" name="preset_freq[]" value="" min="87.5" max="108.0" step="0.1" style="width:100%;"></td>
+      <td><button type="button" class="btn-link danger preset-remove-btn" title="Usuń">✕</button></td>
+    `;
+    tbody.appendChild(row);
+    attachRemove(row);
+    nextNum++;
+    row.querySelector("input[name='preset_name[]']").focus();
+  });
+})();
+</script>
 {% endblock %}

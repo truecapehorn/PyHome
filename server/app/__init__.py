@@ -31,6 +31,7 @@ def _apply_column_migrations(app: Flask) -> None:
         ("automation", "start_delay", "INTEGER NOT NULL DEFAULT 0"),
         ("automation", "stop_delay", "INTEGER NOT NULL DEFAULT 0"),
         ("automation", "is_active", "INTEGER NOT NULL DEFAULT 0"),
+        ("yamaha_amp", "tuner_presets", "TEXT NOT NULL DEFAULT '[]'"),
     ]
     with app.app_context():
         for table, column, col_type in migrations:

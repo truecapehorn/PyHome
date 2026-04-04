@@ -1176,11 +1176,36 @@ def create_yamaha():
 @admin_bp.post("/yamaha/<int:amp_id>/edit")
 @admin_required
 def update_yamaha(amp_id: int):
+    import json
     amp = YamahaAmp.query.get_or_404(amp_id)
     amp.name = request.form.get("name", amp.name).strip() or amp.name
     amp.ip_address = request.form.get("ip_address", amp.ip_address).strip() or amp.ip_address
     amp.port = request.form.get("port", type=int) or amp.port
     amp.room_id = request.form.get("room_id", type=int) or None
+
+    # Parsuj presety tunera FM z formularza
+    nums = request.form.getlist("preset_num[]")
+    names = request.form.getlist("preset_name[]")
+    freqs = request.form.getlist("preset_freq[]")
+    presets = []
+    for num, name, freq in zip(nums, names, freqs):
+        freq_str = freq.strip()
+        name_str = name.strip()
+        if not freq_str:
+            continue
+        try:
+            freq_val = float(freq_str)
+            if not (80.0 <= freq_val <= 110.0):
+                continue
+        except (ValueError, TypeError):
+            continue
+        presets.append({
+            "num": str(num).strip() or str(len(presets) + 1),
+            "name": name_str or f"Preset {len(presets) + 1}",
+            "freq": f"{freq_val:.1f}",
+        })
+    amp.tuner_presets = presets
+
     db.session.commit()
     flash(f"Zapisano amplituner: {amp.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
