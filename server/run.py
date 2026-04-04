@@ -24,7 +24,7 @@ if __name__ == "__main__":
         app,
         host=app.config["HOST"],
         port=app.config["PORT"],
-        debug=True,
+        debug=False,
         allow_unsafe_werkzeug=True, # Pozwala uruchomić serwer na Werkzeug, jeśli eventlet nie jest dostępny. Werkzeug nie obsługuje WebSocket, ale przynajmniej serwer będzie działał.
     )
 
