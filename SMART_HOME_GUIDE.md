@@ -487,6 +487,6 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
     - Pomieszczenia: ilosc pomiesczen z uruchomionymi urzadzeniami / całkowita ilosc pomieszczeń
     - Urządzenia: ilosc uruchmionych urzadzen / ilosc aktywnych urzadzen
     - Aktywne światła: ilosc zapalonych / ilosc dostepnych swiateł
-- [ ] Zmienic sposób ustwaiania presetów dla tunera radiowego w ampitunerze.
-  - [ ] (serwer,) Zamiast sciagac presety z amplitunera , które nie działa. Chce aby mozna było je programowac na stronie serwera w Edytuj amplituner: Salon Yamaha
-  - [ ] (klient). Na kliecie chce aby były wyswietlane w postaci listy wybieralnej, pojawiajacej sie jak wejscie jest przełaczone na tuner.
+- [x] Zmienic sposób ustwaiania presetów dla tunera radiowego w ampitunerze.
+  - [x] (serwer,) Zamiast sciagac presety z amplitunera , które nie działa. Chce aby mozna było je programowac na stronie serwera w Edytuj amplituner: Salon Yamaha
+  - [x] (klient). Na kliecie chce aby były wyswietlane w postaci listy wybieralnej, pojawiajacej sie jak wejscie jest przełaczone na tuner.
