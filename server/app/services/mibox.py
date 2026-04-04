@@ -162,7 +162,9 @@ def get_status(mibox, log_ok: bool = True) -> dict:
             _cl.log_mibox_cmd(label, "GET Status", f"power={power} vol={volume}", ok=True)
         return {"power": power, "volume": volume}
     except Exception as exc:
-        _log.warning("[MiBox] get_status blad %s:%d - %s", mibox.ip_address, mibox.port, exc)
+        # Błędy niedostępności hosta (EHOSTUNREACH, ECONNREFUSED, timeout) są
+        # oczekiwane gdy urządzenie jest wyłączone — logujemy na DEBUG, nie WARNING.
+        _log.debug("[MiBox] get_status niedostępny %s:%d - %s", mibox.ip_address, mibox.port, exc)
         _cl.log_mibox_cmd(label, "GET Status", str(exc), ok=False)
         # Brak polaczenia ADB = urzadzenie niedostepne w sieci = standby
-        return {"power": "standby", "volume": mibox.last_volume}
+        return {"power": "standby", "volume": mibox.last_volume, "unreachable": True}

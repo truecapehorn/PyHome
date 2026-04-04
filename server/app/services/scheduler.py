@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from datetime import datetime, timedelta
 
 from flask import current_app
@@ -13,6 +14,11 @@ from . import comm_logger
 _started = False
 _executed = {}
 _last_temp_log: dict[int, datetime] = {}
+
+# Backoff dla MI Box: device_id → timestamp (float) do kiedy pomijamy polling.
+# Gdy urządzenie jest nieosiągalne, kolejna próba za MIBOX_BACKOFF_SECONDS.
+_mibox_offline_until: dict[int, float] = {}
+MIBOX_BACKOFF_SECONDS = 60
 
 
 def start_scheduler(app) -> None:
@@ -174,10 +180,21 @@ def _poll_mibox_states() -> None:
     from . import mibox as mb_svc
     from .device_service import build_mibox_payload
 
+    now = time.monotonic()
     devices = MiBox.query.all()
     for device in devices:
+        # Pomiń polling gdy urządzenie jest w backoffie (było niedostępne)
+        backoff_until = _mibox_offline_until.get(device.id, 0)
+        if now < backoff_until:
+            continue
         try:
             status = mb_svc.get_status(device, log_ok=False)
+            if status.get("unreachable"):
+                # Urządzenie nieosiągalne — ustaw backoff i pomiń dalsze przetwarzanie
+                _mibox_offline_until[device.id] = now + MIBOX_BACKOFF_SECONDS
+                continue
+            # Urządzenie odpowiedziało — usuń backoff
+            _mibox_offline_until.pop(device.id, None)
             changed = False
             if device.last_power != status["power"]:
                 device.last_power = status["power"]
