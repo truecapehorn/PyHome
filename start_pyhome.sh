@@ -80,10 +80,10 @@ fi
 # ---------- Zainstaluj/zaktualizuj zależności ----------
 log_info "Aktualizuję pip i instaluję zależności (może chwilę potrwać)..."
 "$VENV_PIP" install --upgrade pip -q
-"$VENV_PIP" install -r "$REQS" -q
+"$VENV_PIP" install --prefer-binary -r "$REQS" -q
 if [[ $? -ne 0 ]]; then
     log_err "Instalacja zależności nie powiodła się."
-    echo "  Sprawdź błędy powyżej. Na RPI może brakować: sudo apt install python3-dev libffi-dev"
+    echo "  Sprawdź błędy powyżej. Na RPI może brakować: sudo apt install python3-dev build-essential libffi-dev"
     exit 1
 fi
 log_ok "Zależności gotowe."
