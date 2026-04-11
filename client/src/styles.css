@@ -1813,3 +1813,51 @@ body.modal-open {
   font-size: 0.82rem;
   color: var(--muted);
 }
+
+/* ============================================================
+   Edytor harmonogramu — większe pola formularza
+   ============================================================ */
+
+/* Pola tekstowe/liczbowe/select — większy padding i font */
+#modal-schedule-editor .form-input,
+#modal-schedule-editor .form-select {
+  padding: 14px 18px;
+  font-size: 1.05rem;
+  border-radius: 16px;
+}
+
+/* Każdy wiersz formularza — jedna kolumna (pola pełnej szerokości) */
+#modal-schedule-editor .form-row {
+  grid-template-columns: 1fr;
+}
+
+/* Para start/stop — dwie kolumny obok siebie, ale z min-width 200px */
+#modal-schedule-editor .trigger-row-pair {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* Etykiety nieco większe */
+#modal-schedule-editor .form-group label {
+  font-size: 0.92rem;
+}
+
+/* Selektor godziny i typu trzyma się razem */
+#modal-schedule-editor .trigger-control-row {
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+#modal-schedule-editor .trigger-type-sel {
+  flex: 1 1 auto;
+  min-width: 10rem;
+}
+
+#modal-schedule-editor .trigger-time-inp {
+  flex: 0 0 auto;
+  min-width: 7.5rem;
+  padding: 14px 10px;
+}
+
+#modal-schedule-editor .trigger-offset-inp {
+  padding: 14px 8px;
+}
