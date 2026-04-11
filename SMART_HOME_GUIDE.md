@@ -490,3 +490,5 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] Zmienic sposób ustwaiania presetów dla tunera radiowego w ampitunerze.
   - [x] (serwer,) Zamiast sciagac presety z amplitunera , które nie działa. Chce aby mozna było je programowac na stronie serwera w Edytuj amplituner: Salon Yamaha
   - [x] (klient). Na kliecie chce aby były wyswietlane w postaci listy wybieralnej, pojawiajacej sie jak wejscie jest przełaczone na tuner.
+- [ ] Zwiekszenie pola edycji harmonogramu gdzie sie wpisuje np. nazwe, godziny startu/stopu itp. Pole jest zbyt małe i zajmuje klkianasie ilimietrow na sartfonie i laptopie przy powiekszeniu 100%.   Moze tego pola nawet nie skrolowac a zeby inne były mniejsze . 
+- [ ] 
