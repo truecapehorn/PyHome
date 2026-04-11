@@ -491,4 +491,8 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
   - [x] (serwer,) Zamiast sciagac presety z amplitunera , które nie działa. Chce aby mozna było je programowac na stronie serwera w Edytuj amplituner: Salon Yamaha
   - [x] (klient). Na kliecie chce aby były wyswietlane w postaci listy wybieralnej, pojawiajacej sie jak wejscie jest przełaczone na tuner.
 - [ ] Zwiekszenie pola edycji harmonogramu gdzie sie wpisuje np. nazwe, godziny startu/stopu itp. Pole jest zbyt małe i zajmuje klkianasie ilimietrow na sartfonie i laptopie przy powiekszeniu 100%.   Moze tego pola nawet nie skrolowac a zeby inne były mniejsze . 
-- [ ] 
+- [ ] (Klient) W modalu nowego i edycji harmonogramu, prosze o zmiane wilekości pól wprowadzania danych
+  - [ ] Pole nazwa zostaje na całą szerokośc modalu
+  - [ ] Pole Pomiesczenie i DNI TYGODNIA, prosze o zamiesczenie w jendej lini
+  - [ ] Przemiescic pole DNI TYGODNIA w jednej z lini z AKCJA która sie pojawia pod warunkiem gdy akcja jest jednorazowa lub bedzie na samym dole jezeli akcja bedzie inna. 
+  - [ ] Dodatkowo zmniejszyć troche wysokosc wszystkich tych pól. Bardziej dopasowac do wysokosci czcionek.
