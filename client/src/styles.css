@@ -1818,12 +1818,26 @@ body.modal-open {
    Edytor harmonogramu — większe pola formularza
    ============================================================ */
 
+/* Brak poziomego przewijania */
+#modal-schedule-editor .modal-body {
+  overflow-x: hidden;
+}
+
 /* Pola tekstowe/liczbowe/select — większy padding i font */
 #modal-schedule-editor .form-input,
 #modal-schedule-editor .form-select {
   padding: 14px 18px;
   font-size: 1.05rem;
   border-radius: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Pole Nazwa — wyższe */
+#modal-schedule-editor #schedule-editor-name {
+  min-height: 56px;
+  height: 56px;
 }
 
 /* Każdy wiersz formularza — jedna kolumna (pola pełnej szerokości) */
@@ -1831,9 +1845,9 @@ body.modal-open {
   grid-template-columns: 1fr;
 }
 
-/* Para start/stop — dwie kolumny obok siebie, ale z min-width 200px */
+/* Para start/stop — dwie kolumny obok siebie gdy miejsca starczy */
 #modal-schedule-editor .trigger-row-pair {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
 /* Etykiety nieco większe */
@@ -1841,23 +1855,79 @@ body.modal-open {
   font-size: 0.92rem;
 }
 
-/* Selektor godziny i typu trzyma się razem */
+/* Selektor godziny i typu — zawijanie dozwolone */
 #modal-schedule-editor .trigger-control-row {
-  flex-wrap: nowrap;
-  align-items: stretch;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 #modal-schedule-editor .trigger-type-sel {
   flex: 1 1 auto;
-  min-width: 10rem;
+  min-width: 7rem;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 #modal-schedule-editor .trigger-time-inp {
   flex: 0 0 auto;
-  min-width: 7.5rem;
+  width: auto;
+  min-width: 6rem;
   padding: 14px 10px;
+  box-sizing: border-box;
 }
 
 #modal-schedule-editor .trigger-offset-inp {
   padding: 14px 8px;
+  box-sizing: border-box;
+}
+
+/* Sekcje rozwijane (Urządzenia, Sceny, Yamaha) */
+.sched-details-section {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.sched-details-summary {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  list-style: none;
+  background: rgba(6, 16, 23, 0.45);
+  user-select: none;
+  transition: background 140ms ease;
+}
+
+.sched-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.sched-details-summary::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 0.9rem;
+  transition: transform 200ms ease;
+  flex-shrink: 0;
+}
+
+.sched-details-section[open] > .sched-details-summary::after {
+  transform: rotate(-180deg);
+}
+
+.sched-details-summary:hover {
+  background: rgba(14, 34, 50, 0.7);
+}
+
+.sched-details-body {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  max-height: 220px;
+  margin: 0;
+  border-radius: 0 0 14px 14px;
 }

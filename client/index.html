@@ -363,18 +363,18 @@
               <input type="checkbox" id="schedule-editor-enabled"> Aktywny
             </label>
           </div>
-          <div class="form-group">
-            <label>Urządzenia</label>
-            <div id="schedule-devices-list" class="devices-checklist"></div>
-          </div>
-          <div class="form-group">
-            <label>Sceny</label>
-            <div id="schedule-scenes-list" class="devices-checklist"></div>
-          </div>
-          <div class="form-group" id="schedule-yamaha-group">
-            <label>Amplituner Yamaha (przy starcie harmonogramu)</label>
-            <div id="schedule-yamaha-list" class="devices-checklist"></div>
-          </div>
+          <details class="sched-details-section" open>
+            <summary class="sched-details-summary">Urządzenia</summary>
+            <div id="schedule-devices-list" class="devices-checklist sched-details-body"></div>
+          </details>
+          <details class="sched-details-section" open>
+            <summary class="sched-details-summary">Sceny</summary>
+            <div id="schedule-scenes-list" class="devices-checklist sched-details-body"></div>
+          </details>
+          <details class="sched-details-section" id="schedule-yamaha-group" open>
+            <summary class="sched-details-summary">Amplituner Yamaha (przy starcie harmonogramu)</summary>
+            <div id="schedule-yamaha-list" class="devices-checklist sched-details-body"></div>
+          </details>
           <div class="form-actions">
             <button type="submit" class="action-button">Zapisz</button>
           </div>
