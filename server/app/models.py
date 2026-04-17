@@ -167,6 +167,11 @@ class Schedule(TimestampMixin, db.Model):
         back_populates="schedule",
         cascade="all, delete-orphan",
     )
+    mibox_actions = db.relationship(
+        "ScheduleMiboxAction",
+        back_populates="schedule",
+        cascade="all, delete-orphan",
+    )
 
 
 class ScheduleDevice(TimestampMixin, db.Model):
@@ -207,6 +212,11 @@ class Scene(TimestampMixin, db.Model):
     )
     yamaha_actions = db.relationship(
         "SceneYamahaAction",
+        back_populates="scene",
+        cascade="all, delete-orphan",
+    )
+    mibox_actions = db.relationship(
+        "SceneMiboxAction",
         back_populates="scene",
         cascade="all, delete-orphan",
     )
@@ -384,3 +394,40 @@ class MiBox(TimestampMixin, db.Model):
     room = db.relationship("Room", foreign_keys=[room_id])
     last_power = db.Column(db.String(10), default="standby", nullable=False)
     last_volume = db.Column(db.Integer, default=7, nullable=False)  # 0–15 kroków Android TV
+
+    schedule_actions = db.relationship(
+        "ScheduleMiboxAction",
+        back_populates="mibox",
+        cascade="all, delete-orphan",
+    )
+    scene_actions = db.relationship(
+        "SceneMiboxAction",
+        back_populates="mibox",
+        cascade="all, delete-orphan",
+    )
+
+
+class ScheduleMiboxAction(TimestampMixin, db.Model):
+    __tablename__ = "schedule_mibox_actions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey("schedule.id"), nullable=False)
+    mibox_id = db.Column(db.Integer, db.ForeignKey("mibox.id"), nullable=False)
+    power = db.Column(db.String(10), nullable=False)  # "on" | "standby"
+    volume = db.Column(db.Integer, nullable=True)     # 0–15, None = bez zmian
+
+    schedule = db.relationship("Schedule", back_populates="mibox_actions")
+    mibox = db.relationship("MiBox", back_populates="schedule_actions")
+
+
+class SceneMiboxAction(TimestampMixin, db.Model):
+    __tablename__ = "scene_mibox_actions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    scene_id = db.Column(db.Integer, db.ForeignKey("scene.id"), nullable=False)
+    mibox_id = db.Column(db.Integer, db.ForeignKey("mibox.id"), nullable=False)
+    power = db.Column(db.String(10), nullable=False)  # "on" | "standby"
+    volume = db.Column(db.Integer, nullable=True)     # 0–15, None = bez zmian
+
+    scene = db.relationship("Scene", back_populates="mibox_actions")
+    mibox = db.relationship("MiBox", back_populates="scene_actions")

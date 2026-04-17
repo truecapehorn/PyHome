@@ -154,6 +154,39 @@
     </div>
     {% endif %}
 
+    {% if miboxes %}
+    <div style="grid-column:1/-1">
+      <span>MiBox (opcjonalnie)</span>
+      <p class="hint">Zaznacz urządzenie MiBox które ma zostać uruchomione przy starcie harmonogramu.</p>
+      <div class="checkbox-list">
+      {% for mb in miboxes %}
+      {% set mba = mibox_actions_map.get(mb.id) %}
+      <div class="sched-mibox-wrap" style="display:flex;flex-direction:column;gap:.4rem;">
+        <label class="check-item">
+          <input type="checkbox" class="sched-mibox-cb" name="mibox_ids" value="{{ mb.id }}" {% if mba %}checked{% endif %}>
+          <span>{{ mb.name }}</span>
+        </label>
+        <div class="sched-mibox-fields" style="display:{% if mba %}block{% else %}none{% endif %};padding-left:1.5rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Zasilanie
+              <select name="mibox_power_{{ mb.id }}">
+                <option value="on" {% if not mba or mba.power == 'on' %}selected{% endif %}>Włącz</option>
+                <option value="standby" {% if mba and mba.power == 'standby' %}selected{% endif %}>Standby</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Głośność (0–15)
+              <input type="number" name="mibox_vol_{{ mb.id }}" min="0" max="15" value="{{ mba.volume if mba and mba.volume is not none else 8 }}" style="width:5em">
+            </label>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
     <div class="form-actions" style="grid-column:1/-1"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
@@ -245,6 +278,14 @@
       };
       sel.addEventListener("change", updateFreq);
       updateFreq();
+    });
+
+    // MiBox — pokaż/ukryj pola po zaznaczeniu
+    document.querySelectorAll(".sched-mibox-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const fields = cb.closest(".sched-mibox-wrap").querySelector(".sched-mibox-fields");
+        if (fields) fields.style.display = cb.checked ? "block" : "none";
+      });
     });
   })();
 </script>

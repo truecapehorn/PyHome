@@ -966,7 +966,7 @@ function renderScenes() {
             aria-pressed="false"
           >
             <span>${scene.name}</span>
-            <small>${scene.devices.length + (scene.yamaha_actions?.length || 0)} urządzeń</small>
+            <small>${scene.devices.length + (scene.yamaha_actions?.length || 0) + (scene.mibox_actions?.length || 0)} urządzeń</small>
           </button>
           <div class="scene-actions">
             ${hasPermission('can_edit_scenes') ? `
@@ -2152,16 +2152,19 @@ document.querySelector("[data-close='modal-temperature']").addEventListener("cli
 
 let allDevicesForScene = [];
 let allYamahaAmps = [];
+let allMiboxForScene = [];
 
 async function openSceneEditor(sceneId) {
   try {
-    [allDevicesForScene, allYamahaAmps] = await Promise.all([
+    [allDevicesForScene, allYamahaAmps, allMiboxForScene] = await Promise.all([
       api("/devices-list"),
       api("/yamaha/amps-list"),
+      api("/mibox/devices"),
     ]);
   } catch (e) {
     allDevicesForScene = [];
     allYamahaAmps = [];
+    allMiboxForScene = [];
   }
 
   const form = document.getElementById("scene-editor-form");
@@ -2170,12 +2173,14 @@ async function openSceneEditor(sceneId) {
   const titleEl = document.getElementById("scene-editor-title");
   const devicesEl = document.getElementById("scene-devices-list");
   const yamahaEl = document.getElementById("scene-yamaha-list");
+  const miboxEl = document.getElementById("scene-mibox-list");
 
   form.reset();
   idInput.value = sceneId || "";
 
   let existingDevices = {};
   let existingYamaha = {};
+  let existingMibox = {};
   if (sceneId) {
     titleEl.textContent = "Edytuj scenę";
     try {
@@ -2183,6 +2188,7 @@ async function openSceneEditor(sceneId) {
       nameInput.value = scene.name;
       scene.devices.forEach((d) => { existingDevices[d.device_id] = d.target_state; });
       (scene.yamaha_actions || []).forEach((ya) => { existingYamaha[ya.amp_id] = ya; });
+      (scene.mibox_actions || []).forEach((mb) => { existingMibox[mb.mibox_id] = mb; });
     } catch (e) {
       showNotice("Błąd pobierania danych sceny.", "error");
       return;
@@ -2286,6 +2292,39 @@ async function openSceneEditor(sceneId) {
     });
   }
 
+  if (miboxEl) {
+    miboxEl.innerHTML = allMiboxForScene.length === 0
+      ? `<p class="empty-hint">Brak skonfigurowanych odtwarzaczy MiBox.</p>`
+      : allMiboxForScene.map((mb) => {
+          const existing = existingMibox[mb.id] || {};
+          const checked = existing.mibox_id !== undefined ? "checked" : "";
+          const power = existing.power || "on";
+          const vol = existing.volume !== null && existing.volume !== undefined ? existing.volume : 7;
+          return `
+            <div class="yamaha-checklist-item">
+              <label class="checklist-item">
+                <input type="checkbox" class="mibox-scene-cb" name="scene_mibox" value="${mb.id}" ${checked}>
+                <span>${mb.name}</span>
+              </label>
+              <div class="yamaha-sub-controls ${!checked ? "hidden" : ""}">
+                <select class="form-select-inline" name="scene_mibox_power_${mb.id}">
+                  <option value="on" ${power === "on" ? "selected" : ""}>Włącz</option>
+                  <option value="standby" ${power === "standby" ? "selected" : ""}>Standby</option>
+                </select>
+                <label class="yamaha-vol-inline">
+                  Głośność (0–15): <input type="number" name="scene_mibox_vol_${mb.id}" min="0" max="15" value="${vol}" style="width:4rem" class="form-select-inline">
+                </label>
+              </div>
+            </div>
+          `;
+        }).join("");
+    miboxEl.querySelectorAll(".mibox-scene-cb").forEach((cb) => {
+      const item = cb.closest(".yamaha-checklist-item");
+      const sub = item?.querySelector(".yamaha-sub-controls");
+      cb.addEventListener("change", () => sub?.classList.toggle("hidden", !cb.checked));
+    });
+  }
+
   openModal(elements.modalSceneEditor);
 }
 
@@ -2318,17 +2357,25 @@ async function saveSceneFromForm() {
     return { amp_id: ampId, power, input, volume: volApi, tuner_freq: tunerFreq };
   });
 
-  if (!name || (devices.length === 0 && yamaha_actions.length === 0)) {
-    showNotice("Podaj nazwę i wybierz przynajmniej jedno urządzenie lub akcję amplitunera.", "error");
+  const miboxChecked = document.querySelectorAll("#scene-mibox-list .mibox-scene-cb:checked");
+  const mibox_actions = Array.from(miboxChecked).map((cb) => {
+    const miboxId = Number(cb.value);
+    const power = document.querySelector(`[name="scene_mibox_power_${miboxId}"]`)?.value || "on";
+    const vol = document.querySelector(`[name="scene_mibox_vol_${miboxId}"]`)?.value;
+    return { mibox_id: miboxId, power, volume: vol !== undefined && vol !== "" ? Number(vol) : null };
+  });
+
+  if (!name || (devices.length === 0 && yamaha_actions.length === 0 && mibox_actions.length === 0)) {
+    showNotice("Podaj nazwę i wybierz przynajmniej jedno urządzenie lub akcję mediów.", "error");
     return;
   }
 
   try {
     if (sceneId) {
-      await api(`/scenes/${sceneId}`, { method: "PUT", body: JSON.stringify({ name, devices, yamaha_actions }) });
+      await api(`/scenes/${sceneId}`, { method: "PUT", body: JSON.stringify({ name, devices, yamaha_actions, mibox_actions }) });
       showNotice("Scena zapisana.", "success");
     } else {
-      await api("/scenes", { method: "POST", body: JSON.stringify({ name, devices, yamaha_actions }) });
+      await api("/scenes", { method: "POST", body: JSON.stringify({ name, devices, yamaha_actions, mibox_actions }) });
       showNotice("Scena dodana.", "success");
     }
     closeModal(elements.modalSceneEditor);
@@ -2360,13 +2407,15 @@ let allDevicesForSchedule = [];
 let allScenesForSchedule = [];
 let allRoomsForSchedule = [];
 let allYamahaAmpsForSchedule = [];
+let allMiboxForSchedule = [];
 
 async function openScheduleEditor(scheduleId) {
   try {
-    [allDevicesForSchedule, allRoomsForSchedule, allYamahaAmpsForSchedule] = await Promise.all([
+    [allDevicesForSchedule, allRoomsForSchedule, allYamahaAmpsForSchedule, allMiboxForSchedule] = await Promise.all([
       api("/devices-list"),
       api("/rooms-list"),
       api("/yamaha/amps-list"),
+      api("/mibox/devices"),
     ]);
     allScenesForSchedule = state.scenes;
   } catch (e) {
@@ -2374,6 +2423,7 @@ async function openScheduleEditor(scheduleId) {
     allScenesForSchedule = state.scenes;
     allRoomsForSchedule = [];
     allYamahaAmpsForSchedule = [];
+    allMiboxForSchedule = [];
   }
 
   const form = document.getElementById("schedule-editor-form");
@@ -2396,6 +2446,7 @@ async function openScheduleEditor(scheduleId) {
   const devicesEl = document.getElementById("schedule-devices-list");
   const scenesEl = document.getElementById("schedule-scenes-list");
   const yamahaEl = document.getElementById("schedule-yamaha-list");
+  const miboxSchedEl = document.getElementById("schedule-mibox-list");
 
   // Pomocnicza funkcja do przełączania widoczności wyzwalacza zmierzchowego.
   const applyTriggerVisibility = (typeEl, timeInp, offsetWrap, actWrap) => {
@@ -2424,6 +2475,7 @@ async function openScheduleEditor(scheduleId) {
   let selDeviceBrightness = new Map(); // device_id -> target_brightness | null
   let selSceneIds = new Set();
   let existingYamaha = {};
+  let existingMibox = {};
 
   if (scheduleId) {
     titleEl.textContent = "Edytuj harmonogram";
@@ -2445,6 +2497,7 @@ async function openScheduleEditor(scheduleId) {
       sch.devices.forEach((d) => selDeviceBrightness.set(d.device_id, d.target_brightness));
       sch.scenes.forEach((s) => selSceneIds.add(s.scene_id));
       (sch.yamaha_actions || []).forEach((ya) => { existingYamaha[ya.amp_id] = ya; });
+      (sch.mibox_actions || []).forEach((mb) => { existingMibox[mb.mibox_id] = mb; });
     } catch (e) {
       showNotice("Błąd pobierania danych harmonogramu.", "error");
       return;
@@ -2561,6 +2614,40 @@ async function openScheduleEditor(scheduleId) {
     });
   }
 
+  if (miboxSchedEl) {
+    miboxSchedEl.innerHTML = allMiboxForSchedule.length === 0
+      ? `<p class="empty-hint">Brak skonfigurowanych urządzeń MiBox.</p>`
+      : allMiboxForSchedule.map((mb) => {
+          const existing = existingMibox[mb.id] || {};
+          const checked = existing.mibox_id !== undefined ? "checked" : "";
+          const power = existing.power || "on";
+          const vol = existing.volume !== null && existing.volume !== undefined ? existing.volume : 8;
+          return `
+            <div class="yamaha-checklist-item">
+              <label class="checklist-item">
+                <input type="checkbox" class="mibox-sched-cb" name="sched_mibox" value="${mb.id}" ${checked}>
+                <span>${mb.name}</span>
+              </label>
+              <div class="yamaha-sub-controls ${!checked ? "hidden" : ""}">
+                <select class="form-select-inline" name="sched_mibox_power_${mb.id}">
+                  <option value="on" ${power === "on" ? "selected" : ""}>Włącz przy starcie</option>
+                  <option value="standby" ${power === "standby" ? "selected" : ""}>Standby przy starcie</option>
+                </select>
+                <label class="yamaha-vol-inline">
+                  Głośność (0-15): <input type="number" name="sched_mibox_vol_${mb.id}" min="0" max="15" value="${vol}" class="form-select-inline" style="width:5em">
+                </label>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    miboxSchedEl.querySelectorAll(".mibox-sched-cb").forEach((cb) => {
+      const item = cb.closest(".yamaha-checklist-item");
+      const sub = item?.querySelector(".yamaha-sub-controls");
+      cb.addEventListener("change", () => sub?.classList.toggle("hidden", !cb.checked));
+    });
+  }
+
   openModal(elements.modalScheduleEditor);
 }
 
@@ -2604,6 +2691,14 @@ async function saveScheduleFromForm() {
     return { amp_id: ampId, power, input, volume: volApi, tuner_freq: tunerFreq };
   });
 
+  const miboxSchedChecked = document.querySelectorAll("#schedule-mibox-list .mibox-sched-cb:checked");
+  const mibox_actions = Array.from(miboxSchedChecked).map((cb) => {
+    const miboxId = Number(cb.value);
+    const power = document.querySelector(`[name="sched_mibox_power_${miboxId}"]`)?.value || "on";
+    const vol = document.querySelector(`[name="sched_mibox_vol_${miboxId}"]`)?.value;
+    return { mibox_id: miboxId, power, volume: vol !== undefined && vol !== "" ? Number(vol) : null };
+  });
+
   if (!name) {
     showNotice("Nazwa harmonogramu jest wymagana.", "error");
     return;
@@ -2624,6 +2719,7 @@ async function saveScheduleFromForm() {
     device_ids: deviceIds,
     scene_ids: sceneIds,
     yamaha_actions,
+    mibox_actions,
   };
 
   try {

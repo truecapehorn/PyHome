@@ -4,7 +4,7 @@ import io
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, MiBox, Room, Scene, SceneDevice, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, MiBox, Room, Scene, SceneDevice, SceneMiboxAction, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleMiboxAction, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
 from ..extensions import db
 from ..services.device_service import (
     activate_scene,
@@ -292,6 +292,13 @@ def create_schedule():
             volume=ya.get("volume"),
             tuner_freq=ya.get("tuner_freq") or None,
         ))
+    for mb in (data.get("mibox_actions") or []):
+        db.session.add(ScheduleMiboxAction(
+            schedule_id=schedule.id,
+            mibox_id=int(mb["mibox_id"]),
+            power=mb.get("power", "on"),
+            volume=mb.get("volume"),
+        ))
 
     db.session.commit()
     return jsonify(build_schedule_payload(schedule)), 201
@@ -344,6 +351,14 @@ def update_schedule(schedule_id: int):
             volume=ya.get("volume"),
             tuner_freq=ya.get("tuner_freq") or None,
         ))
+    ScheduleMiboxAction.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for mb in (data.get("mibox_actions") or []):
+        db.session.add(ScheduleMiboxAction(
+            schedule_id=schedule.id,
+            mibox_id=int(mb["mibox_id"]),
+            power=mb.get("power", "on"),
+            volume=mb.get("volume"),
+        ))
 
     db.session.commit()
     return jsonify(build_schedule_payload(schedule))
@@ -395,6 +410,13 @@ def create_scene():
             volume=ya.get("volume"),
             tuner_freq=ya.get("tuner_freq") or None,
         ))
+    for mb in (data.get("mibox_actions") or []):
+        db.session.add(SceneMiboxAction(
+            scene_id=scene.id,
+            mibox_id=int(mb["mibox_id"]),
+            power=mb.get("power", "on"),
+            volume=mb.get("volume"),
+        ))
 
     db.session.commit()
     return jsonify(build_scene_payload(scene)), 201
@@ -426,6 +448,14 @@ def update_scene(scene_id: int):
             input=ya.get("input") or None,
             volume=ya.get("volume"),
             tuner_freq=ya.get("tuner_freq") or None,
+        ))
+    SceneMiboxAction.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
+    for mb in (data.get("mibox_actions") or []):
+        db.session.add(SceneMiboxAction(
+            scene_id=scene.id,
+            mibox_id=int(mb["mibox_id"]),
+            power=mb.get("power", "on"),
+            volume=mb.get("volume"),
         ))
 
     db.session.commit()

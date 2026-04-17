@@ -7,7 +7,7 @@ from flask import current_app
 
 from ..extensions import db, socketio
 from ..models import Schedule, Device, Temperature
-from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions, build_yamaha_payload, evaluate_automations_for_temperature
+from .device_service import activate_scene, control_device, sync_live_device_states, _execute_yamaha_actions, _execute_mibox_actions, build_yamaha_payload, build_mibox_payload, evaluate_automations_for_temperature
 from . import comm_logger
 
 
@@ -396,6 +396,23 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
                     "[Yamaha] Błąd stopu dla %s: %s", amp.name, exc
                 )
                 comm_logger.log_sched_yamaha_err(schedule.name, amp.name, exc)
+
+    # Akcje MiBox — na start uruchamiamy, na stop wyłączamy.
+    if state == "on":
+        _execute_mibox_actions(schedule.mibox_actions, source=f"schedule:{schedule.name}")
+    else:
+        from . import mibox as mb_svc
+        for action in schedule.mibox_actions:
+            mb = action.mibox
+            try:
+                mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+                if mode == "live":
+                    mb_svc.turn_off(mb)
+                mb.last_power = "standby"
+                db.session.commit()
+                socketio.emit("mibox:update", build_mibox_payload(mb))
+            except Exception as exc:
+                current_app.logger.warning("[MiBox] Błąd stopu dla %s: %s", mb.name, exc)
 
     _executed[marker] = datetime.now()
 

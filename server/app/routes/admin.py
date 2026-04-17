@@ -8,7 +8,7 @@ from flask import Blueprint, current_app, flash, jsonify, redirect, render_templ
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
-from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, MiBox, Room, Scene, SceneDevice, Schedule, ScheduleDevice, ScheduleScene, ScheduleYamahaAction, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
+from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, MiBox, Room, Scene, SceneDevice, SceneMiboxAction, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleMiboxAction, ScheduleScene, ScheduleYamahaAction, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
 from ..services.yamaha import YAMAHA_INPUTS
 from ..services.device_service import build_dashboard_payload
 
@@ -277,9 +277,10 @@ def schedules_new():
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    miboxes = MiBox.query.order_by(MiBox.name.asc()).all()
     return render_template(
         "admin/schedule_new.html",
-        rooms=rooms, devices=devices, scenes=scenes, amps=amps,
+        rooms=rooms, devices=devices, scenes=scenes, amps=amps, miboxes=miboxes,
         yamaha_inputs=YAMAHA_INPUTS,
         **_layout_context(),
     )
@@ -293,19 +294,22 @@ def schedules_edit(schedule_id: int):
     devices = Device.query.order_by(Device.name.asc()).all()
     scenes = Scene.query.order_by(Scene.name.asc()).all()
     amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    miboxes = MiBox.query.order_by(MiBox.name.asc()).all()
     selected_device_ids = {link.device_id for link in schedule.devices}
     selected_scene_ids = {link.scene_id for link in schedule.scenes}
     device_brightness_map = {link.device_id: link.target_brightness for link in schedule.devices}
     yamaha_actions_map = {action.amp_id: action for action in schedule.yamaha_actions}
+    mibox_actions_map = {action.mibox_id: action for action in schedule.mibox_actions}
     return render_template(
         "admin/schedule_edit.html",
         schedule=schedule,
-        rooms=rooms, devices=devices, scenes=scenes, amps=amps,
+        rooms=rooms, devices=devices, scenes=scenes, amps=amps, miboxes=miboxes,
         yamaha_inputs=YAMAHA_INPUTS,
         selected_device_ids=selected_device_ids,
         selected_scene_ids=selected_scene_ids,
         device_brightness_map=device_brightness_map,
         yamaha_actions_map=yamaha_actions_map,
+        mibox_actions_map=mibox_actions_map,
         **_layout_context(),
     )
 
@@ -321,7 +325,10 @@ def scenes_table():
 @admin_required
 def scenes_new():
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
-    return render_template("admin/scene_new.html", devices=devices, **_layout_context())
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    miboxes = MiBox.query.order_by(MiBox.name.asc()).all()
+    return render_template("admin/scene_new.html", devices=devices, amps=amps, miboxes=miboxes,
+                           yamaha_inputs=YAMAHA_INPUTS, **_layout_context())
 
 
 @admin_bp.get("/scenes/<int:scene_id>/edit")
@@ -329,14 +336,22 @@ def scenes_new():
 def scenes_edit(scene_id: int):
     scene = Scene.query.get_or_404(scene_id)
     devices = Device.query.filter(Device.type != "temperature_sensor").order_by(Device.name.asc()).all()
+    amps = YamahaAmp.query.order_by(YamahaAmp.name.asc()).all()
+    miboxes = MiBox.query.order_by(MiBox.name.asc()).all()
     selected_device_ids = {link.device_id for link in scene.devices}
     selected_device_states = {link.device_id: link.target_state for link in scene.devices}
+    yamaha_actions_map = {action.amp_id: action for action in scene.yamaha_actions}
+    mibox_actions_map = {action.mibox_id: action for action in scene.mibox_actions}
     return render_template(
         "admin/scene_edit.html",
         scene=scene,
         devices=devices,
+        amps=amps, miboxes=miboxes,
+        yamaha_inputs=YAMAHA_INPUTS,
         selected_device_ids=selected_device_ids,
         selected_device_states=selected_device_states,
+        yamaha_actions_map=yamaha_actions_map,
+        mibox_actions_map=mibox_actions_map,
         **_layout_context(),
     )
 
@@ -607,6 +622,15 @@ def create_schedule():
             power=power, input=input_src, volume=volume, tuner_freq=freq,
         ))
 
+    for mibox_id_str in request.form.getlist("mibox_ids"):
+        mibox_id = int(mibox_id_str)
+        mb_power = request.form.get(f"mibox_power_{mibox_id}", "on")
+        mb_vol = request.form.get(f"mibox_vol_{mibox_id}", type=int)
+        db.session.add(ScheduleMiboxAction(
+            schedule_id=schedule.id, mibox_id=mibox_id,
+            power=mb_power, volume=mb_vol,
+        ))
+
     db.session.commit()
     flash(f"Dodano harmonogram: {name}.", "success")
     return redirect(url_for("admin.schedules_table"))
@@ -673,6 +697,16 @@ def update_schedule(schedule_id: int):
             power=power, input=input_src, volume=volume, tuner_freq=freq,
         ))
 
+    ScheduleMiboxAction.query.filter_by(schedule_id=schedule.id).delete(synchronize_session=False)
+    for mibox_id_str in request.form.getlist("mibox_ids"):
+        mibox_id = int(mibox_id_str)
+        mb_power = request.form.get(f"mibox_power_{mibox_id}", "on")
+        mb_vol = request.form.get(f"mibox_vol_{mibox_id}", type=int)
+        db.session.add(ScheduleMiboxAction(
+            schedule_id=schedule.id, mibox_id=mibox_id,
+            power=mb_power, volume=mb_vol,
+        ))
+
     db.session.commit()
     flash(f"Zapisano harmonogram: {schedule.name}.", "success")
     return redirect(url_for("admin.schedules_table"))
@@ -693,8 +727,8 @@ def delete_schedule(schedule_id: int):
 def create_scene():
     name = request.form.get("name", "").strip()
     device_ids = request.form.getlist("device_ids")
-    if not name or not device_ids:
-        flash("Scena wymaga nazwy i co najmniej jednego urządzenia.", "error")
+    if not name:
+        flash("Scena wymaga nazwy.", "error")
         return redirect(url_for("admin.scenes_new"))
 
     scene = Scene(name=name)
@@ -708,6 +742,27 @@ def create_scene():
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=device_id_int, target_state=target_state))
 
+    for amp_id_str in request.form.getlist("yamaha_amp_ids"):
+        amp_id = int(amp_id_str)
+        power = request.form.get(f"yamaha_power_{amp_id}", "on")
+        input_src = request.form.get(f"yamaha_input_{amp_id}", "HDMI1")
+        vol_pct = request.form.get(f"yamaha_vol_{amp_id}", type=int) or 30
+        volume = round((-800 + 9.6 * vol_pct) / 5) * 5
+        freq = request.form.get(f"yamaha_freq_{amp_id}", "").strip() or None
+        db.session.add(SceneYamahaAction(
+            scene_id=scene.id, amp_id=amp_id,
+            power=power, input=input_src, volume=volume, tuner_freq=freq,
+        ))
+
+    for mibox_id_str in request.form.getlist("mibox_ids"):
+        mibox_id = int(mibox_id_str)
+        mb_power = request.form.get(f"mibox_power_{mibox_id}", "on")
+        mb_vol = request.form.get(f"mibox_vol_{mibox_id}", type=int)
+        db.session.add(SceneMiboxAction(
+            scene_id=scene.id, mibox_id=mibox_id,
+            power=mb_power, volume=mb_vol,
+        ))
+
     db.session.commit()
     flash(f"Dodano scenę: {name}.", "success")
     return redirect(url_for("admin.scenes_table"))
@@ -720,8 +775,8 @@ def update_scene(scene_id: int):
     name = request.form.get("name", "").strip()
     device_ids = request.form.getlist("device_ids")
 
-    if not name or not device_ids:
-        flash("Scena wymaga nazwy i co najmniej jednego urządzenia.", "error")
+    if not name:
+        flash("Scena wymaga nazwy.", "error")
         return redirect(url_for("admin.scenes_edit", scene_id=scene_id))
 
     scene.name = name
@@ -732,6 +787,29 @@ def update_scene(scene_id: int):
         if target_state not in {"on", "off"} and not target_state.startswith("brightness:"):
             target_state = "on"
         db.session.add(SceneDevice(scene_id=scene.id, device_id=device_id_int, target_state=target_state))
+
+    SceneYamahaAction.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
+    for amp_id_str in request.form.getlist("yamaha_amp_ids"):
+        amp_id = int(amp_id_str)
+        power = request.form.get(f"yamaha_power_{amp_id}", "on")
+        input_src = request.form.get(f"yamaha_input_{amp_id}", "HDMI1")
+        vol_pct = request.form.get(f"yamaha_vol_{amp_id}", type=int) or 30
+        volume = round((-800 + 9.6 * vol_pct) / 5) * 5
+        freq = request.form.get(f"yamaha_freq_{amp_id}", "").strip() or None
+        db.session.add(SceneYamahaAction(
+            scene_id=scene.id, amp_id=amp_id,
+            power=power, input=input_src, volume=volume, tuner_freq=freq,
+        ))
+
+    SceneMiboxAction.query.filter_by(scene_id=scene.id).delete(synchronize_session=False)
+    for mibox_id_str in request.form.getlist("mibox_ids"):
+        mibox_id = int(mibox_id_str)
+        mb_power = request.form.get(f"mibox_power_{mibox_id}", "on")
+        mb_vol = request.form.get(f"mibox_vol_{mibox_id}", type=int)
+        db.session.add(SceneMiboxAction(
+            scene_id=scene.id, mibox_id=mibox_id,
+            power=mb_power, volume=mb_vol,
+        ))
 
     db.session.commit()
     flash(f"Zapisano scenę: {scene.name}.", "success")

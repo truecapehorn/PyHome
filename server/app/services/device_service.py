@@ -6,7 +6,7 @@ from datetime import datetime
 from flask import current_app
 
 from ..extensions import db, socketio
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceLog, MiBox, Room, Scene, SceneYamahaAction, Schedule, ScheduleYamahaAction, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceLog, MiBox, Room, Scene, SceneMiboxAction, SceneYamahaAction, Schedule, ScheduleMiboxAction, ScheduleYamahaAction, YamahaAmp
 from .blebox import BleBoxClient
 from .modbus import ModbusTcpClient
 from .yeelight import YeelightClient, is_yeelight_device
@@ -132,6 +132,15 @@ def build_scene_payload(scene: Scene) -> dict:
             }
             for action in scene.yamaha_actions
         ],
+        "mibox_actions": [
+            {
+                "mibox_id": action.mibox_id,
+                "mibox_name": action.mibox.name,
+                "power": action.power,
+                "volume": action.volume,
+            }
+            for action in scene.mibox_actions
+        ],
     }
 
 
@@ -199,6 +208,15 @@ def build_schedule_payload(schedule: Schedule) -> dict:
                 "tuner_freq": action.tuner_freq,
             }
             for action in schedule.yamaha_actions
+        ],
+        "mibox_actions": [
+            {
+                "mibox_id": action.mibox_id,
+                "mibox_name": action.mibox.name,
+                "power": action.power,
+                "volume": action.volume,
+            }
+            for action in schedule.mibox_actions
         ],
     }
 
@@ -648,7 +666,34 @@ def _execute_yamaha_actions(actions, source: str) -> list:
     return failures
 
 
-def activate_scene(scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
+def _execute_mibox_actions(actions, source: str) -> list:
+    """Wykonuje akcje MiBox (zasilanie, głośność) i zwraca listę błędów."""
+    from . import mibox as mibox_service
+    failures = []
+    for action in actions:
+        device = action.mibox
+        try:
+            mode = current_app.config.get("DEVICE_BRIDGE_MODE", "mock")
+            if mode == "live":
+                if action.power == "on":
+                    mibox_service.turn_on(device)
+                    if action.volume is not None:
+                        import time
+                        time.sleep(1.5)
+                        mibox_service.set_volume(device, action.volume)
+                else:
+                    mibox_service.turn_off(device)
+            device.last_power = action.power
+            if action.volume is not None:
+                device.last_volume = action.volume
+            db.session.commit()
+            socketio.emit("mibox:update", build_mibox_payload(device))
+        except Exception as exc:
+            current_app.logger.warning("[MiBox] Błąd wykonania akcji dla %s: %s", device.name, exc)
+            failures.append({"mibox_id": device.id, "mibox_name": device.name, "error": str(exc)})
+    return failures
+
+scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
     failures = []
     executed = 0
 
@@ -671,6 +716,8 @@ def activate_scene(scene: Scene, source: str = "scene", override_state: str | No
 
     yamaha_failures = _execute_yamaha_actions(scene.yamaha_actions, source=source)
     failures.extend(yamaha_failures)
+    mibox_failures = _execute_mibox_actions(scene.mibox_actions, source=source)
+    failures.extend(mibox_failures)
 
     return {
         "executed_devices": executed,

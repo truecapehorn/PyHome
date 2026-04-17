@@ -26,6 +26,89 @@
         {% endfor %}
       </div>
     </div>
+
+    {% if amps %}
+    <div style="grid-column:1/-1">
+      <span>Amplituner Yamaha (opcjonalnie)</span>
+      <p class="hint">Zaznacz amplituner który ma zostać uruchomiony razem ze sceną.</p>
+      <div class="checkbox-list">
+      {% for amp in amps %}
+      {% set ya = yamaha_actions_map.get(amp.id) %}
+      <div class="sched-amp-wrap" style="display:flex;flex-direction:column;gap:.4rem;">
+        <label class="check-item">
+          <input type="checkbox" class="sched-amp-cb" name="yamaha_amp_ids" value="{{ amp.id }}" {% if ya %}checked{% endif %}>
+          <span>{{ amp.name }}</span>
+        </label>
+        <div class="sched-amp-fields" style="display:{% if ya %}block{% else %}none{% endif %};padding-left:1.5rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Zasilanie
+              <select name="yamaha_power_{{ amp.id }}">
+                <option value="on" {% if not ya or ya.power == 'on' %}selected{% endif %}>ON</option>
+                <option value="standby" {% if ya and ya.power == 'standby' %}selected{% endif %}>Standby</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Wejście
+              <select class="yamaha-input-sel" name="yamaha_input_{{ amp.id }}" data-amp-id="{{ amp.id }}">
+                {% for inp in yamaha_inputs %}
+                <option value="{{ inp }}" {% if ya and ya.input == inp %}selected{% endif %}>{{ inp }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% set vol_pct = [0, [80, (((ya.volume + 800) / 9.6) | round | int)] | min] | max if ya and ya.volume is not none else 30 %}
+            <label style="display:flex;align-items:center;gap:.4rem;font-size:.85em;">
+              Głośność (0–80%)
+              <input type="range" name="yamaha_vol_{{ amp.id }}" min="0" max="80" value="{{ vol_pct }}" style="width:110px"
+                     oninput="this.nextElementSibling.textContent=this.value+'%'">
+              <span>{{ vol_pct }}%</span>
+            </label>
+            {% set is_tuner = ya and ya.input == 'TUNER' %}
+            <label class="sched-amp-freq-wrap" style="display:{% if is_tuner %}flex{% else %}none{% endif %};flex-direction:column;gap:.2rem;font-size:.85em;">
+              Częstotliwość FM (MHz)
+              <input type="text" name="yamaha_freq_{{ amp.id }}" value="{{ ya.tuner_freq if ya and ya.tuner_freq else '' }}" placeholder="np. 103.4" style="width:100px">
+            </label>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if miboxes %}
+    <div style="grid-column:1/-1">
+      <span>MiBox (opcjonalnie)</span>
+      <p class="hint">Zaznacz urządzenie MiBox które ma zostać uruchomione razem ze sceną.</p>
+      <div class="checkbox-list">
+      {% for mb in miboxes %}
+      {% set mba = mibox_actions_map.get(mb.id) %}
+      <div class="sched-mibox-wrap" style="display:flex;flex-direction:column;gap:.4rem;">
+        <label class="check-item">
+          <input type="checkbox" class="sched-mibox-cb" name="mibox_ids" value="{{ mb.id }}" {% if mba %}checked{% endif %}>
+          <span>{{ mb.name }}</span>
+        </label>
+        <div class="sched-mibox-fields" style="display:{% if mba %}block{% else %}none{% endif %};padding-left:1.5rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;">
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Zasilanie
+              <select name="mibox_power_{{ mb.id }}">
+                <option value="on" {% if not mba or mba.power == 'on' %}selected{% endif %}>Włącz</option>
+                <option value="standby" {% if mba and mba.power == 'standby' %}selected{% endif %}>Standby</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
+              Głośność (0–15)
+              <input type="number" name="mibox_vol_{{ mb.id }}" min="0" max="15" value="{{ mba.volume if mba and mba.volume is not none else 8 }}" style="width:5em">
+            </label>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
 </section>
@@ -39,6 +122,30 @@
       const sync = () => { target.disabled = !checkbox.checked; };
       checkbox.addEventListener("change", sync);
       sync();
+    });
+
+    document.querySelectorAll(".sched-amp-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const fields = cb.closest(".sched-amp-wrap").querySelector(".sched-amp-fields");
+        if (fields) fields.style.display = cb.checked ? "block" : "none";
+      });
+    });
+
+    document.querySelectorAll(".yamaha-input-sel").forEach((sel) => {
+      const updateFreq = () => {
+        const ampId = sel.dataset.ampId;
+        const freqWrap = document.querySelector(`.sched-amp-wrap [name="yamaha_freq_${ampId}"]`)?.closest(".sched-amp-freq-wrap");
+        if (freqWrap) freqWrap.style.display = sel.value === "TUNER" ? "flex" : "none";
+      };
+      sel.addEventListener("change", updateFreq);
+      updateFreq();
+    });
+
+    document.querySelectorAll(".sched-mibox-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const fields = cb.closest(".sched-mibox-wrap").querySelector(".sched-mibox-fields");
+        if (fields) fields.style.display = cb.checked ? "block" : "none";
+      });
     });
   })();
 </script>
