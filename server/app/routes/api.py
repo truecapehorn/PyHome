@@ -202,7 +202,7 @@ def post_device_temperature(device_id: int):
     db.session.commit()
     # Sprawdź automatyzacje temperaturowe
     evaluate_automations_for_temperature(device, value)
-    return jsonify({"status": "ok", "device_id": device.id, "temperature_id": temp.id, "value": temp.value, "unit": temp.unit, "timestamp": temp.timestamp.isoformat()})
+    return jsonify({"status": "ok", "device_id": device.id, "temperature_id": temp.id, "value": temp.value, "unit": temp.unit, "timestamp": temp.timestamp.isoformat() + "Z"})
 
 
 @api_bp.get("/logs")
@@ -465,7 +465,7 @@ def temperature_history(device_id: int):
         "device_name": device.name,
         "range": range_param,
         "records": [
-            {"timestamp": r.timestamp.isoformat(), "value": r.value, "unit": r.unit}
+            {"timestamp": r.timestamp.isoformat() + "Z", "value": r.value, "unit": r.unit}
             for r in records
         ],
     })

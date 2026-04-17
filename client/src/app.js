@@ -537,7 +537,7 @@ function openWeatherModal() {
   // Czas ostatniej aktualizacji
   const updLabel = document.getElementById("weather-updated-label");
   if (updLabel && weather.updated_at) {
-    const dt = new Date(weather.updated_at + "Z");
+    const dt = new Date(weather.updated_at);
     updLabel.textContent = `Dane z: ${dt.toLocaleString("pl-PL")} (UTC)`;
   }
 

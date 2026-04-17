@@ -74,7 +74,7 @@ def build_device_payload(device: Device) -> dict:
         "controller_name": device.controller_name,
         "capabilities": device.capabilities,
         "meta": device.meta,
-        "updated_at": device.updated_at.isoformat(),
+        "updated_at": device.updated_at.isoformat() + "Z",
     }
 
 
@@ -210,7 +210,7 @@ def build_log_payload(log: DeviceLog) -> dict:
         "device_name": log.device.name if log.device else "(usunięte)",
         "value": log.value,
         "source": log.source,
-        "timestamp": log.timestamp.isoformat(),
+        "timestamp": log.timestamp.isoformat() + "Z",
     }
 
 
@@ -807,7 +807,7 @@ def build_automation_payload(auto: Automation) -> dict:
         "trigger_value": auto.trigger_value,
         "start_delay": auto.start_delay or 0,
         "stop_delay": auto.stop_delay or 0,
-        "last_triggered_at": auto.last_triggered_at.isoformat() if auto.last_triggered_at else None,
+        "last_triggered_at": (auto.last_triggered_at.isoformat() + "Z") if auto.last_triggered_at else None,
         "actions": [
             {
                 "device_id": a.device_id,

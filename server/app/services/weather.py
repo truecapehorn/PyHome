@@ -188,7 +188,7 @@ def _fetch_open_meteo(lat: float, lon: float) -> dict | None:
         "forecast": all_days[1:6],
         "sun_rise": sun_rise,   # HH:MM wschodu słońca dzisiaj (czas lokalny)
         "sun_set": sun_set,     # HH:MM zachodu słońca dzisiaj (czas lokalny)
-        "updated_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat() + "Z",
     }
 
 
