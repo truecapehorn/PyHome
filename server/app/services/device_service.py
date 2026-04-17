@@ -693,7 +693,9 @@ def _execute_mibox_actions(actions, source: str) -> list:
             failures.append({"mibox_id": device.id, "mibox_name": device.name, "error": str(exc)})
     return failures
 
-scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
+
+def activate_scene(
+    scene: Scene, source: str = "scene", override_state: str | None = None) -> dict:
     failures = []
     executed = 0
 
