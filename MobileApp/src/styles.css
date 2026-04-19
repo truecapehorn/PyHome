@@ -1,0 +1,2033 @@
+:root {
+  --bg: #08141f;
+  --bg-soft: rgba(9, 25, 39, 0.78);
+  --panel: rgba(15, 34, 49, 0.78);
+  --panel-strong: rgba(21, 47, 68, 0.95);
+  --border: rgba(162, 210, 255, 0.14);
+  --text: #edf6ff;
+  --muted: #9eb5c8;
+  --accent: #8be9fd;
+  --accent-strong: #29c7ac;
+  --danger: #ff7b72;
+  --shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Manrope", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(41, 199, 172, 0.22), transparent 30%),
+    radial-gradient(circle at top right, rgba(139, 233, 253, 0.18), transparent 28%),
+    linear-gradient(160deg, #06111a 0%, #0b1d2b 45%, #061017 100%);
+}
+
+.shell {
+  width: min(1400px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+
+.client-notice {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.client-notice.is-error {
+  background: rgba(255, 123, 114, 0.2);
+  border-color: rgba(255, 123, 114, 0.55);
+  color: #ffd4cf;
+}
+
+.client-notice.is-success {
+  background: rgba(41, 199, 172, 0.2);
+  border-color: rgba(41, 199, 172, 0.55);
+  color: #d7fff6;
+}
+
+.client-notice.is-warning {
+  background: rgba(255, 186, 92, 0.2);
+  border-color: rgba(255, 186, 92, 0.55);
+  color: #ffe8c3;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  background: linear-gradient(135deg, rgba(18, 41, 58, 0.9), rgba(10, 26, 38, 0.74));
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-family: "Space Grotesk", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  font-size: 0.76rem;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+}
+
+.subtle,
+.status-label,
+.room-header span,
+.schedule-card p,
+.device-card p,
+.log-entry small {
+  color: var(--muted);
+}
+
+.status-label-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.status-label-btn:hover {
+  color: var(--accent);
+}
+
+.status-panel {
+  min-width: min(280px, 100%);
+  display: grid;
+  gap: 18px;
+}
+
+.status-panel strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.1rem;
+}
+
+.layout {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+}
+
+.stats,
+.panel {
+  grid-column: span 12;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Statystyki w nagłówku (małe karty po prawej stronie pod adresem domu) */
+.header-stats {
+  margin-top: 8px;
+}
+
+.header-stats-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+
+.header-stat-line {
+  color: var(--muted);
+  font-size: 0.82rem; /* mniejsza czcionka */
+  line-height: 1.1;
+}
+
+.header-stat-line strong {
+  color: var(--text);
+  font-weight: 700;
+  margin-left: 6px;
+}
+
+.stat-card,
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+
+.stat-card {
+  padding: 20px;
+}
+
+.stat-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.stat-card strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 2rem;
+}
+
+.panel {
+  padding: 22px;
+}
+
+/* Wszystkie panele zajmują pełną szerokość */
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.panel-header h2,
+.room-header h3 {
+  margin: 0;
+}
+
+.ghost-button,
+.small-button,
+.scene-chip {
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.ghost-button:hover,
+.small-button:hover,
+.scene-chip:hover {
+  transform: translateY(-1px);
+}
+
+.ghost-button {
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(139, 233, 253, 0.12);
+  color: var(--text);
+  border-color: rgba(139, 233, 253, 0.28);
+}
+
+/* ============================================================
+   Zakładki pomieszczeń (room tabs)
+   ============================================================ */
+
+.room-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.room-tab {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.room-tab:hover {
+  background: rgba(139, 233, 253, 0.12);
+  color: var(--text);
+}
+
+.room-tab.is-active {
+  background: rgba(139, 233, 253, 0.18);
+  border-color: rgba(139, 233, 253, 0.48);
+  color: var(--accent);
+}
+
+.rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.room-card {
+  padding: 18px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(14, 31, 44, 0.96), rgba(10, 21, 31, 0.88));
+  border: 1px solid rgba(139, 233, 253, 0.1);
+}
+
+.room-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.device-list,
+.scene-list,
+.schedule-list,
+.log-list {
+  display: grid;
+  gap: 12px;
+}
+
+.device-card,
+.schedule-card,
+.log-entry {
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(6, 16, 23, 0.5);
+}
+
+.schedule-card {
+  align-items: center;
+}
+
+.device-card.is-on {
+  border-color: rgba(41, 199, 172, 0.48);
+  background: linear-gradient(180deg, rgba(22, 54, 52, 0.72), rgba(7, 20, 26, 0.5));
+}
+
+.device-card.is-sensor {
+  border-color: rgba(139, 233, 253, 0.34);
+}
+
+.device-card strong,
+.schedule-card strong,
+.log-entry strong {
+  display: block;
+}
+
+/* Klikalny przycisk nazwy urządzenia */
+.device-name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  display: block;
+  width: 100%;
+  transition: color 0.15s;
+}
+
+.device-name-btn:hover {
+  color: #a5b4fc;
+}
+
+.device-name-btn.has-timer {
+  color: #fb923c;
+}
+
+.device-name-btn.has-timer:hover {
+  color: #fdba74;
+}
+
+.timer-badge {
+  font-size: 0.72rem;
+  font-weight: 500;
+  background: rgba(251, 146, 60, 0.18);
+  color: #fb923c;
+  border-radius: 999px;
+  padding: 1px 6px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* Podpowiedź w formularzu */
+.form-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--muted, #94a3b8);
+}
+
+.device-card p,
+.schedule-card p {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+}
+
+.device-footer {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.device-footer.is-control-only {
+  align-items: stretch;
+}
+
+/* Czujniki: pill po lewej, przyciski po prawej – jeden wiersz */
+.device-footer.has-status {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.inline-actions {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.device-toggle {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgba(120, 164, 186, 0.22);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.device-toggle:hover {
+  transform: translateY(-1px);
+  border-color: rgba(120, 164, 186, 0.34);
+}
+
+.device-toggle.is-lit {
+  border-color: rgba(41, 199, 172, 0.58);
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
+}
+
+.device-toggle.is-pressed,
+.device-toggle:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.device-toggle:focus-visible {
+  outline: 2px solid rgba(139, 233, 253, 0.72);
+  outline-offset: 3px;
+}
+
+.device-toggle:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.dimmer-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+.dimmer-surface {
+  position: relative;
+  overflow: hidden;
+  /* ===== WYSOKOŚĆ PASKA DIMMERA — zmień tę wartość aby dostosować rozmiar ===== */
+  min-height: 48px; /* 48px = identyczna wysokość jak włącznik bistabilny (.device-toggle) */
+  padding: 0;
+  border: 1px solid rgba(41, 199, 172, 0.58);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
+  color: var(--text);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.dimmer-surface.is-off {
+  border-color: rgba(120, 164, 186, 0.16);
+  background: linear-gradient(180deg, rgba(28, 39, 48, 0.92), rgba(21, 29, 36, 0.96));
+  color: rgba(232, 238, 245, 0.92);
+}
+
+.dimmer-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(41, 199, 172, 0.5), rgba(41, 199, 172, 0.18));
+  transition: width 90ms linear;
+}
+
+.dimmer-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  /* ===== WYSOKOŚĆ WNĘTRZA DIMMERA — musi być równa .dimmer-surface min-height ===== */
+  min-height: 48px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 22px; /* zmniejszony padding pionowy dopasowany do nowej wysokości */
+  /* text-align: left; */
+  text-align: center;
+}
+
+.dimmer-device {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dimmer-status {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+
+
+.small-button,
+.scene-chip {
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(41, 199, 172, 0.18);
+  color: var(--text);
+}
+
+.small-button.ghost {
+  background: rgba(139, 233, 253, 0.12);
+}
+
+.scene-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.scene-chip {
+  text-align: left;
+  width: 100%;
+  display: block;
+}
+
+.scene-chip-trigger {
+  min-height: 84px;
+  padding: 12px 16px;
+  border-color: rgba(120, 164, 186, 0.22);
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.scene-chip-trigger:hover {
+  border-color: rgba(120, 164, 186, 0.34);
+  background: linear-gradient(180deg, rgba(24, 50, 69, 0.95), rgba(14, 32, 45, 0.94));
+}
+
+.scene-chip-trigger:focus-visible {
+  outline: 2px solid rgba(139, 233, 253, 0.72);
+  outline-offset: 3px;
+}
+
+.scene-chip span,
+.scene-chip small {
+  display: block;
+}
+
+.scene-chip small {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.scene-chip-trigger.is-triggered {
+  border-color: rgba(41, 199, 172, 0.58);
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
+}
+
+.schedule-card span,
+.log-entry span,
+.log-entry small {
+  display: block;
+  margin-top: 6px;
+}
+
+@media (max-width: 1100px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scene-row {
+    flex: 1 1 150px;
+    min-width: 140px;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell {
+    width: min(100% - 20px, 1400px);
+    padding-top: 16px;
+  }
+
+  .hero {
+    flex-direction: column;
+    padding: 22px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .device-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .device-toggle {
+    width: 100%;
+  }
+}
+
+/* ============================================================
+   Quick nav
+   ============================================================ */
+
+.quick-nav {
+  grid-column: span 12;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.quick-nav-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* Dopasowane do stylu kafelków scen/grup */
+  min-height: 84px;
+  padding: 12px 16px;
+  width: 100%;
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border: 1px solid rgba(120, 164, 186, 0.22);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.quick-nav-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 233, 253, 0.38);
+  background: rgba(21, 47, 68, 0.98);
+}
+
+.quick-nav-label {
+  flex: 1;
+  text-align: left;
+}
+
+.quick-nav-badge {
+  min-width: 32px;
+  text-align: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(139, 233, 253, 0.16);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* ============================================================
+   Scene row z przyciskami akcji
+   ============================================================ */
+
+.scene-row {
+  display: flex;
+  flex-direction: column;
+  /* Ustawiamy bazę flex na 100% aby kafelki rozciągały się na całą szerokość kontenera */
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.scene-row .scene-chip-trigger {
+  flex: 1;
+  width: 100%;
+}
+
+.scene-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding-top: 6px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Schedule tile (kafelki harmonogramów – jak grupy)
+   ============================================================ */
+
+.schedule-row {
+  /* ponowne użycie .scene-row */
+}
+
+.schedule-tile {
+  /* styl kafelka harmonogramu – jak grupy */
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border-color: rgba(100, 140, 180, 0.28);
+  border-radius: 16px;
+  cursor: default;
+}
+
+.schedule-tile-disabled {
+  opacity: 0.48;
+}
+
+/* Stare style schedule-card (zachowane dla kompatybilności) */
+.schedule-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.schedule-card-body {
+  flex: 1;
+}
+
+.schedule-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.small-button.danger {
+  background: rgba(255, 123, 114, 0.18);
+  color: var(--danger);
+}
+
+.small-button.danger:hover {
+  background: rgba(255, 123, 114, 0.32);
+}
+
+/* ============================================================
+   Modal overlay
+   ============================================================ */
+
+.modal-overlay[hidden] {
+  display: none !important;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(4, 12, 20, 0.82);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-box {
+  width: min(560px, 100%);
+  background: var(--panel-strong);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 40px);
+}
+
+.modal-box-wide {
+  width: min(820px, 100%);
+}
+
+.modal-box-narrow {
+  width: min(420px, 100%);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 180ms ease;
+  flex-shrink: 0;
+}
+
+.modal-close:hover {
+  background: rgba(255, 123, 114, 0.22);
+  color: var(--danger);
+}
+
+.modal-body {
+  padding: 22px 28px 28px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-toolbar {
+  margin-bottom: 18px;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.empty-hint {
+  color: var(--muted);
+  font-size: 0.95rem;
+  padding: 10px 0;
+}
+
+/* ============================================================
+   Editor form
+   ============================================================ */
+
+.editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Upewniamy się, że atrybut HTML `hidden` faktycznie ukrywa pola formularzy
+   — autor CSS może nadpisać domyślne UA style, więc dodajemy selektor o większej
+   specyficzności, by zachować expected behavior. */
+.form-group[hidden],
+#automation-trigger-value-group[hidden] {
+  display: none;
+}
+
+.form-group label {
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.form-input,
+.form-select {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(6, 16, 23, 0.7);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.98rem;
+  transition: border-color 180ms ease;
+  appearance: none;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: rgba(139, 233, 253, 0.52);
+}
+
+.form-select option {
+  background: #0b1d2b;
+}
+
+.form-select-inline {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(6, 16, 23, 0.7);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.form-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
+/* ============================================================
+   Yamaha amplifier panel
+   ============================================================ */
+.yamaha-card {
+  background: var(--card-bg, #1e1e2e);
+  border: 1px solid var(--border-color, #333);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.yamaha-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+  flex-wrap: wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.yamaha-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.yamaha-power-btn,
+.yamaha-mute-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.yamaha-power-btn.is-on {
+  border: 1px solid rgba(41, 199, 172, 0.58);
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  box-shadow: 0 0 0 1px rgba(41, 199, 172, 0.08), 0 0 24px rgba(41, 199, 172, 0.22);
+  color: #e2e8f0;
+}
+
+.yamaha-power-btn.is-standby {
+  background: #52525b;
+  color: #d1d5db;
+}
+
+.yamaha-mute-btn {
+  background: #52525b;
+  color: #d1d5db;
+}
+
+.yamaha-mute-btn.is-muted {
+  background: #ef4444;
+  color: #fff;
+}
+
+.yamaha-volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.yamaha-volume-slider {
+  flex: 1;
+  accent-color: #6366f1;
+  height: 36px;
+  cursor: pointer;
+  min-width: 120px;
+  writing-mode: horizontal-tb;
+  appearance: auto;
+}
+
+/* Thumb i track dla Webkit (Chrome/Safari) */
+.yamaha-volume-slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+.yamaha-volume-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+}
+
+/* Track dla Firefox */
+.yamaha-volume-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.yamaha-volume-value {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #a5b4fc;
+}
+
+.yamaha-input-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.yamaha-input-select,
+.form-select-inline {
+  background: var(--input-bg, #2a2a3e);
+  color: var(--text-color, #e2e8f0);
+  border: 1px solid var(--border-color, #444);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.yamaha-checklist-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color, #333);
+}
+
+.yamaha-checklist-item:last-child {
+  border-bottom: none;
+}
+
+.yamaha-sub-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.yamaha-sub-controls.hidden {
+  display: none;
+}
+
+.yamaha-inline-slider {
+  width: 100px;
+  accent-color: #6366f1;
+}
+
+.yamaha-vol-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+
+.yamaha-freq-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  margin-left: 6px;
+}
+
+/* Na wąskich ekranach pole FM przechodzi na nowy wiersz poniżej selektora wejścia */
+@media (max-width: 520px) {
+  .yamaha-freq-row {
+    display: flex;
+    width: 100%;
+    margin-left: 0;
+    margin-top: 4px;
+  }
+  .yamaha-sub-controls {
+    padding-left: 10px;
+  }
+  .yamaha-inline-slider {
+    width: 72px;
+  }
+}
+
+.yamaha-freq-row.hidden {
+  display: none;
+}
+
+.yamaha-freq-label {
+  white-space: nowrap;
+}
+
+.yamaha-freq-input {
+  width: 80px;
+}
+
+/* Presety FM */
+.yamaha-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.yamaha-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(15, 34, 49, 0.7);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+  min-width: 54px;
+}
+
+.yamaha-preset-btn:hover {
+  border-color: var(--accent);
+  background: rgba(41, 199, 172, 0.1);
+}
+
+.yamaha-preset-btn.is-active {
+  border-color: var(--accent-strong);
+  background: rgba(41, 199, 172, 0.18);
+  color: var(--accent);
+}
+
+.preset-num {
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.preset-name {
+  font-size: 0.68rem;
+  color: var(--muted);
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset-freq {
+  font-size: 0.72rem;
+  color: var(--accent);
+}
+
+
+.action-button {
+  padding: 11px 28px;
+  border: 1px solid rgba(41, 199, 172, 0.52);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18, 84, 88, 0.96), rgba(12, 60, 65, 0.94));
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.action-button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(41, 199, 172, 0.8);
+}
+
+/* ============================================================
+   Devices checklist
+   ============================================================ */
+
+.devices-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(6, 16, 23, 0.45);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.checklist-item:hover {
+  background: rgba(14, 34, 50, 0.75);
+}
+
+.checklist-item span {
+  flex: 1;
+  font-size: 0.95rem;
+}
+
+/* Brightness slider inline controls */
+.brightness-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.brightness-slider-wrap.hidden {
+  display: none;
+}
+.brightness-inline-slider {
+  width: 90px;
+  accent-color: var(--primary, #6ee7b7);
+}
+.brightness-val {
+  font-size: 0.82rem;
+  color: var(--muted, #94a3b8);
+  min-width: 32px;
+  text-align: right;
+  flex: 0 !important;
+}
+.sched-bri-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted, #94a3b8);
+  cursor: pointer;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.sched-bri-toggle span {
+  flex: 0;
+}
+.sched-device-item {
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   Temperature chart
+   ============================================================ */
+
+.chart-range-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.chart-range-btn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.chart-range-btn:hover {
+  background: rgba(139, 233, 253, 0.12);
+  color: var(--text);
+}
+
+.chart-range-btn.is-active {
+  background: rgba(139, 233, 253, 0.18);
+  border-color: rgba(139, 233, 253, 0.48);
+  color: var(--accent);
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+}
+
+.chart-no-data {
+  text-align: center;
+  color: var(--muted);
+  margin-top: 20px;
+}
+
+/* Sensor chart button */
+.sensor-chart-btn {
+  background: rgba(139, 233, 253, 0.15);
+  color: var(--accent);
+}
+
+.sensor-chart-btn:hover {
+  background: rgba(139, 233, 253, 0.28);
+}
+/* ============================================================
+   WebSocket status indicator
+   ============================================================ */
+
+.ws-status { font-size: 0.875rem; }
+.ws-connected  { color: #50fa7b; }
+.ws-disconnected { color: #ff5555; }
+.ws-error      { color: #ffb86c; }
+
+/* ============================================================
+   Grupy urządzeń (panel na dole dashboardu)
+   ============================================================ */
+
+.groups-panel {
+  border-top: 2px solid rgba(139, 233, 253, 0.12);
+}
+
+.schedules-panel {
+  border-top: 2px solid rgba(139, 233, 253, 0.12);
+}
+
+.groups-panel .scene-chip-trigger {
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border-color: rgba(100, 140, 180, 0.28);
+}
+
+.groups-panel .scene-chip-trigger.is-lit {
+  border-color: rgba(139, 233, 253, 0.55);
+  background: linear-gradient(180deg, rgba(14, 52, 88, 0.96), rgba(9, 36, 62, 0.94));
+  box-shadow: 0 0 0 1px rgba(139, 233, 253, 0.08), 0 0 24px rgba(139, 233, 253, 0.18);
+}
+
+/* ============================================================
+   Widget pogody (hero)
+   ============================================================ */
+
+.weather-widget {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border: 1px solid rgba(139, 233, 253, 0.22);
+  border-radius: 20px;
+  background: rgba(15, 34, 55, 0.6);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+  font-family: inherit;
+  text-align: left;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.weather-widget:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 233, 253, 0.5);
+  background: rgba(20, 48, 76, 0.75);
+}
+
+.weather-icon {
+  font-size: 2.8rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.weather-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.weather-temp {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.weather-desc {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.weather-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Modal prognozy pogody
+   ============================================================ */
+
+/* Karta "Dziś" */
+.weather-today-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(18, 48, 72, 0.85), rgba(10, 28, 44, 0.7));
+  border: 1px solid rgba(139, 233, 253, 0.2);
+}
+
+.wt-icon {
+  font-size: 3.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.wt-date {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.wt-desc {
+  font-size: 0.92rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.wt-row {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+.wt-current {
+  font-size: 0.9rem;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+/* Siatka 5-dniowej prognozy */
+.weather-forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 700px) {
+  .weather-forecast-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 400px) {
+  .weather-forecast-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.wf-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 14px 10px;
+  border-radius: 16px;
+  background: rgba(12, 30, 44, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: center;
+}
+
+.wf-date {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.wf-icon {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.wf-desc {
+  font-size: 0.76rem;
+  color: var(--text);
+  text-align: center;
+}
+
+.wf-temps {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.wf-precip {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.weather-updated {
+  font-size: 0.76rem;
+  text-align: right;
+  margin: 0;
+}
+
+/* ============================================================
+   Trigger zmierzchowy w edytorze harmonogramów
+   ============================================================ */
+
+.trigger-row-pair {
+  gap: 1rem;
+}
+
+.trigger-control-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.trigger-type-sel {
+  min-width: 9rem;
+  flex-shrink: 0;
+}
+
+.trigger-time-inp {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.trigger-offset-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.trigger-offset-inp {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.trigger-offset-unit {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Akcje (automatyzacje)
+   ============================================================ */
+
+.automation-chip {
+  /* kafelek automatyzacji w stylu grup */
+  background: linear-gradient(180deg, rgba(22, 44, 60, 0.95), rgba(13, 28, 40, 0.94));
+  border-color: rgba(100, 140, 180, 0.28);
+  cursor: default;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 16px;
+}
+
+.automation-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.automation-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.automation-details {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.automation-disabled {
+  opacity: 0.45;
+}
+
+.automation-fieldset {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 12px 0;
+}
+
+.automation-fieldset legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0 8px;
+  color: var(--accent);
+}
+
+.automation-action-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.automation-action-item .form-select-inline {
+  width: auto;
+  min-width: 80px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Login overlay
+   ============================================================ */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at top left, rgba(41, 199, 172, 0.22), transparent 30%),
+    radial-gradient(circle at top right, rgba(139, 233, 253, 0.18), transparent 28%),
+    linear-gradient(160deg, #06111a 0%, #0b1d2b 45%, #061017 100%);
+}
+.login-overlay[hidden] { display: none; }
+
+.login-box {
+  background: var(--panel-strong);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 44px 40px 40px;
+  width: 100%;
+  max-width: 380px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 440px) {
+  .login-box {
+    padding: 32px 24px 28px;
+    border-radius: 16px;
+  }
+}
+.login-eyebrow {
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+.login-title {
+  text-align: center;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.5rem;
+  margin: 0 0 20px;
+}
+.login-error {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  background: rgba(255, 123, 114, 0.2);
+  color: var(--danger);
+  margin-bottom: 12px;
+}
+.login-error[hidden] { display: none; }
+.login-field {
+  margin-top: 16px;
+}
+.login-field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.login-field input {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  background: rgba(6, 16, 23, 0.85);
+  color: var(--text);
+  appearance: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* Blokada Chrome autofill – eliminuje żółte/niebieskie tło autouzupełniania */
+.login-field input:-webkit-autofill,
+.login-field input:-webkit-autofill:hover,
+.login-field input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px rgba(6, 16, 23, 0.95) inset;
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  transition: background-color 5000s ease-in-out 0s;
+}
+.login-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(139, 233, 253, 0.18);
+}
+.login-submit {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  padding: 13px;
+  background: var(--accent-strong);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 0.03em;
+  transition: opacity 180ms ease, transform 120ms ease;
+}
+.login-submit:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+/* User bar in header */
+.user-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.user-display {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.ghost-button-sm {
+  padding: 4px 8px !important;
+  font-size: 0.78rem !important;
+  min-width: unset !important;
+}
+
+/* Home name clickable */
+.home-name-clickable {
+  cursor: pointer;
+}
+.home-name-clickable:hover {
+  color: var(--accent);
+}
+
+/* Home selector list */
+.home-selector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-selector-item {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.home-selector-item:hover {
+  background: var(--panel-strong);
+  border-color: var(--accent);
+}
+.home-selector-item.is-active {
+  border-color: var(--accent);
+  background: rgba(139, 233, 253, 0.08);
+}
+.home-selector-item h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.home-selector-item p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.home-selector-addr {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Edytor harmonogramu — układ i rozmiary pól
+   ============================================================ */
+
+/* Brak poziomego przewijania */
+#modal-schedule-editor .modal-body,
+#modal-scene-editor .modal-body {
+  overflow-x: hidden;
+}
+
+/* Pola tekstowe/liczbowe/select — zmniejszony padding, dopasowany do czcionki */
+#modal-schedule-editor .form-input,
+#modal-schedule-editor .form-select {
+  padding: 8px 12px;
+  font-size: 0.97rem;
+  border-radius: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Nazw — pełna szerokość, bez dodatkowej wysokości */
+#modal-schedule-editor #schedule-editor-name {
+  width: 100%;
+}
+
+/* Wiersz formularza — domyślnie jedna kolumna */
+#modal-schedule-editor .form-row {
+  grid-template-columns: 1fr;
+}
+
+/* Wiersz Pomieszczenie + Dni tygodnia — zawsze 2 kolumny, na mobile 1 */
+#modal-schedule-editor .sched-compact-row {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 520px) {
+  #modal-schedule-editor .sched-compact-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Wiersz inline: input Weekday + Akcja jednorazowa */
+.sched-weekday-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.sched-weekday-row .form-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Akcja jednorazowa (pojawia się obok Weekday gdy stop=none) */
+#start-action-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#start-action-wrap[hidden] {
+  display: none !important;
+}
+
+.sched-action-sel {
+  width: auto;
+  padding: 8px 10px;
+  font-size: 0.92rem;
+  box-sizing: border-box;
+}
+
+/* Para start/stop — dwie kolumny gdy miejsca starczy */
+#modal-schedule-editor .trigger-row-pair {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+/* Etykiety */
+#modal-schedule-editor .form-group label {
+  font-size: 0.88rem;
+}
+
+/* Selektor godziny i typu — zawijanie dozwolone */
+#modal-schedule-editor .trigger-control-row {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+#modal-schedule-editor .trigger-type-sel {
+  flex: 1 1 auto;
+  min-width: 6rem;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#modal-schedule-editor .trigger-time-inp {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 5.5rem;
+  padding: 8px 8px;
+  box-sizing: border-box;
+}
+
+#modal-schedule-editor .trigger-offset-inp {
+  padding: 8px 6px;
+  box-sizing: border-box;
+}
+
+/* Sekcje rozwijane (Urządzenia, Sceny, Yamaha) */
+.sched-details-section {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.sched-details-summary {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  list-style: none;
+  background: rgba(6, 16, 23, 0.45);
+  user-select: none;
+  transition: background 140ms ease;
+}
+
+.sched-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.sched-details-summary::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 0.9rem;
+  transition: transform 200ms ease;
+  flex-shrink: 0;
+}
+
+.sched-details-section[open] > .sched-details-summary::after {
+  transform: rotate(-180deg);
+}
+
+.sched-details-summary:hover {
+  background: rgba(14, 34, 50, 0.7);
+}
+
+.sched-details-body {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  max-height: 220px;
+  margin: 0;
+  border-radius: 0 0 14px 14px;
+}
+
+/* ============================================================
+   Ustawienia połączenia (modal standalone / Capacitor APK)
+   ============================================================ */
+
+.settings-test-result {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+
+.settings-test-pending {
+  background: rgba(255, 184, 108, 0.12);
+  color: #ffb86c;
+  border: 1px solid rgba(255, 184, 108, 0.3);
+}
+
+.settings-test-ok {
+  background: rgba(80, 250, 123, 0.12);
+  color: #50fa7b;
+  border: 1px solid rgba(80, 250, 123, 0.3);
+}
+
+.settings-test-error {
+  background: rgba(255, 85, 85, 0.12);
+  color: #ff5555;
+  border: 1px solid rgba(255, 85, 85, 0.3);
+}

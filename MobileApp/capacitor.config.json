@@ -1,0 +1,17 @@
+{
+  "appId": "pl.pyhome.mobile",
+  "appName": "PyHome",
+  "webDir": ".",
+  "server": {
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "minWebViewVersion": 60
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

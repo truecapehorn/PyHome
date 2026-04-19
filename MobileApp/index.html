@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyHome Mobile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <!-- Panel logowania klienta -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-box">
+      <p class="login-eyebrow">PyHome</p>
+      <h1 class="login-title">Logowanie</h1>
+      <div id="login-error" class="login-error" hidden></div>
+      <form id="login-form">
+        <div class="login-field">
+          <label for="login-username">Nazwa użytkownika</label>
+          <input type="text" id="login-username" required autofocus>
+        </div>
+        <div class="login-field">
+          <label for="login-password">Hasło</label>
+          <input type="password" id="login-password" required>
+        </div>
+        <button type="submit" class="login-submit">Zaloguj się</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Zmiana hasła (klient) -->
+  <div id="modal-change-password" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2>Zmiana hasła</h2>
+        <button class="modal-close" data-close="modal-change-password">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="change-password-form" class="editor-form">
+          <div id="change-pw-error" class="login-error" hidden></div>
+          <div class="form-group">
+            <label for="cp-current">Aktualne hasło</label>
+            <input type="password" id="cp-current" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label for="cp-new">Nowe hasło</label>
+            <input type="password" id="cp-new" class="form-input" required minlength="4">
+          </div>
+          <div class="form-group">
+            <label for="cp-confirm">Potwierdź nowe hasło</label>
+            <input type="password" id="cp-confirm" class="form-input" required minlength="4">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zmień hasło</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="shell" id="main-app" hidden>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">PyHome Smart Home</p>
+        <h1 id="home-name">Ładowanie...</h1>
+        <p id="home-address" class="subtle"></p>
+        <div id="header-stats" class="header-stats" aria-hidden="false"></div>
+      </div>
+
+      <!-- Widget pogody – klikalny, otwiera modal prognozy -->
+      <button class="weather-widget" id="weather-widget" title="Kliknij aby zobaczyć prognozę" hidden>
+        <span class="weather-icon" id="weather-icon">☀️</span>
+        <div class="weather-details">
+          <span class="weather-temp" id="weather-temp">--°C</span>
+          <span class="weather-desc" id="weather-desc">–</span>
+          <span class="weather-meta" id="weather-meta">–</span>
+          <span class="weather-meta" id="weather-sun" hidden></span>
+        </div>
+      </button>
+
+      <div class="status-panel">
+        <div>
+          <button class="status-label status-label-btn" id="btn-open-api-key" title="Kliknij aby ustawić klucz API">Połączenie</button>
+          <strong id="connection-mode">-</strong>
+        </div>
+        <div>
+          <span class="status-label">WebSocket</span>
+          <strong id="ws-status" class="ws-status ws-disconnected">● brak</strong>
+        </div>
+        <div>
+          <span class="status-label">Ostatnia synchronizacja</span>
+          <strong id="last-sync">-</strong>
+        </div>
+        <div class="user-bar">
+          <span id="user-display" class="user-display">–</span>
+          <button id="btn-open-app-settings" class="ghost-button ghost-button-sm" title="Ustawienia połączenia">⚙</button>
+          <button id="btn-change-password" class="ghost-button ghost-button-sm" title="Zmień hasło">🔑</button>
+          <button id="btn-logout" class="ghost-button ghost-button-sm" title="Wyloguj">⏏</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stats" id="stats"></section>
+
+      <!-- Szybka nawigacja: Sceny -->
+      <div style="grid-column:span 12; margin:12px 0;">
+        <button class="quick-nav-card" id="nav-scenes">
+          <span class="quick-nav-label">🎭 Sceny</span>
+          <span id="nav-scenes-badge" class="quick-nav-badge">-</span>
+        </button>
+      </div>
+
+      <!-- Media (przycisk) -->
+      <div style="grid-column:span 12; margin:12px 0;">
+        <button class="quick-nav-card" id="nav-yamaha">
+          <span class="quick-nav-label">🎵 Media</span>
+          <span id="nav-yamaha-badge" class="quick-nav-badge">-</span>
+        </button>
+      </div>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>🏠 Pomieszczenia i urządzenia</h2>
+          <button id="refresh-button" class="ghost-button">Odśwież</button>
+        </div>
+        <div id="room-tabs" class="room-tabs"></div>
+        <div id="rooms-grid" class="rooms-grid"></div>
+      </section>
+
+      <!-- Grupy / Akcje / Harmonogramy -->
+      <div style="grid-column:span 12; margin:12px 0;">
+        <button class="quick-nav-card" id="nav-groups">
+          <span class="quick-nav-label">🔗 Grupy urządzeń</span>
+          <span id="nav-groups-badge" class="quick-nav-badge">-</span>
+        </button>
+      </div>
+      <div style="grid-column:span 12; margin:12px 0;">
+        <button class="quick-nav-card" id="nav-automations">
+          <span class="quick-nav-label">⚡ Akcje (automatyzacje)</span>
+          <span id="nav-automations-badge" class="quick-nav-badge">-</span>
+        </button>
+      </div>
+      <div style="grid-column:span 12; margin:12px 0;">
+        <button class="quick-nav-card" id="nav-schedules">
+          <span class="quick-nav-label">📅 Harmonogramy</span>
+          <span id="nav-schedules-badge" class="quick-nav-badge">-</span>
+        </button>
+      </div>
+
+      <!-- Ostatnie zdarzenia — na dole -->
+      <div style="grid-column:span 12; margin-top:18px;">
+        <button class="quick-nav-card" id="nav-logs">
+          <span class="quick-nav-label">🕑 Ostatnie zdarzenia</span>
+          <span class="quick-nav-badge">→</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Sceny -->
+  <div id="modal-scenes" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2>🎭 Sceny</h2>
+        <div class="modal-header-actions">
+          <button class="ghost-button" id="add-scene-button">+</button>
+          <button class="modal-close" data-close="modal-scenes">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="scenes-list" class="scene-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Grupy urządzeń -->
+  <div id="modal-groups" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2>🔗 Grupy urządzeń</h2>
+        <div class="modal-header-actions">
+          <button class="ghost-button" id="add-group-button"> + </button>
+          <button class="modal-close" data-close="modal-groups">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="groups-list" class="scene-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Akcje (automatyzacje) -->
+  <div id="modal-automations" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2>⚡ Akcje (automatyzacje)</h2>
+        <div class="modal-header-actions">
+          <button class="ghost-button" id="add-automation-button"> + </button>
+          <button class="modal-close" data-close="modal-automations">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="automations-list" class="scene-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Harmonogramy -->
+  <div id="modal-schedules" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2>📅 Harmonogramy</h2>
+        <div class="modal-header-actions">
+          <button class="ghost-button" id="add-schedule-button"> + </button>
+          <button class="modal-close" data-close="modal-schedules">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="schedules-list" class="scene-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ostatnie zdarzenia -->
+  <div id="modal-logs" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Ostatnie zdarzenia</h2>
+        <button class="modal-close" data-close="modal-logs">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="logs-list" class="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Wykres czujnika / miernika -->
+  <div id="modal-temperature" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2 id="modal-temperature-title">Historia pomiarów</h2>
+        <button class="modal-close" data-close="modal-temperature">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="chart-range-buttons">
+          <button class="chart-range-btn is-active" data-range="1h">1 godz.</button>
+          <button class="chart-range-btn" data-range="24h">24 godz.</button>
+          <button class="chart-range-btn" data-range="7d">7 dni</button>
+          <button class="chart-range-btn" data-range="30d">30 dni</button>
+        </div>
+        <div class="chart-container">
+          <canvas id="temperature-chart"></canvas>
+        </div>
+        <p id="chart-no-data" class="chart-no-data" hidden>Brak danych w wybranym zakresie.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edytor sceny -->
+  <div id="modal-scene-editor" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="scene-editor-title">Scena</h2>
+        <button class="modal-close" data-close="modal-scene-editor">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="scene-editor-form" class="editor-form">
+          <input type="hidden" id="scene-editor-id">
+          <div class="form-group">
+            <label for="scene-editor-name">Nazwa sceny</label>
+            <input type="text" id="scene-editor-name" class="form-input" placeholder="Nazwa sceny" required>
+          </div>
+          <div class="form-group">
+            <label>Urządzenia i stany docelowe</label>
+            <div id="scene-devices-list" class="devices-checklist"></div>
+          </div>
+          <div class="form-group" id="scene-yamaha-group">
+            <label>Media (Yamaha / MiBox)</label>
+            <div id="scene-yamaha-list" class="devices-checklist"></div>
+            <div id="scene-mibox-list" class="devices-checklist"></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edytor harmonogramu -->
+  <div id="modal-schedule-editor" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2 id="schedule-editor-title">Harmonogram</h2>
+        <button class="modal-close" data-close="modal-schedule-editor">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="schedule-editor-form" class="editor-form">
+          <input type="hidden" id="schedule-editor-id">
+
+          <!-- Nazwa — pełna szerokość -->
+          <div class="form-group">
+            <label for="schedule-editor-name">Nazwa</label>
+            <input type="text" id="schedule-editor-name" class="form-input" required>
+          </div>
+
+          <!-- Pomieszczenie + Dni tygodnia (+ Akcja jednorazowa) w jednej linii -->
+          <div class="form-row sched-compact-row">
+            <div class="form-group">
+              <label for="schedule-editor-room">Pomieszczenie</label>
+              <select id="schedule-editor-room" class="form-select">
+                <option value="">Globalny</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="schedule-editor-weekday">Dni tygodnia</label>
+              <div class="sched-weekday-row">
+                <input type="text" id="schedule-editor-weekday" class="form-input" placeholder="np. 1-5">
+                <div id="start-action-wrap" hidden>
+                  <label class="trigger-offset-unit">Akcja:</label>
+                  <select id="schedule-editor-start-action" class="form-select sched-action-sel">
+                    <option value="on">Włącz</option>
+                    <option value="off">Wyłącz</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Start / Stop -->
+          <div class="form-row trigger-row-pair">
+            <div class="form-group">
+              <label>Start</label>
+              <div class="trigger-control-row">
+                <select id="schedule-editor-start-type" class="form-select trigger-type-sel">
+                  <option value="time">Godzina</option>
+                  <option value="sunrise">🌅 Wschód słońca</option>
+                  <option value="sunset">🌇 Zachód słońca</option>
+                </select>
+                <input type="time" id="schedule-editor-start" class="form-input trigger-time-inp">
+                <span class="trigger-offset-wrap" id="start-offset-wrap" hidden>
+                  <input type="number" id="schedule-editor-start-offset" class="form-input trigger-offset-inp" value="0" min="-180" max="180" step="1">
+                  <span class="trigger-offset-unit">min</span>
+                </span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Stop</label>
+              <div class="trigger-control-row">
+                <select id="schedule-editor-stop-type" class="form-select trigger-type-sel">
+                  <option value="time">Godzina</option>
+                  <option value="sunrise">🌅 Wschód słońca</option>
+                  <option value="sunset">🌇 Zachód słońca</option>
+                  <option value="none">Brak (jednorazowe)</option>
+                </select>
+                <input type="time" id="schedule-editor-stop" class="form-input trigger-time-inp">
+                <span class="trigger-offset-wrap" id="stop-offset-wrap" hidden>
+                  <input type="number" id="schedule-editor-stop-offset" class="form-input trigger-offset-inp" value="0" min="-180" max="180" step="1">
+                  <span class="trigger-offset-unit">min</span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-checkbox-label">
+              <input type="checkbox" id="schedule-editor-enabled"> Aktywny
+            </label>
+          </div>
+          <details class="sched-details-section" open>
+            <summary class="sched-details-summary">Urządzenia</summary>
+            <div id="schedule-devices-list" class="devices-checklist sched-details-body"></div>
+          </details>
+          <details class="sched-details-section" open>
+            <summary class="sched-details-summary">Sceny</summary>
+            <div id="schedule-scenes-list" class="devices-checklist sched-details-body"></div>
+          </details>
+          <details class="sched-details-section" id="schedule-yamaha-group" open>
+            <summary class="sched-details-summary">Media (przy starcie harmonogramu)</summary>
+            <div id="schedule-yamaha-list" class="devices-checklist sched-details-body"></div>
+            <div id="schedule-mibox-list" class="devices-checklist sched-details-body"></div>
+          </details>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edytor grupy urządzeń -->
+  <div id="modal-group-editor" class="modal-overlay" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="group-editor-title">Grupa urządzeń</h2>
+        <button class="modal-close" data-close="modal-group-editor">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="group-editor-form" class="editor-form">
+          <input type="hidden" id="group-editor-id">
+          <div class="form-group">
+            <label for="group-editor-name">Nazwa grupy</label>
+            <input type="text" id="group-editor-name" class="form-input" placeholder="Nazwa grupy" required>
+          </div>
+          <div class="form-group">
+            <label>Urządzenia</label>
+            <div id="group-devices-list" class="devices-checklist"></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edytor automatyzacji (Akcje) -->
+  <div id="modal-automation-editor" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2 id="automation-editor-title">Akcja</h2>
+        <button class="modal-close" data-close="modal-automation-editor">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="automation-editor-form" class="editor-form">
+          <input type="hidden" id="automation-editor-id">
+          <div class="form-group">
+            <label for="automation-editor-name">Nazwa akcji</label>
+            <input type="text" id="automation-editor-name" class="form-input" placeholder="np. Gdy salon > 25°C → wyłącz grzejnik" required>
+          </div>
+          <div class="form-group">
+            <label class="form-checkbox-label">
+              <input type="checkbox" id="automation-editor-enabled" checked> Aktywna
+            </label>
+          </div>
+
+          <!-- Krok 1: GDY (trigger) -->
+          <fieldset class="automation-fieldset">
+            <legend>Gdy (wyzwalacz)</legend>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="automation-trigger-type">Typ wyzwalacza</label>
+                <select id="automation-trigger-type" class="form-select">
+                  <option value="device_on">Urządzenie włączone</option>
+                  <option value="device_off">Urządzenie wyłączone</option>
+                  <option value="temp_above">Temperatura większa niż</option>
+                  <option value="temp_below">Temperatura mniejsza niż</option>
+                  <option value="meter_above">Wartość miernika większa niż</option>
+                  <option value="meter_below">Wartość miernika mniejsza niż</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="automation-trigger-device">Urządzenie źródłowe</label>
+                <select id="automation-trigger-device" class="form-select"></select>
+              </div>
+            </div>
+            <div class="form-group" id="automation-trigger-value-group" hidden>
+              <label for="automation-trigger-value" id="automation-trigger-value-label">Wartość progowa (°C)</label>
+              <input type="number" id="automation-trigger-value" class="form-input" step="0.5" value="22">
+            </div>
+          </fieldset>
+
+          <!-- Krok 2: WYKONAJ (target devices) -->
+          <fieldset class="automation-fieldset">
+            <legend>Wykonaj (akcje)</legend>
+            <div id="automation-actions-list" class="devices-checklist"></div>
+          </fieldset>
+
+          <!-- Opóźnienia -->
+          <fieldset class="automation-fieldset">
+            <legend>Opóźnienia</legend>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="automation-start-delay">Opóźnienie wykonania (s)</label>
+                <input type="number" id="automation-start-delay" class="form-input" min="0" value="0" placeholder="0 = natychmiastowe">
+              </div>
+              <div class="form-group">
+                <label for="automation-stop-delay">Opóźnienie stopu (s)</label>
+                <input type="number" id="automation-stop-delay" class="form-input" min="0" value="0" placeholder="0 = brak auto-stopu">
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Panel Media (Yamaha + MI Box) -->
+  <div id="modal-yamaha" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2>🎵 Media</h2>
+        <button class="modal-close" data-close="modal-yamaha">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="yamaha-panel-content">
+          <p class="empty-hint">Ładowanie...</p>
+        </div>
+        <div id="mibox-panel-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Prognoza pogody -->
+  <div id="modal-weather" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-wide">
+      <div class="modal-header">
+        <h2 id="modal-weather-title">🌤️ Prognoza pogody</h2>
+        <button class="modal-close" data-close="modal-weather">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Dzisiaj szczegółowo -->
+        <div id="weather-today-card" class="weather-today-card"></div>
+        <!-- 5-dniowa prognoza -->
+        <div id="weather-forecast-grid" class="weather-forecast-grid"></div>
+        <p class="weather-updated subtle" id="weather-updated-label"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Timer urządzenia (auto-wyłączenie) -->
+  <div id="modal-device-timer" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2 id="modal-device-timer-title">Ustawienia urządzenia</h2>
+        <button class="modal-close" data-close="modal-device-timer">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="device-timer-form" class="editor-form">
+          <input type="hidden" id="device-timer-id">
+          <div class="form-group">
+            <label for="device-timer-minutes">Auto-wyłączenie po (minuty)</label>
+            <input type="number" id="device-timer-minutes" class="form-input" min="0" max="1440" step="1" placeholder="0 = brak limitu">
+            <small class="form-hint">Urządzenie wyłączy się automatycznie po podanej liczbie minut od włączenia. Wpisz 0, aby wyłączyć timer.</small>
+          </div>
+          <div class="form-group">
+            <label class="form-checkbox-label">
+              <input type="checkbox" id="device-timer-enabled"> Akcja aktywna
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Zapisz</button>
+            <button type="button" class="ghost-button" data-close="modal-device-timer">Anuluj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Wpisz wartość do urządzenia -->
+  <div id="modal-write-value" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2 id="modal-write-value-title">Wpisz wartość</h2>
+        <button class="modal-close" data-close="modal-write-value">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="write-value-form" class="editor-form">
+          <input type="hidden" id="write-value-device-id">
+          <div class="form-group">
+            <label for="write-value-input">Wartość do wpisania (0–65535)</label>
+            <input type="number" id="write-value-input" class="form-input" min="0" max="65535" step="1" placeholder="np. 1234" required>
+            <small class="form-hint">Surowa wartość rejestru Holding Register.</small>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="action-button">Wyślij</button>
+            <button type="button" class="ghost-button" data-close="modal-write-value">Anuluj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ustawienia połączenia (adres serwera + klucz API) -->
+  <div id="modal-api-key" class="modal-overlay" hidden>
+    <div class="modal-box modal-box-narrow">
+      <div class="modal-header">
+        <h2>⚙ Ustawienia połączenia</h2>
+        <button class="modal-close" data-close="modal-api-key">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="api-key-form" class="editor-form">
+          <div class="form-group">
+            <label for="server-url-input">Adres serwera PyHome</label>
+            <input type="text" id="server-url-input" class="form-input"
+                   placeholder="np. http://192.168.1.101:5000"
+                   autocomplete="off" spellcheck="false">
+            <small class="form-hint">URL serwera bez /api. Dla Tailscale: http://100.x.x.x:5000</small>
+          </div>
+          <div class="form-group">
+            <label for="api-key-input">Klucz API (X-API-Key)</label>
+            <input type="text" id="api-key-input" class="form-input"
+                   placeholder="Wklej klucz z panelu serwera"
+                   autocomplete="off" spellcheck="false" minlength="8">
+            <small class="form-hint">Klucz jest zapisywany lokalnie i wysyłany do każdego żądania.</small>
+          </div>
+          <div id="server-test-result" class="settings-test-result" hidden></div>
+          <div class="form-actions">
+            <button type="button" class="ghost-button" id="btn-test-connection">Testuj połączenie</button>
+            <button type="submit" class="action-button">Zapisz i połącz</button>
+            <button type="button" class="ghost-button" id="btn-cancel-settings">Anuluj</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="src/socket.io.min.js"></script>
+  <script src="src/config.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
