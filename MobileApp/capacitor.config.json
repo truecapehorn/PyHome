@@ -1,7 +1,7 @@
 {
   "appId": "pl.pyhome.mobile",
   "appName": "PyHome",
-  "webDir": ".",
+  "webDir": "www",
   "server": {
     "cleartext": true
   },
