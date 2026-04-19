@@ -432,4 +432,4 @@ adb install app\build\outputs\apk\debug\app-debug.apk
 - **Node.js** (dla `npx cap sync`)
 - Zmienna `ANDROID_HOME` powinna wskazywać na SDK: `C:\Users\<user>\AppData\Local\Android\Sdk`
 
-*Ostatnia aktualizacja: 4 kwietnia 2026*
+*Ostatnia aktualizacja: 19 kwietnia 2026*
