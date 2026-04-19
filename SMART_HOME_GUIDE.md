@@ -499,3 +499,8 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] (klient, serwer) W modalu ostatnie zdarzenia, godzina zdarzen nie jest prawidłowa. Jest przesunieta o 2h. Prawdopodobnie tez w bazie danych też . Można zastosować czas lokalny dla tych zdarzeń. 
 - [ ] (klient, serwer) Nie mam mozliwości sterowania z harmonogramu mojego urzadzenia MiBOX. Możesz dodać te urządznie również abym móg nim sterwać tak jak amplitunerem Yamaha. Zmien nazwe w modalu Amplituner Yamaha ... na Media. W przyszłości jak dodam nowe urządznie o kategori media na serwerze tez musi sie to tam pojawac.To samo prosze o mozliwosc sterownia wszystkimi  mediami w modalach grupy, akcje, sceny.
 - [ ] Chciałbym mieć aplikacje mobilną dla strony kilenta. Aplikacja była by zainstalowana na urządzeniach android. Łączyła by sie z klinetem albo zdalnie przez tailscale do serwera. Chciałbym zeby w opcjach można było wpisywac adres serwera i api-key. 
+- [ ] W celu zbudowania pliku apk
+    cd C:\Users\truec\python_scripts\PyHome\MobileApp
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
