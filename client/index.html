@@ -577,24 +577,33 @@
     </div>
   </div>
 
-  <!-- Modal: Klucz API -->
+  <!-- Modal: Ustawienia połączenia -->
   <div id="modal-api-key" class="modal-overlay" hidden>
     <div class="modal-box modal-box-narrow">
       <div class="modal-header">
-        <h2>🔑 Klucz API</h2>
+        <h2>⚙ Ustawienia połączenia</h2>
         <button class="modal-close" data-close="modal-api-key">✕</button>
       </div>
       <div class="modal-body">
         <form id="api-key-form" class="editor-form">
           <div class="form-group">
+            <label for="server-url-input">Adres serwera PyHome</label>
+            <input type="text" id="server-url-input" class="form-input"
+                   placeholder="http://192.168.1.101:5000"
+                   autocomplete="off" spellcheck="false">
+            <small class="form-hint">URL serwera bez /api. Dla Tailscale: http://100.x.x.x:5000</small>
+          </div>
+          <div id="server-test-result" class="settings-test-result" hidden></div>
+          <div class="form-group">
             <label for="api-key-input">Klucz API (X-API-Key)</label>
             <input type="text" id="api-key-input" class="form-input"
                    placeholder="Wklej klucz z panelu serwera"
-                   autocomplete="off" spellcheck="false" required minlength="8">
+                   autocomplete="off" spellcheck="false" minlength="8">
             <small class="form-hint">Klucz jest zapisywany lokalnie w przeglądarce i wysyłany do każdego żądania.</small>
           </div>
           <div class="form-actions">
-            <button type="submit" class="action-button">Zapisz klucz</button>
+            <button type="button" id="btn-test-connection" class="ghost-button">Testuj połączenie</button>
+            <button type="submit" class="action-button">Zapisz i połącz</button>
             <button type="button" class="ghost-button" data-close="modal-api-key">Anuluj</button>
           </div>
         </form>

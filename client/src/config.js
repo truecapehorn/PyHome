@@ -5,21 +5,25 @@
 const _LOCAL_HOST = "192.168.1.101";
 const _TAILSCALE_HOST = "100.67.73.77"; // <- WPISZ SWÓJ ADRES TAILSCALE RPi
 
-const _hostname = window.location.hostname;
+// Jeśli użytkownik ręcznie zapisał adres serwera — użyj go zamiast auto-wykrywania.
+const _savedServerUrl = localStorage.getItem("pyhome_server_url");
+const _savedApiKey    = localStorage.getItem("pyhome_api_key");
 
 let apiUrl;
-if (_hostname === _LOCAL_HOST || _hostname === "127.0.0.1") {
-  // Dostęp z sieci lokalnej lub localhost
-  apiUrl = `http://${_LOCAL_HOST}:5000/api`;
-} else if (_hostname === _TAILSCALE_HOST) {
-  // Dostęp zdalny przez Tailscale VPN
-  apiUrl = `http://${_TAILSCALE_HOST}:5000/api`;
+if (_savedServerUrl) {
+  apiUrl = _savedServerUrl.replace(/\/$/, "") + "/api";
 } else {
-  // Fallback — użyj hosta z którego otwarto stronę
-  apiUrl = `http://${_hostname}:5000/api`;
+  const _hostname = window.location.hostname;
+  if (_hostname === _LOCAL_HOST || _hostname === "127.0.0.1") {
+    apiUrl = `http://${_LOCAL_HOST}:5000/api`;
+  } else if (_hostname === _TAILSCALE_HOST) {
+    apiUrl = `http://${_TAILSCALE_HOST}:5000/api`;
+  } else {
+    apiUrl = `http://${_hostname}:5000/api`;
+  }
 }
 
 window.PYHOME_CONFIG = {
   API_BASE_URL: apiUrl,
-  API_KEY: "pyhome-local-key",
+  API_KEY: _savedApiKey || "pyhome-local-key",
 };

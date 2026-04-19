@@ -282,13 +282,22 @@ document.getElementById("btn-test-connection").addEventListener("click", async (
     return;
   }
   try {
-    const resp = await fetch(testUrl, { signal: AbortSignal.timeout(5000) });
-    if (resp.ok) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(testUrl, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      testResult.className = "settings-test-result settings-test-error";
+      testResult.textContent = `❌ Serwer odpowiedział błędem HTTP ${resp.status}.`;
+      return;
+    }
+    const data = await resp.json();
+    if (data && data.status === "ok") {
       testResult.className = "settings-test-result settings-test-ok";
-      testResult.textContent = "✅ Połączenie OK — serwer odpowiada.";
+      testResult.textContent = `✅ Połączenie OK — serwer odpowiada (tryb: ${data.mode || "?"}).`;
     } else {
       testResult.className = "settings-test-result settings-test-error";
-      testResult.textContent = `❌ Serwer odpowiedział błędem: ${resp.status}`;
+      testResult.textContent = "❌ Odpowiedź serwera jest nieprawidłowa — to nie jest PyHome.";
     }
   } catch (err) {
     testResult.className = "settings-test-result settings-test-error";

@@ -241,29 +241,76 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ============================================================
-// API Key modal
+// Ustawienia połączenia (adres serwera + klucz API)
 // ============================================================
 document.getElementById("btn-open-api-key").addEventListener("click", () => {
-  const currentKey = config.API_KEY || "";
-  document.getElementById("api-key-input").value = currentKey;
+  document.getElementById("server-url-input").value =
+    localStorage.getItem("pyhome_server_url") || config.API_BASE_URL.replace(/\/api$/, "");
+  document.getElementById("api-key-input").value = config.API_KEY || "";
+  const testResult = document.getElementById("server-test-result");
+  testResult.hidden = true;
+  testResult.textContent = "";
   openModal(document.getElementById("modal-api-key"));
+});
+
+// Przycisk "Testuj połączenie"
+document.getElementById("btn-test-connection").addEventListener("click", async () => {
+  const urlInput = document.getElementById("server-url-input").value.trim();
+  const testResult = document.getElementById("server-test-result");
+  testResult.hidden = false;
+  testResult.className = "settings-test-result settings-test-pending";
+  testResult.textContent = "Sprawdzam połączenie...";
+  if (!urlInput) {
+    testResult.className = "settings-test-result settings-test-error";
+    testResult.textContent = "❌ Wpisz adres serwera.";
+    return;
+  }
+  const testUrl = urlInput.replace(/\/$/, "") + "/api/health";
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(testUrl, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      testResult.className = "settings-test-result settings-test-error";
+      testResult.textContent = `❌ Serwer odpowiedział błędem HTTP ${resp.status}.`;
+      return;
+    }
+    const data = await resp.json();
+    if (data && data.status === "ok") {
+      testResult.className = "settings-test-result settings-test-ok";
+      testResult.textContent = `✅ Połączenie OK — serwer odpowiada (tryb: ${data.mode || "?"}).`;
+    } else {
+      testResult.className = "settings-test-result settings-test-error";
+      testResult.textContent = "❌ Odpowiedź serwera jest nieprawidłowa — to nie jest PyHome.";
+    }
+  } catch (err) {
+    testResult.className = "settings-test-result settings-test-error";
+    testResult.textContent = `❌ Brak połączenia: ${err.message}`;
+  }
 });
 
 document.getElementById("api-key-form").addEventListener("submit", (e) => {
   e.preventDefault();
+  const newUrl = document.getElementById("server-url-input").value.trim();
   const newKey = document.getElementById("api-key-input").value.trim();
-  if (!newKey || newKey.length < 8) return;
-  config.API_KEY = newKey;
-  // Zapisz do sesji w localStorage
-  const session = getSession();
-  if (session) {
-    session.api_key = newKey;
-    setSession(session);
-  } else {
+  if (newUrl) {
+    localStorage.setItem("pyhome_server_url", newUrl);
+    config.API_BASE_URL = newUrl.replace(/\/$/, "") + "/api";
+  }
+  if (newKey && newKey.length >= 8) {
+    config.API_KEY = newKey;
     localStorage.setItem("pyhome_api_key", newKey);
+    const session = getSession();
+    if (session) {
+      session.api_key = newKey;
+      setSession(session);
+    } else {
+      localStorage.setItem("pyhome_api_key", newKey);
+    }
   }
   closeModal(document.getElementById("modal-api-key"));
-  showNotice("Klucz API zapisany.", "success");
+  showNotice("Ustawienia połączenia zapisane.", "success");
 });
 
 elements.refreshButton.addEventListener("click", () => bootstrapDashboard());
