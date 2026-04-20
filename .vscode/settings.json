@@ -4,7 +4,7 @@
   "cSpell.allowCompoundWords": true,
   "cSpell.diagnosticLevel": "Hint",
   "cSpell.userWords": [
-    "MyHome"
+    "PyHome"
   ],
   "[markdown]": {
     "cSpell.enabled": true

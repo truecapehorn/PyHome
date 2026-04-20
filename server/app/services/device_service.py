@@ -320,7 +320,7 @@ def build_dashboard_payload() -> dict:
 
     return {
         "home": {
-            "name": _cfg_val(home_name_cfg) or "MyHome",
+            "name": _cfg_val(home_name_cfg) or "PyHome",
             "address": _home_address_display,
         },
         "rooms": room_payloads,

@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const tables = document.querySelectorAll(".data-table");
   const collator = new Intl.Collator("pl", { numeric: true, sensitivity: "base" });
-  const storagePrefix = "myhome.admin.tableSort";
+  const storagePrefix = "pyhome.admin.tableSort";
 
   tables.forEach((table, tableIndex) => {
     const headers = table.querySelectorAll("thead th");

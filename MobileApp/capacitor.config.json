@@ -1,6 +1,6 @@
 {
-  "appId": "pl.myhome.mobile",
-  "appName": "MyHome",
+  "appId": "pl.pyhome.mobile",
+  "appName": "PyHome",
   "webDir": "www",
   "server": {
     "cleartext": true

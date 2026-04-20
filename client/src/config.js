@@ -6,8 +6,8 @@ const _LOCAL_HOST = "192.168.1.101";
 const _TAILSCALE_HOST = "100.67.73.77"; // <- WPISZ SWÓJ ADRES TAILSCALE RPi
 
 // Jeśli użytkownik ręcznie zapisał adres serwera — użyj go zamiast auto-wykrywania.
-const _savedServerUrl = localStorage.getItem("myhome_server_url");
-const _savedApiKey    = localStorage.getItem("myhome_api_key");
+const _savedServerUrl = localStorage.getItem("pyhome_server_url");
+const _savedApiKey    = localStorage.getItem("pyhome_api_key");
 
 let apiUrl;
 if (_savedServerUrl) {
@@ -23,7 +23,7 @@ if (_savedServerUrl) {
   }
 }
 
-window.MYHOME_CONFIG = {
+window.PYHOME_CONFIG = {
   API_BASE_URL: apiUrl,
-  API_KEY: _savedApiKey || "myhome-local-key",
+  API_KEY: _savedApiKey || "pyhome-local-key",
 };

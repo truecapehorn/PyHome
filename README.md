@@ -1,6 +1,6 @@
-# MyHome
+# PyHome
 
-MyHome to lokalny system Smart Home złożony z dwóch aplikacji:
+PyHome to lokalny system Smart Home złożony z dwóch aplikacji:
 
 - `server/` - serwer Flask pełniący rolę panelu administracyjnego i warstwy konfiguracji systemu Smart Home.
 - `client/` - osobna aplikacja operatorska z dashboardem do sterowania domem, uruchamiana niezależnie od serwera.
@@ -65,7 +65,7 @@ Skrypt:
 - Konfiguracja serwera znajduje się w `server/.env.example`.
 - Klient może korzystać ze statycznego `client/src/config.js` albo z dynamicznej konfiguracji generowanej przez `client/run.py`.
 - Domyślny tryb integracji z urządzeniami to `mock`, dzięki czemu UI i logika działają bez fizycznego sprzętu.
-- Aby próbować wysyłać komendy do BleBox, ustaw `MYHOME_DEVICE_BRIDGE_MODE=live`.
+- Aby próbować wysyłać komendy do BleBox, ustaw `PYHOME_DEVICE_BRIDGE_MODE=live`.
 
 ### Obsługa klucza API (API Key)
 
@@ -77,7 +77,7 @@ W nowszej wersji dodano obsługę klucza API służącego do zabezpieczenia komu
 
 - Jak klient obsługuje klucz:
 	- Klient ma teraz modal `Klucz API` (przycisk w górnym pasku "Połączenie"), w którym można wkleić klucz wygenerowany w panelu administracyjnym.
-	- Po zapisaniu klucz jest przechowywany lokalnie w przeglądarce: najpierw w sesji aplikacji, a jeśli sesja nie istnieje — w `localStorage` pod kluczem `myhome_api_key`.
+	- Po zapisaniu klucz jest przechowywany lokalnie w przeglądarce: najpierw w sesji aplikacji, a jeśli sesja nie istnieje — w `localStorage` pod kluczem `pyhome_api_key`.
 	- Klucz jest następnie dołączany do żądań wysyłanych z klienta w nagłówku `X-API-Key` (konwencja komunikacji klient→serwer).
 
 - Działanie po stronie serwera:
@@ -99,23 +99,23 @@ W nowszej wersji dodano obsługę klucza API służącego do zabezpieczenia komu
 
 ```bash
 cat > server/.env <<'EOF'
-MYHOME_SECRET_KEY=change-me
-MYHOME_API_KEY=myhome-local-key
-MYHOME_HOST=0.0.0.0
-MYHOME_PORT=5000
-MYHOME_DEVICE_BRIDGE_MODE=live
+PYHOME_SECRET_KEY=change-me
+PYHOME_API_KEY=pyhome-local-key
+PYHOME_HOST=0.0.0.0
+PYHOME_PORT=5000
+PYHOME_DEVICE_BRIDGE_MODE=live
 EOF
 ```
 
 - Domyślny tryb integracji z urządzeniami to `mock` — działa bez fizycznego sprzętu i jest bezpieczny do rozwoju UI oraz backendu.
-- Aby włączyć komunikację z rzeczywistymi urządzeniami, ustaw `MYHOME_DEVICE_BRIDGE_MODE=live` w `server/.env` i zrestartuj serwer, np.:
+- Aby włączyć komunikację z rzeczywistymi urządzeniami, ustaw `PYHOME_DEVICE_BRIDGE_MODE=live` w `server/.env` i zrestartuj serwer, np.:
 
 ```bash
 # Jeśli uruchamiasz serwer ręcznie w venv:
 python server/run.py
 
 # Lub, jeśli korzystasz z systemd (RPi):
-sudo systemctl restart myhome.service
+sudo systemctl restart pyhome.service
 ```
 
 - Uwaga: zmiany w `server/.env` są wczytywane przy starcie serwera — wymagana jest ponowna inicjalizacja procesu.
@@ -134,7 +134,7 @@ pip install eventlet
 
 Tryb `live` korzysta z warstwy HTTP przygotowanej pod lokalną integrację BleBox, ale konkretne ścieżki API mogą wymagać dopasowania do Twojej wersji firmware i modeli urządzeń. W trybie `mock` cała logika działa lokalnie na bazie danych i jest bezpieczna do rozwoju UI oraz backendu.
 
-## Uruchamianie i zatrzymywanie MyHome na LINUX (krótka instrukcja)
+## Uruchamianie i zatrzymywanie PyHome na LINUX (krótka instrukcja)
 
 Po zmianach skrypty `start_pyhome.sh` i `stop_pyhome.sh` uruchamiają i zamykają serwer oraz klienta jako procesy działające w tle. Kilka przydatnych poleceń:
 
@@ -147,7 +147,7 @@ bash start_pyhome.sh
 - Sprawdź PID-y zapisane podczas uruchamiania:
 
 ```
-cat .myhome.pids
+cat .pyhome.pids
 ```
 
 - Zatrzymaj system (zalecane):
@@ -159,10 +159,10 @@ bash stop_pyhome.sh
 - Jeśli chcesz zatrzymać ręcznie (awaryjnie):
 
 ```
-# Zakończ procesy zapisane w .myhome.pids (najpierw SIGTERM, potem SIGKILL jeśli potrzeba)
-kill $(cat .myhome.pids) || true
+# Zakończ procesy zapisane w .pyhome.pids (najpierw SIGTERM, potem SIGKILL jeśli potrzeba)
+kill $(cat .pyhome.pids) || true
 sleep 2
-kill -9 $(cat .myhome.pids) 2>/dev/null || true
+kill -9 $(cat .pyhome.pids) 2>/dev/null || true
 ```
 
 - Sprawdź czy porty nasłuchują (np. serwer na 5000):
@@ -175,13 +175,13 @@ Uwaga: `stop_pyhome.sh` próbuje najpierw wysłać łagodne zakończenie (SIGTER
 
 ## Autostart Projektu na RPI
 
-Stworzyłem usługę systemd (myhome.service), która przy każdym starcie Raspberry Pi uruchamia serwer i klienta Twojego projektu MyHome.
+Stworzyłem usługę systemd (pyhome.service), która przy każdym starcie Raspberry Pi uruchamia serwer i klienta Twojego projektu PyHome.
 
 Możesz teraz zarządzać projektem za pomocą standardowych poleceń:
 
-- `sudo systemctl status myhome` – aby sprawdzić czy działa.
-- `sudo systemctl stop myhome` – aby zatrzymać.
-- `sudo systemctl start myhome` – aby uruchomić ponownie.
+- `sudo systemctl status pyhome` – aby sprawdzić czy działa.
+- `sudo systemctl stop pyhome` – aby zatrzymać.
+- `sudo systemctl start pyhome` – aby uruchomić ponownie.
 
 Aplikacja jest dostępna pod adresami:
 
@@ -191,7 +191,7 @@ Aplikacja jest dostępna pod adresami:
 
 ## Dostęp zdalny (spoza sieci domowej)
 
-MyHome działa lokalnie, ale można uzyskać do niego dostęp z telefonu komórkowego lub innego urządzenia poza siecią domową — bez przekierowania portów i bez stałego IP.
+PyHome działa lokalnie, ale można uzyskać do niego dostęp z telefonu komórkowego lub innego urządzenia poza siecią domową — bez przekierowania portów i bez stałego IP.
 
 ### Opcja 1: Tailscale VPN (zalecana)
 
@@ -228,7 +228,7 @@ sudo systemctl enable --now tailscaled
 
 **Instalacja na telefonie:** Pobierz aplikację Tailscale (Android / iOS) i zaloguj się na to samo konto.
 
-Po połączeniu wejdź w przeglądarce telefonu na `http://100.64.12.34:5001` — to panel klienta MyHome.
+Po połączeniu wejdź w przeglądarce telefonu na `http://100.64.12.34:5001` — to panel klienta PyHome.
 
 ---
 
@@ -290,7 +290,7 @@ Folder `MobileApp/` zawiera natywną aplikację Android opartą na [Capacitor](h
 
 ### Konfiguracja połączenia
 
-Przy pierwszym uruchomieniu pojawia się modal **⚙ Ustawienia połączenia**. Wpisz adres serwera MyHome, np.:
+Przy pierwszym uruchomieniu pojawia się modal **⚙ Ustawienia połączenia**. Wpisz adres serwera PyHome, np.:
 
 ```
 http://192.168.1.100:5000
@@ -318,7 +318,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 **Krok 2 — synchronizacja plików www → Android i build:**
 
 ```powershell
-cd C:\Users\truec\python_scripts\MyHome\MobileApp
+cd C:\Users\truec\python_scripts\PyHome\MobileApp
 npx cap sync android
 cd android
 .\gradlew.bat assembleDebug

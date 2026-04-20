@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ======================================================
-# MyHome - Skrypt zatrzymujący serwer i klienta
+# PyHome - Skrypt zatrzymujący serwer i klienta
 # Użycie: bash stop_pyhome.sh
 # ======================================================
 
@@ -9,10 +9,10 @@ log_ok()   { echo -e "${GREEN}[OK]${NC}   $*"; }
 log_info() { echo -e "${YELLOW}[INFO]${NC} $*"; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PIDS_FILE="$SCRIPT_DIR/.myhome.pids"
+PIDS_FILE="$SCRIPT_DIR/.pyhome.pids"
 
 echo ""
-echo -e "${YELLOW}=== Zatrzymywanie MyHome ===${NC}"
+echo -e "${YELLOW}=== Zatrzymywanie PyHome ===${NC}"
 
 # Zatrzymaj przez zapisane PID-y (graceful, potem SIGKILL jeśli konieczne)
 if [[ -f "$PIDS_FILE" ]]; then
@@ -49,5 +49,5 @@ if command -v pgrep &>/dev/null; then
     fi
 fi
 
-log_ok "MyHome zatrzymany."
+log_ok "PyHome zatrzymany."
 echo ""

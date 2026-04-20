@@ -1,7 +1,7 @@
 {
-  "name": "myhome-mobile",
+  "name": "pyhome-mobile",
   "version": "1.0.0",
-  "description": "MyHome Smart Home — aplikacja mobilna Android (Capacitor)",
+  "description": "PyHome Smart Home — aplikacja mobilna Android (Capacitor)",
   "scripts": {
     "build:android": "npx cap sync android && npx cap open android"
   },

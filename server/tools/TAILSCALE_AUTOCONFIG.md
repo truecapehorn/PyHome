@@ -32,7 +32,7 @@ Instrukcja: automatyczne podłączanie RPi do Tailscale (auth key)
 6) Alternatywa (bez pliku):
    - Możesz uruchomić ręcznie z env variable (jednorazowo):
 
-     sudo TAILSCALE_AUTH_KEY=tskey-auth-XXXX TAILSCALE_HOSTNAME=myhome-rpi /usr/local/bin/tailscale_autoconfig.sh
+     sudo TAILSCALE_AUTH_KEY=tskey-auth-XXXX TAILSCALE_HOSTNAME=pyhome-rpi /usr/local/bin/tailscale_autoconfig.sh
 
 7) Bezpieczeństwo:
    - Nie commituj kluczy do repozytorium.

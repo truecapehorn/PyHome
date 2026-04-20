@@ -1096,7 +1096,7 @@ def config_page():
     fatek_plc_cfg  = _ensure("fatek_plc_enabled",  "1", "Włącz urządzenia Fatek PLC")
 
     # --- API Key ---
-    api_key_cfg = _ensure("api_key", current_app.config.get("API_KEY", "myhome-local-key"), "Klucz API klient-serwer")
+    api_key_cfg = _ensure("api_key", current_app.config.get("API_KEY", "pyhome-local-key"), "Klucz API klient-serwer")
 
     if request.method == "POST":
         # Pola numeryczne całkowite: (klucz formularza, obiekt Config, minimum)

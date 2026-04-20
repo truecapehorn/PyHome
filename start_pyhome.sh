@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ======================================================
-# MyHome - Skrypt startowy dla Linux / Raspberry Pi
+# PyHome - Skrypt startowy dla Linux / Raspberry Pi
 # Uruchamia serwer (port 5000) i klienta (port 5001).
 # Nie wymaga ręcznego wchodzenia do środowiska wirtualnego.
 # Użycie: bash start_pyhome.sh
@@ -23,7 +23,7 @@ SERVER_LOG="$SCRIPT_DIR/server.log"
 CLIENT_LOG="$SCRIPT_DIR/client.log"
 
 echo ""
-echo -e "${CYAN}=== Uruchamianie Systemu MyHome (Linux) ===${NC}"
+echo -e "${CYAN}=== Uruchamianie Systemu PyHome (Linux) ===${NC}"
 echo ""
 
 # ---------- Znajdź Python 3.9+ zainstalowany w systemie ----------
@@ -108,7 +108,7 @@ kill_port 5001
 sleep 1
 
 # ---------- Uruchom serwer w tle ----------
-log_info "Startuję MyHome Server (port 5000) (detached)..."
+log_info "Startuję PyHome Server (port 5000) (detached)..."
 start_detached() {
     local _cmd_pid
     setsid nohup "$@" > "$SERVER_LOG" 2>&1 < /dev/null &
@@ -147,7 +147,7 @@ fi
 log_ok "Server gotowy."
 
 # ---------- Uruchom klienta w tle ----------
-log_info "Startuję MyHome Client (port 5001) (detached)..."
+log_info "Startuję PyHome Client (port 5001) (detached)..."
 CLIENT_PID=$(setsid nohup "$VENV_PY" "$SCRIPT_DIR/client/run.py" > "$CLIENT_LOG" 2>&1 < /dev/null & echo $!)
 log_ok "Client uruchomiony (PID $CLIENT_PID). Logi: client.log"
 
@@ -165,7 +165,7 @@ echo -e "${CYAN}---------------------------------------------${NC}"
 echo ""
 
 # ---------- Zapisz PID-y do pliku (używane przez stop_pyhome.sh) ----------
-echo "$SERVER_PID $CLIENT_PID" > "$SCRIPT_DIR/.myhome.pids"
+echo "$SERVER_PID $CLIENT_PID" > "$SCRIPT_DIR/.pyhome.pids"
 
 echo ""
 echo -e "${YELLOW}Uruchomione w tle. Użyj: bash stop_pyhome.sh aby zatrzymać.${NC}"

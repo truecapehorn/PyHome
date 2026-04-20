@@ -317,7 +317,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 *   **Monitoring Fotowoltaiki:** Odczyt danych z falownika PV przez Modbus TCP, aby optymalizować zużycie energii.
 
 ---
-*Opracowano dla projektu MyHome - v2.0 (Wersja Kompletna)*
+*Opracowano dla projektu PyHome - v2.0 (Wersja Kompletna)*
 
 # TODO:
 
@@ -359,7 +359,7 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 
 - [x] Zmienić pole Pomieszczenie w urządzeniach na pole, w którym można samemu wpisać wartość. (Zrealizowano: pole jest teraz edytowalne, użytkownik może wpisać dowolną nazwę pomieszczenia)
 - [x] Dodać możliwość sterowania żarówka Yeelight LED Bulb 1S (192.168.1.210 port:55443). Jest to biała żarówka typu dimmer. Dodać do pola wybieralnego Model Kontrolera.
-- [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania MyHome.
+- [ ] Zrobić nowy program ze stroną http. Program bedzie prostym symulatorem Modbus Slave Simulator (Serwer) do testowania PyHome.
 -- [x] Po stronie klienta.
   - Przenieść harmonogramy do innego okna.
   - Przenieść Ostatnie zdarzenia do innego okna.
@@ -499,4 +499,3 @@ Gdy już opanujesz podstawy, Twój system może obsługiwać znacznie więcej:
 - [x] (klient, serwer) W modalu ostatnie zdarzenia, godzina zdarzen nie jest prawidłowa. Jest przesunieta o 2h. Prawdopodobnie tez w bazie danych też . Można zastosować czas lokalny dla tych zdarzeń. 
 - [x] (klient, serwer) Nie mam mozliwości sterowania z harmonogramu mojego urzadzenia MiBOX. Możesz dodać te urządznie również abym móg nim sterwać tak jak amplitunerem Yamaha. Zmien nazwe w modalu Amplituner Yamaha ... na Media. W przyszłości jak dodam nowe urządznie o kategori media na serwerze tez musi sie to tam pojawac.To samo prosze o mozliwosc sterownia wszystkimi  mediami w modalach grupy, akcje, sceny.
 - [x] Chciałbym mieć aplikacje mobilną dla strony kilenta. Aplikacja była by zainstalowana na urządzeniach android. Łączyła by sie z klinetem albo zdalnie przez tailscale do serwera. Chciałbym zeby w opcjach można było wpisywac adres serwera i api-key.
-- [x] (Klinet, Serwer, MobileApp) Zmien wszystkie odniesienia do nazwy projeku PyHome(PYHOME) na nazwę MyHome. Łącznie z nazwami zakładek w przeglądarek, odniesienia na stronie klienta,serwera i wszystkie odniesienia w aplikacji mobilnej. Oraz jak jest to możliwe nazwe folderu w której znajduje sie projekt. 
