@@ -284,6 +284,79 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 
 ---
 
+## Aplikacja mobilna Android (MobileApp)
+
+Folder `MobileApp/` zawiera natywną aplikację Android opartą na [Capacitor](https://capacitorjs.com/) — ten sam dashboard klienta (`www/`) opakowany w webview i zainstalowany jako APK na telefonie lub tablecie.
+
+### Konfiguracja połączenia
+
+Przy pierwszym uruchomieniu pojawia się modal **⚙ Ustawienia połączenia**. Wpisz adres serwera PyHome, np.:
+
+```
+http://192.168.1.100:5000
+```
+
+lub adres Tailscale, jeśli łączysz się spoza sieci lokalnej:
+
+```
+http://100.x.x.x:5000
+```
+
+Następnie zaloguj się nazwą użytkownika i hasłem (tak samo jak w przeglądarce). Adres jest zapisywany lokalnie na urządzeniu — przy kolejnych uruchomieniach nie trzeba go wpisywać ponownie.
+
+### Przebudowanie APK (generowanie nowego pliku instalacyjnego)
+
+Po każdej zmianie kodu w `MobileApp/www/` lub `AndroidManifest.xml` należy przebudować APK:
+
+**Krok 1 — ustaw JAVA_HOME** (jednorazowo; jeśli nie ustawiony na stałe):
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+```
+
+**Krok 2 — synchronizacja plików www → Android i build:**
+
+```powershell
+cd C:\Users\truec\python_scripts\PyHome\MobileApp
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+```
+
+**Krok 3 — gotowy APK:**
+
+```
+MobileApp\android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+Skopiuj plik na tablet (USB / pendrive) i zainstaluj ręcznie, albo użyj `adb`:
+
+```powershell
+adb install app\build\outputs\apk\debug\app-debug.apk
+```
+
+### Debug vs Release — czym się różni?
+
+| | `assembleDebug` (debug) | `assembleRelease` (release) |
+|---|---|---|
+| Przeznaczenie | Testowanie i instalacja własna | Dystrybucja / Google Play |
+| Podpisywanie | Automatyczny klucz testowy Android SDK | Własny keystore — musisz wygenerować |
+| Optymalizacja | Brak (wolniejsza, większy plik) | Pełna (minifikacja, ProGuard) |
+| Instalacja `adb install` | Tak | Tak (po podpisaniu) |
+| Instalacja poza Play | Tak — wystarczy włączyć „Nieznane źródła" | Tak — wymaga podpisanego APK własnym kluczem |
+| Logi `adb logcat` | Pełne | Ograniczone |
+
+**`assembleDebug` jest wystarczające do użytku domowego** — różnica w wydajności jest minimalna, a instalacja jest prostsza. Release jest potrzebny tylko jeśli chcesz publikować aplikację w sklepie.
+
+### Wymagania środowiskowe
+
+- **Android Studio** zainstalowane (dostarcza JDK oraz Android SDK)
+- **Node.js** (dla `npx cap sync`)
+- Zmienna `ANDROID_HOME` powinna wskazywać na SDK: `C:\Users\<user>\AppData\Local\Android\Sdk`
+
+---
+
 ## Ostatnie usprawnienia
 - **[Repo] Dodano plik preferencji agenta:** Dodano `AGENT_PREFERENCES.md` zawierający zasady commitowania i dokumentacji.
 
@@ -359,77 +432,6 @@ Najmniej bezpieczna opcja — wystawia Flask bezpośrednio na internet.
 - **[Server] Oddzielne interwały i cooldowny dla mierników i czujników temperatury:** Scheduler używa teraz osobnych konfigurowalnych interwałów — `sensor_log_interval` dla `temperature_sensor` i `meter_log_interval` (domyślnie 30 s) dla `analog_sensor`. Analogicznie cooldown automatyzacji jest wybierany per typ wyzwalacza: `automation_temp_cooldown` dla `temp_above/below` i `automation_meter_cooldown` (domyślnie 30 s) dla `meter_above/below`. Wszystkie cztery wartości są dostępne i opisane na stronie konfiguracji w panelu admina.
 - **[Client] Wykres historii pomiarów dla mierników analogowych:** Przy każdym mierniku analogowym (typ: analog_sensor) dostępny jest teraz przycisk 📈 otwierający wykres historii z wyborem zakresu 1h/24h/7d/30d (analogicznie jak dla czujników temperatury). Wykres wyświetla właściwą jednostkę miernika (np. W, kWh, A) pobraną z danych — zamiast hardcoded °C. Wartości mierników są zapisywane cyklicznie do tabeli Temperature w bazie danych.
 
----
 
-## Aplikacja mobilna Android (MobileApp)
-
-Folder `MobileApp/` zawiera natywną aplikację Android opartą na [Capacitor](https://capacitorjs.com/) — ten sam dashboard klienta (`www/`) opakowany w webview i zainstalowany jako APK na telefonie lub tablecie.
-
-### Konfiguracja połączenia
-
-Przy pierwszym uruchomieniu pojawia się modal **⚙ Ustawienia połączenia**. Wpisz adres serwera PyHome, np.:
-
-```
-http://192.168.1.100:5000
-```
-
-lub adres Tailscale, jeśli łączysz się spoza sieci lokalnej:
-
-```
-http://100.x.x.x:5000
-```
-
-Następnie zaloguj się nazwą użytkownika i hasłem (tak samo jak w przeglądarce). Adres jest zapisywany lokalnie na urządzeniu — przy kolejnych uruchomieniach nie trzeba go wpisywać ponownie.
-
-### Przebudowanie APK (generowanie nowego pliku instalacyjnego)
-
-Po każdej zmianie kodu w `MobileApp/www/` lub `AndroidManifest.xml` należy przebudować APK:
-
-**Krok 1 — ustaw JAVA_HOME** (jednorazowo; jeśli nie ustawiony na stałe):
-
-```powershell
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-```
-
-**Krok 2 — synchronizacja plików www → Android i build:**
-
-```powershell
-cd C:\Users\truec\python_scripts\PyHome\MobileApp
-npx cap sync android
-cd android
-.\gradlew.bat assembleDebug
-```
-
-**Krok 3 — gotowy APK:**
-
-```
-MobileApp\android\app\build\outputs\apk\debug\app-debug.apk
-```
-
-Skopiuj plik na tablet (USB / pendrive) i zainstaluj ręcznie, albo użyj `adb`:
-
-```powershell
-adb install app\build\outputs\apk\debug\app-debug.apk
-```
-
-### Debug vs Release — czym się różni?
-
-| | `assembleDebug` (debug) | `assembleRelease` (release) |
-|---|---|---|
-| Przeznaczenie | Testowanie i instalacja własna | Dystrybucja / Google Play |
-| Podpisywanie | Automatyczny klucz testowy Android SDK | Własny keystore — musisz wygenerować |
-| Optymalizacja | Brak (wolniejsza, większy plik) | Pełna (minifikacja, ProGuard) |
-| Instalacja `adb install` | Tak | Tak (po podpisaniu) |
-| Instalacja poza Play | Tak — wystarczy włączyć „Nieznane źródła" | Tak — wymaga podpisanego APK własnym kluczem |
-| Logi `adb logcat` | Pełne | Ograniczone |
-
-**`assembleDebug` jest wystarczające do użytku domowego** — różnica w wydajności jest minimalna, a instalacja jest prostsza. Release jest potrzebny tylko jeśli chcesz publikować aplikację w sklepie.
-
-### Wymagania środowiskowe
-
-- **Android Studio** zainstalowane (dostarcza JDK oraz Android SDK)
-- **Node.js** (dla `npx cap sync`)
-- Zmienna `ANDROID_HOME` powinna wskazywać na SDK: `C:\Users\<user>\AppData\Local\Android\Sdk`
 
 *Ostatnia aktualizacja: 19 kwietnia 2026*
