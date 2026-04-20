@@ -644,7 +644,7 @@ def export_devices():
         cell.font = header_font
         cell.alignment = Alignment(horizontal="center")
         if col_name in _EXCEL_HEADER_COMMENTS:
-            cell.comment = Comment(_EXCEL_HEADER_COMMENTS[col_name], "PyHome")
+            cell.comment = Comment(_EXCEL_HEADER_COMMENTS[col_name], "MyHome")
 
     for row_idx, device in enumerate(devices, start=2):
         room_name = device.room.name if device.room else ""

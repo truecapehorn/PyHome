@@ -8,7 +8,7 @@ set -euo pipefail
 
 DONE_FLAG=/var/lib/tailscale_autoconfig.done
 AUTH_FILE=/etc/tailscale/authkey
-HOSTNAME=${TAILSCALE_HOSTNAME:-pyhome-rpi}
+HOSTNAME=${TAILSCALE_HOSTNAME:-myhome-rpi}
 
 log(){ echo "[tailscale-autoconfig] $*"; }
 

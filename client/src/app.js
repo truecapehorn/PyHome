@@ -1,23 +1,23 @@
-const config = window.PYHOME_CONFIG;
+const config = window.MYHOME_CONFIG;
 
 // ============================================================
 // Sesja użytkownika (localStorage)
 // ============================================================
 function getSession() {
   try {
-    const raw = localStorage.getItem("pyhome_session");
+    const raw = localStorage.getItem("myhome_session");
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
 
 function setSession(data) {
-  localStorage.setItem("pyhome_session", JSON.stringify(data));
+  localStorage.setItem("myhome_session", JSON.stringify(data));
   // Aktualizuj klucz API z sesji
   if (data && data.api_key) config.API_KEY = data.api_key;
 }
 
 function clearSession() {
-  localStorage.removeItem("pyhome_session");
+  localStorage.removeItem("myhome_session");
 }
 
 function hasPermission(key) {
@@ -32,7 +32,7 @@ const savedSession = getSession();
 if (savedSession && savedSession.api_key) {
   config.API_KEY = savedSession.api_key;
 } else {
-  const fallbackKey = localStorage.getItem("pyhome_api_key");
+  const fallbackKey = localStorage.getItem("myhome_api_key");
   if (fallbackKey) config.API_KEY = fallbackKey;
 }
 
@@ -245,7 +245,7 @@ document.addEventListener("visibilitychange", () => {
 // ============================================================
 document.getElementById("btn-open-api-key").addEventListener("click", () => {
   document.getElementById("server-url-input").value =
-    localStorage.getItem("pyhome_server_url") || config.API_BASE_URL.replace(/\/api$/, "");
+    localStorage.getItem("myhome_server_url") || config.API_BASE_URL.replace(/\/api$/, "");
   document.getElementById("api-key-input").value = config.API_KEY || "";
   const testResult = document.getElementById("server-test-result");
   testResult.hidden = true;
@@ -282,7 +282,7 @@ document.getElementById("btn-test-connection").addEventListener("click", async (
       testResult.textContent = `✅ Połączenie OK — serwer odpowiada (tryb: ${data.mode || "?"}).`;
     } else {
       testResult.className = "settings-test-result settings-test-error";
-      testResult.textContent = "❌ Odpowiedź serwera jest nieprawidłowa — to nie jest PyHome.";
+      testResult.textContent = "❌ Odpowiedź serwera jest nieprawidłowa — to nie jest MyHome.";
     }
   } catch (err) {
     testResult.className = "settings-test-result settings-test-error";
@@ -295,18 +295,18 @@ document.getElementById("api-key-form").addEventListener("submit", (e) => {
   const newUrl = document.getElementById("server-url-input").value.trim();
   const newKey = document.getElementById("api-key-input").value.trim();
   if (newUrl) {
-    localStorage.setItem("pyhome_server_url", newUrl);
+    localStorage.setItem("myhome_server_url", newUrl);
     config.API_BASE_URL = newUrl.replace(/\/$/, "") + "/api";
   }
   if (newKey && newKey.length >= 8) {
     config.API_KEY = newKey;
-    localStorage.setItem("pyhome_api_key", newKey);
+    localStorage.setItem("myhome_api_key", newKey);
     const session = getSession();
     if (session) {
       session.api_key = newKey;
       setSession(session);
     } else {
-      localStorage.setItem("pyhome_api_key", newKey);
+      localStorage.setItem("myhome_api_key", newKey);
     }
   }
   closeModal(document.getElementById("modal-api-key"));
@@ -450,7 +450,7 @@ async function bootstrapDashboard() {
       state.weather = payload.weather;
     }
 
-    elements.homeName.textContent = payload.home.name || "PyHome";
+    elements.homeName.textContent = payload.home.name || "MyHome";
     elements.homeAddress.textContent = payload.home.address || "";
     elements.connectionMode.textContent = payload.connection_mode;
     elements.lastSync.textContent = formatDate(payload.generated_at);

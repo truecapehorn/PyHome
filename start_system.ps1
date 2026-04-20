@@ -1,12 +1,12 @@
 # ===========================
-# PyHome - System Start Script
+# MyHome - System Start Script
 # ===========================
 
 $BASE_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 $VENV_DIR = "$BASE_DIR\.venv"
 $VENV_PY = "$VENV_DIR\Scripts\python.exe"
 
-Write-Host "--- Uruchamianie Systemu PyHome ---" -ForegroundColor Cyan
+Write-Host "--- Uruchamianie Systemu MyHome ---" -ForegroundColor Cyan
 
 function Find-WindowsPython {
     if (Get-Command py -ErrorAction SilentlyContinue) {
@@ -79,9 +79,9 @@ foreach ($port in @(5000, 5001)) {
     }
 }
 
-Write-Host "[INFO] Startuje PyHome Server na porcie 5000..." -ForegroundColor Yellow
+Write-Host "[INFO] Startuje MyHome Server na porcie 5000..." -ForegroundColor Yellow
 $serverProcess = Start-Process powershell `
-    -ArgumentList "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle = 'PyHome SERVER'; & '$VENV_PY' server/run.py" `
+    -ArgumentList "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle = 'MyHome SERVER'; & '$VENV_PY' server/run.py" `
     -WorkingDirectory $BASE_DIR `
     -PassThru
 Write-Host "[OK] Server uruchomiony (PID $($serverProcess.Id))" -ForegroundColor Green
@@ -105,14 +105,14 @@ while ($elapsed -lt $timeout) {
 }
 
 if (-not $ready) {
-    Write-Host "[ERROR] Server nie uruchomił sie w ciagu ${timeout}s. Sprawdz okno 'PyHome SERVER'." -ForegroundColor Red
+    Write-Host "[ERROR] Server nie uruchomił sie w ciagu ${timeout}s. Sprawdz okno 'MyHome SERVER'." -ForegroundColor Red
     exit 1
 }
 Write-Host "[OK] Server gotowy." -ForegroundColor Green
 
-Write-Host "[INFO] Startuje PyHome Client na porcie 5001..." -ForegroundColor Yellow
+Write-Host "[INFO] Startuje MyHome Client na porcie 5001..." -ForegroundColor Yellow
 $clientProcess = Start-Process powershell `
-    -ArgumentList "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle = 'PyHome CLIENT'; & '$VENV_PY' client/run.py" `
+    -ArgumentList "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle = 'MyHome CLIENT'; & '$VENV_PY' client/run.py" `
     -WorkingDirectory $BASE_DIR `
     -PassThru
 Write-Host "[OK] Client uruchomiony (PID $($clientProcess.Id))" -ForegroundColor Green

@@ -24,7 +24,7 @@ log = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 _NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 _OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
-_USER_AGENT = "PyHome/1.0 (smart-home-controller; local-use)"
+_USER_AGENT = "MyHome/1.0 (smart-home-controller; local-use)"
 _TIMEOUT = 10.0
 _CACHE_TTL = 30 * 60  # 30 minut
 

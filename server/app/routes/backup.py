@@ -103,7 +103,7 @@ def export_backup():
         raw,
         mimetype="application/json",
         headers={
-            "Content-Disposition": f'attachment; filename="pyhome_backup_{ts}.json"',
+            "Content-Disposition": f'attachment; filename="myhome_backup_{ts}.json"',
             "Content-Length": len(raw),
         },
     )
