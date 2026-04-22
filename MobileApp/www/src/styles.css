@@ -1142,6 +1142,10 @@ body.modal-open {
   margin-top: 8px;
 }
 
+.yamaha-preset-row.hidden {
+  display: none;
+}
+
 .yamaha-preset-btn {
   display: flex;
   flex-direction: column;
