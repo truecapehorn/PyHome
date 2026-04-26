@@ -47,7 +47,7 @@ def _is_valid_target_state(state: str) -> bool:
 def validate_api_key():
     if request.method == "OPTIONS":
         return None
-    if request.endpoint in {"api.health", "api.export_devices", "api.import_devices", "api.client_login", "api.client_change_password"}:
+    if request.endpoint in {"api.health", "api.version", "api.export_devices", "api.import_devices", "api.client_login", "api.client_change_password"}:
         return None
 
     received_key = request.headers.get("X-API-Key")
@@ -103,6 +103,12 @@ def client_change_password():
 @api_bp.get("/health")
 def health():
     return jsonify({"status": "ok", "mode": current_app.config["DEVICE_BRIDGE_MODE"]})
+
+
+@api_bp.get("/version")
+def version():
+    """Zwraca wersję aplikacji (datę ostatniej zmiany) — nie wymaga autoryzacji."""
+    return jsonify({"version": current_app.config.get("LAST_CHANGE_DATE", "n/d")})
 
 
 @api_bp.get("/weather")

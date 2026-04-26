@@ -344,8 +344,12 @@ def build_dashboard_payload() -> dict:
                 1 for rp in room_payloads
                 if any(d["last_state"] == "on" for d in rp["devices"])
             ),
-            "devices": len(devices),
-            "devices_on": sum(1 for d in devices if d.last_state == "on"),
+            "devices": len(devices) + len(amps) + len(miboxes),
+            "devices_on": (
+                sum(1 for d in devices if d.last_state == "on")
+                + sum(1 for a in amps if a.last_power == "on")
+                + sum(1 for m in miboxes if m.last_power == "on")
+            ),
             "active_lights": active_lights,
             "lights_available": sum(1 for d in devices if d.type == "light"),
             "average_temperature": round(sum(temperatures) / len(temperatures), 1) if temperatures else None,

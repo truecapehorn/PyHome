@@ -146,6 +146,15 @@ function showApp() {
 function showLogin() {
   loginOverlay.hidden = false;
   mainApp.hidden = true;
+  // Pobierz i wyświetl wersję aplikacji
+  const versionEl = document.getElementById("login-app-version");
+  if (versionEl && !versionEl.dataset.loaded) {
+    const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
+    fetch(`${serverBase}/api/version`)
+      .then((r) => r.json())
+      .then((data) => { if (versionEl) { versionEl.textContent = `Wersja: ${data.version || "n/d"}`; versionEl.dataset.loaded = "1"; } })
+      .catch(() => {});
+  }
 }
 
 document.getElementById("login-form").addEventListener("submit", async (e) => {
