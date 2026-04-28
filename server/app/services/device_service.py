@@ -90,7 +90,7 @@ def build_room_payload(room: Room, brand_flags: dict | None = None) -> dict:
 
 
 def build_group_payload(group: DeviceGroup) -> dict:
-    member_devices = [m.device for m in group.members if m.device.type != "temperature_sensor"]
+    member_devices = [m.device for m in group.members if m.device.enabled and m.device.type != "temperature_sensor"]
     is_on = bool(member_devices) and all(d.last_state == "on" for d in member_devices)
     return {
         "id": group.id,
@@ -100,12 +100,13 @@ def build_group_payload(group: DeviceGroup) -> dict:
         "devices": [
             {"device_id": m.device_id, "device_name": m.device.name}
             for m in group.members
+            if m.device.enabled
         ],
     }
 
 
 def build_scene_payload(scene: Scene) -> dict:
-    linked_devices = [link.device for link in scene.devices]
+    linked_devices = [link.device for link in scene.devices if link.device.enabled]
     switchable_devices = [device for device in linked_devices if device.type != "temperature_sensor"]
     is_active = bool(switchable_devices) and all(device.last_state == "on" for device in switchable_devices)
 
@@ -120,6 +121,7 @@ def build_scene_payload(scene: Scene) -> dict:
                 "target_state": link.target_state,
             }
             for link in scene.devices
+            if link.device.enabled
         ],
         "yamaha_actions": [
             {
@@ -193,6 +195,7 @@ def build_schedule_payload(schedule: Schedule) -> dict:
                 "target_brightness": link.target_brightness,
             }
             for link in schedule.devices
+            if link.device.enabled
         ],
         "scenes": [
             {"scene_id": link.scene_id, "scene_name": link.scene.name}
@@ -237,7 +240,8 @@ def build_dashboard_payload() -> dict:
     device_ids = set()
     for room in rooms:
         for d in room.devices:
-            device_ids.add(d.id)
+            if d.enabled:
+                device_ids.add(d.id)
 
     all_scenes = Scene.query.order_by(Scene.name.asc()).all()
     scenes = [s for s in all_scenes if any(link.device_id in device_ids for link in s.devices)] if device_ids else all_scenes
@@ -707,6 +711,8 @@ def activate_scene(
         target_state = override_state or link.target_state
         if link.device.type == "temperature_sensor":
             continue
+        if not link.device.enabled:
+            continue
 
         executed += 1
         try:
@@ -868,6 +874,7 @@ def build_automation_payload(auto: Automation) -> dict:
                 "target_state": a.target_state,
             }
             for a in auto.actions
+            if a.device and a.device.enabled
         ],
     }
 
@@ -1000,6 +1007,11 @@ def _fire_automation(auto: Automation) -> None:
                 if not target_device:
                     reason = f"brak urządzenia docelowego (device_id={snap['device_id']})"
                     app.logger.warning("[Akcja] '%s' → pomijam akcję id=%s: %s", auto_name, snap["id"], reason)
+                    comm_logger.log_auto_action_skip(auto_name, snap["id"], reason)
+                    continue
+                if not target_device.enabled:
+                    reason = f"urządzenie docelowe '{target_device.name}' jest nieaktywne (enabled=False)"
+                    app.logger.info("[Akcja] '%s' → pomijam akcję id=%s: %s", auto_name, snap["id"], reason)
                     comm_logger.log_auto_action_skip(auto_name, snap["id"], reason)
                     continue
                 if target_device.type in ("temperature_sensor", "analog_sensor"):

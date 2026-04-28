@@ -575,7 +575,7 @@ def control_group(group_id: int):
     if action not in {"on", "off", "toggle"}:
         return jsonify({"error": "Akcja musi być: on, off lub toggle."}), 400
 
-    member_devices = [m.device for m in group.members if m.device.type != "temperature_sensor"]
+    member_devices = [m.device for m in group.members if m.device.enabled and m.device.type != "temperature_sensor"]
     if action == "toggle":
         is_on = bool(member_devices) and all(d.last_state == "on" for d in member_devices)
         action = "off" if is_on else "on"
@@ -594,7 +594,10 @@ def control_group(group_id: int):
 
 @api_bp.get("/devices-list")
 def devices_list():
-    devices = Device.query.filter(Device.type.notin_(("temperature_sensor", "analog_sensor"))).order_by(Device.name.asc()).all()
+    devices = Device.query.filter(
+        Device.type.notin_(("temperature_sensor", "analog_sensor")),
+        Device.enabled == True,
+    ).order_by(Device.name.asc()).all()
     return jsonify([{"id": d.id, "name": d.name, "room_id": d.room_id, "meta": d.meta or {}} for d in devices])
 
 
@@ -1125,6 +1128,6 @@ def delete_automation(auto_id: int):
 
 @api_bp.get("/all-devices-list")
 def all_devices_list():
-    """Lista WSZYSTKICH urządzeń (w tym czujniki temperatury) — dla edytora automatyzacji."""
-    devices = Device.query.order_by(Device.name.asc()).all()
+    """Lista aktywnych urządzeń (w tym czujniki temperatury) — dla edytora automatyzacji."""
+    devices = Device.query.filter(Device.enabled == True).order_by(Device.name.asc()).all()
     return jsonify([{"id": d.id, "name": d.name, "type": d.type, "room_id": d.room_id, "meta": d.meta or {}} for d in devices])

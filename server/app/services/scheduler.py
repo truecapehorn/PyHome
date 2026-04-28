@@ -353,6 +353,9 @@ def _run_schedule(schedule: Schedule, state: str, time_label: str) -> None:
     comm_logger.log_sched_run(schedule.name, state, time_label)
 
     for link in schedule.devices:
+        if not link.device.enabled:
+            current_app.logger.info("[Schedule] Pomijam nieaktywne urządzenie '%s'", link.device.name)
+            continue
         action_desc = f"brightness={link.target_brightness}%" if (state == "on" and link.target_brightness is not None) else state
         try:
             if state == "on" and link.target_brightness is not None:
