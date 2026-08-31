@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import os
 import uuid
+from datetime import date
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 from werkzeug.utils import secure_filename
@@ -1187,7 +1188,6 @@ def create_event():
     title = (data.get("title") or "").strip()
     if not title:
         return jsonify({"error": "Tytuł jest wymagany."}), 400
-    from datetime import date
     event_date = None
     if data.get("event_date"):
         try:
@@ -1212,7 +1212,6 @@ def update_event(event_id: int):
     title = (data.get("title") or "").strip()
     if not title:
         return jsonify({"error": "Tytuł jest wymagany."}), 400
-    from datetime import date
     event_date = ev.event_date
     if "event_date" in data:
         if data["event_date"]:
@@ -1271,7 +1270,7 @@ def upload_attachment(event_id: int):
     att = HomeEventAttachment(
         event_id=ev.id,
         stored_name=stored_name,
-        original_name=f.filename,
+        original_name=original_name,
         mimetype=f.mimetype or None,
         file_size=file_size,
     )

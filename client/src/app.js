@@ -3455,23 +3455,34 @@ function renderAttachmentsList(attachments, eventId) {
     listEl.innerHTML = `<p style="font-size:0.82rem; color:#6b7280; margin:0;">Brak załączników.</p>`;
     return;
   }
-  const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
   listEl.innerHTML = attachments.map((att) => {
     const sizeStr = att.file_size > 0 ? formatFileSize(att.file_size) : "";
     return `<div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.3rem; font-size:0.82rem; flex-wrap:wrap;">
-      <a href="${serverBase}/api/attachments/${att.id}" target="_blank"
-         style="color:#60a5fa; word-break:break-all;"
-         onclick="downloadAttachment(event, ${att.id}, '${escapeHtml(att.original_name).replace(/'/g, "\\'")}'); return false;"
+      <a href="#" class="att-download-link" style="color:#60a5fa; word-break:break-all;"
+         data-att-id="${att.id}" data-att-name="${escapeHtml(att.original_name)}"
       >${escapeHtml(att.original_name)}</a>
       ${sizeStr ? `<span style="color:#6b7280;">(${sizeStr})</span>` : ""}
-      <button class="ghost-button ghost-button-sm" style="color:#ef4444; padding:0 0.3rem;"
-        onclick="deleteAttachmentFromEditor(${att.id}, ${eventId})">✕</button>
+      <button class="ghost-button ghost-button-sm att-delete-btn" style="color:#ef4444; padding:0 0.3rem;"
+        data-att-id="${att.id}" data-event-id="${eventId}">✕</button>
     </div>`;
   }).join("");
+
+  // Event delegation: download
+  listEl.querySelectorAll(".att-download-link").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      downloadAttachment(Number(a.dataset.attId), a.dataset.attName);
+    });
+  });
+  // Event delegation: delete
+  listEl.querySelectorAll(".att-delete-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      deleteAttachmentFromEditor(Number(btn.dataset.attId), Number(btn.dataset.eventId));
+    });
+  });
 }
 
-async function downloadAttachment(e, attId, originalName) {
-  e.preventDefault();
+async function downloadAttachment(attId, originalName) {
   try {
     const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
     const resp = await fetch(`${serverBase}/api/attachments/${attId}`, {
@@ -3562,6 +3573,7 @@ async function handleHomeEventFileUpload(files) {
     return;
   }
   const statusEl = document.getElementById("home-event-upload-status");
+  let successCount = 0;
   for (const file of files) {
     if (statusEl) statusEl.textContent = `Przesyłanie: ${file.name}…`;
     const formData = new FormData();
@@ -3574,19 +3586,22 @@ async function handleHomeEventFileUpload(files) {
         body: formData,
       });
       if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.error || `HTTP ${resp.status}`);
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${resp.status}`);
       }
+      successCount++;
     } catch (err) {
       showNotice(`Błąd przesyłania ${file.name}: ${err.message}`, "error");
     }
   }
   if (statusEl) statusEl.textContent = "";
-  // Odśwież listę
-  const ev = await api(`/events/${eventId}`);
-  renderAttachmentsList(ev.attachments || [], Number(eventId));
-  showNotice("Pliki przesłane.", "success");
-  await loadHomeEventsList();
+  if (successCount > 0) {
+    // Odśwież listę załączników i zdarzenia
+    const ev = await api(`/events/${eventId}`);
+    renderAttachmentsList(ev.attachments || [], Number(eventId));
+    showNotice(`Przesłano ${successCount} plik(ów).`, "success");
+    await loadHomeEventsList();
+  }
 }
 
 function formatFileSize(bytes) {
