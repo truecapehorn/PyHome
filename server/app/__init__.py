@@ -90,6 +90,10 @@ def create_app() -> Flask:
         if db_key_row and db_key_row.value:
             app.config["API_KEY"] = db_key_row.value
 
+    # Utwórz katalog na pliki załączników
+    from .config import UPLOADS_DIR
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
     # Ustaw ścieżkę klucza ADB dla serwisu MI Box
     from .services import mibox as mibox_service
     mibox_service._ADB_KEY_PATH = str(INSTANCE_DIR / "adbkey")

@@ -431,3 +431,40 @@ class SceneMiboxAction(TimestampMixin, db.Model):
 
     scene = db.relationship("Scene", back_populates="mibox_actions")
     mibox = db.relationship("MiBox", back_populates="scene_actions")
+
+
+# ============================================================
+# Zdarzenia domowe z załącznikami
+# ============================================================
+
+class HomeEvent(TimestampMixin, db.Model):
+    """Ręcznie wprowadzane zdarzenie domowe (notatka, serwis, zakup, itp.)."""
+    __tablename__ = "home_event"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    category = db.Column(db.String(80), nullable=True)   # np. "serwis", "zakup", "awaria"
+    event_date = db.Column(db.Date, nullable=True)
+
+    attachments = db.relationship(
+        "HomeEventAttachment",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        order_by="HomeEventAttachment.created_at",
+    )
+
+
+class HomeEventAttachment(db.Model):
+    """Plik załączony do zdarzenia domowego."""
+    __tablename__ = "home_event_attachment"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("home_event.id"), nullable=False)
+    stored_name = db.Column(db.String(255), nullable=False)   # nazwa na dysku (UUID + ext)
+    original_name = db.Column(db.String(255), nullable=False) # oryginalna nazwa
+    mimetype = db.Column(db.String(120), nullable=True)
+    file_size = db.Column(db.Integer, nullable=True)          # bajty
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    event = db.relationship("HomeEvent", back_populates="attachments")

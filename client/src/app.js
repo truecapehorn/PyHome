@@ -3350,6 +3350,266 @@ document.getElementById("home-name").addEventListener("click", () => {
 });
 
 // ============================================================
+// Zdarzenia domowe (HomeEvent)
+// ============================================================
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function openHomeEventsModal() {
+  const modalEl = document.getElementById("modal-home-events");
+  openModal(modalEl);
+  await loadHomeEventsList();
+}
+
+async function loadHomeEventsList() {
+  const listEl = document.getElementById("home-events-list");
+  if (!listEl) return;
+  listEl.innerHTML = `<p class="empty-hint">Ładowanie…</p>`;
+  try {
+    const events = await api("/events");
+    if (events.length === 0) {
+      listEl.innerHTML = `<p class="empty-hint">Brak zdarzeń. Kliknij &laquo;+ Dodaj&raquo;, aby dodać pierwsze zdarzenie.</p>`;
+      return;
+    }
+    listEl.innerHTML = events.map((ev) => {
+      const dateStr = ev.event_date ? `<span class="log-date">${ev.event_date}</span>` : "";
+      const catStr = ev.category ? `<span class="log-source">${escapeHtml(ev.category)}</span>` : "";
+      const descStr = ev.description ? `<p style="margin:0.25rem 0 0; font-size:0.82rem; color:#9ca3af; white-space:pre-wrap;">${escapeHtml(ev.description)}</p>` : "";
+      const attCount = ev.attachments ? ev.attachments.length : 0;
+      const attBadge = attCount > 0 ? `<span title="${attCount} załącznik(ów)" style="font-size:0.8rem; color:#60a5fa;">📎 ${attCount}</span>` : "";
+      return `
+        <article class="log-entry" style="cursor:default;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
+            <div>
+              <strong>${escapeHtml(ev.title)}</strong>
+              ${catStr} ${attBadge}
+              ${descStr}
+            </div>
+            <div style="display:flex; gap:0.4rem; align-items:center; flex-shrink:0;">
+              ${dateStr}
+              <button class="ghost-button ghost-button-sm" onclick="openHomeEventEditor(${ev.id})">✏️</button>
+              <button class="ghost-button ghost-button-sm" style="color:#ef4444;" onclick="deleteHomeEvent(${ev.id})">🗑</button>
+            </div>
+          </div>
+        </article>`;
+    }).join("");
+  } catch (err) {
+    listEl.innerHTML = `<p class="empty-hint">Błąd: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function openHomeEventEditor(eventId) {
+  const titleEl = document.getElementById("home-event-editor-title");
+  const idInput = document.getElementById("home-event-editor-id");
+  const titleInput = document.getElementById("home-event-title");
+  const categoryInput = document.getElementById("home-event-category");
+  const dateInput = document.getElementById("home-event-date");
+  const descInput = document.getElementById("home-event-description");
+  const attSection = document.getElementById("home-event-attachments-section");
+  const statusEl = document.getElementById("home-event-upload-status");
+
+  // Reset
+  idInput.value = "";
+  titleInput.value = "";
+  categoryInput.value = "";
+  dateInput.value = "";
+  descInput.value = "";
+  if (attSection) attSection.hidden = true;
+  if (statusEl) statusEl.textContent = "";
+
+  if (eventId) {
+    titleEl.textContent = "Edycja zdarzenia";
+    try {
+      const ev = await api(`/events/${eventId}`);
+      idInput.value = ev.id;
+      titleInput.value = ev.title;
+      categoryInput.value = ev.category || "";
+      dateInput.value = ev.event_date || "";
+      descInput.value = ev.description || "";
+      if (attSection) {
+        attSection.hidden = false;
+        renderAttachmentsList(ev.attachments || [], ev.id);
+      }
+    } catch (err) {
+      showNotice(`Błąd ładowania zdarzenia: ${err.message}`, "error");
+      return;
+    }
+  } else {
+    titleEl.textContent = "Nowe zdarzenie";
+  }
+
+  openModal(document.getElementById("modal-home-event-editor"));
+}
+
+function renderAttachmentsList(attachments, eventId) {
+  const listEl = document.getElementById("home-event-attachments-list");
+  if (!listEl) return;
+  if (attachments.length === 0) {
+    listEl.innerHTML = `<p style="font-size:0.82rem; color:#6b7280; margin:0;">Brak załączników.</p>`;
+    return;
+  }
+  const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
+  listEl.innerHTML = attachments.map((att) => {
+    const sizeStr = att.file_size > 0 ? formatFileSize(att.file_size) : "";
+    return `<div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.3rem; font-size:0.82rem; flex-wrap:wrap;">
+      <a href="${serverBase}/api/attachments/${att.id}" target="_blank"
+         style="color:#60a5fa; word-break:break-all;"
+         onclick="downloadAttachment(event, ${att.id}, '${escapeHtml(att.original_name).replace(/'/g, "\\'")}'); return false;"
+      >${escapeHtml(att.original_name)}</a>
+      ${sizeStr ? `<span style="color:#6b7280;">(${sizeStr})</span>` : ""}
+      <button class="ghost-button ghost-button-sm" style="color:#ef4444; padding:0 0.3rem;"
+        onclick="deleteAttachmentFromEditor(${att.id}, ${eventId})">✕</button>
+    </div>`;
+  }).join("");
+}
+
+async function downloadAttachment(e, attId, originalName) {
+  e.preventDefault();
+  try {
+    const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
+    const resp = await fetch(`${serverBase}/api/attachments/${attId}`, {
+      headers: { "X-API-Key": config.API_KEY },
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = originalName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showNotice(`Błąd pobierania: ${err.message}`, "error");
+  }
+}
+
+async function deleteAttachmentFromEditor(attId, eventId) {
+  if (!confirm("Usunąć załącznik?")) return;
+  try {
+    await api(`/attachments/${attId}`, { method: "DELETE" });
+    const ev = await api(`/events/${eventId}`);
+    renderAttachmentsList(ev.attachments || [], eventId);
+    showNotice("Załącznik usunięty.", "success");
+  } catch (err) {
+    showNotice(`Błąd: ${err.message}`, "error");
+  }
+}
+
+async function saveHomeEventFromForm() {
+  const idVal = document.getElementById("home-event-editor-id").value;
+  const title = document.getElementById("home-event-title").value.trim();
+  const category = document.getElementById("home-event-category").value.trim();
+  const eventDate = document.getElementById("home-event-date").value;
+  const description = document.getElementById("home-event-description").value.trim();
+
+  if (!title) { showNotice("Tytuł jest wymagany.", "error"); return; }
+
+  const payload = { title, category, event_date: eventDate || null, description };
+
+  try {
+    let ev;
+    if (idVal) {
+      ev = await api(`/events/${idVal}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    } else {
+      ev = await api("/events", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    }
+    // Po zapisie pokaż sekcję załączników dla nowo utworzonego zdarzenia
+    const idInput = document.getElementById("home-event-editor-id");
+    const attSection = document.getElementById("home-event-attachments-section");
+    idInput.value = ev.id;
+    if (attSection) {
+      attSection.hidden = false;
+      renderAttachmentsList(ev.attachments || [], ev.id);
+    }
+    document.getElementById("home-event-editor-title").textContent = "Edycja zdarzenia";
+    showNotice("Zdarzenie zapisane.", "success");
+    await loadHomeEventsList();
+  } catch (err) {
+    showNotice(`Błąd zapisu: ${err.message}`, "error");
+  }
+}
+
+async function deleteHomeEvent(eventId) {
+  if (!confirm("Usunąć zdarzenie i wszystkie jego załączniki?")) return;
+  try {
+    await api(`/events/${eventId}`, { method: "DELETE" });
+    showNotice("Zdarzenie usunięte.", "success");
+    await loadHomeEventsList();
+  } catch (err) {
+    showNotice(`Błąd: ${err.message}`, "error");
+  }
+}
+
+async function handleHomeEventFileUpload(files) {
+  const eventId = document.getElementById("home-event-editor-id").value;
+  if (!eventId) {
+    showNotice("Najpierw zapisz zdarzenie, aby dodać załączniki.", "error");
+    return;
+  }
+  const statusEl = document.getElementById("home-event-upload-status");
+  for (const file of files) {
+    if (statusEl) statusEl.textContent = `Przesyłanie: ${file.name}…`;
+    const formData = new FormData();
+    formData.append("file", file);
+    try {
+      const serverBase = config.API_BASE_URL.replace(/\/api$/, "");
+      const resp = await fetch(`${serverBase}/api/events/${eventId}/attachments`, {
+        method: "POST",
+        headers: { "X-API-Key": config.API_KEY },
+        body: formData,
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || `HTTP ${resp.status}`);
+      }
+    } catch (err) {
+      showNotice(`Błąd przesyłania ${file.name}: ${err.message}`, "error");
+    }
+  }
+  if (statusEl) statusEl.textContent = "";
+  // Odśwież listę
+  const ev = await api(`/events/${eventId}`);
+  renderAttachmentsList(ev.attachments || [], Number(eventId));
+  showNotice("Pliki przesłane.", "success");
+  await loadHomeEventsList();
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+// Rejestracja listenerów dla Zdarzeń domowych
+document.getElementById("nav-home-events").addEventListener("click", () => openHomeEventsModal());
+document.getElementById("add-home-event-button").addEventListener("click", () => openHomeEventEditor(null));
+document.getElementById("home-event-editor-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await saveHomeEventFromForm();
+});
+document.getElementById("home-event-file-input").addEventListener("change", async (e) => {
+  if (e.target.files.length > 0) {
+    await handleHomeEventFileUpload(Array.from(e.target.files));
+    e.target.value = ""; // reset input
+  }
+});
+
+// ============================================================
 // Inicjalizacja: sprawdź sesję lub pokaż login
 // ============================================================
 if (getSession()) {

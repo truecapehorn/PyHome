@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import io
+import os
+import uuid
 
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
+from werkzeug.utils import secure_filename
 
-from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, MiBox, Room, Scene, SceneDevice, SceneMiboxAction, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleMiboxAction, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
+from ..models import Automation, AutomationAction, Device, DeviceGroup, DeviceGroupMember, DeviceLog, HomeEvent, HomeEventAttachment, MiBox, Room, Scene, SceneDevice, SceneMiboxAction, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleMiboxAction, ScheduleScene, ScheduleYamahaAction, Temperature, User, YamahaAmp
 from ..extensions import db
+from ..config import ALLOWED_ATTACHMENT_EXTENSIONS
 from ..services.device_service import (
     activate_scene,
     build_automation_payload,
@@ -1131,3 +1135,171 @@ def all_devices_list():
     """Lista aktywnych urządzeń (w tym czujniki temperatury) — dla edytora automatyzacji."""
     devices = Device.query.filter(Device.enabled == True).order_by(Device.name.asc()).all()
     return jsonify([{"id": d.id, "name": d.name, "type": d.type, "room_id": d.room_id, "meta": d.meta or {}} for d in devices])
+
+
+# ============================================================
+# Zdarzenia domowe (HomeEvent) + załączniki
+# ============================================================
+
+def _event_payload(ev: HomeEvent) -> dict:
+    return {
+        "id": ev.id,
+        "title": ev.title,
+        "description": ev.description or "",
+        "category": ev.category or "",
+        "event_date": ev.event_date.isoformat() if ev.event_date else None,
+        "created_at": ev.created_at.isoformat(),
+        "updated_at": ev.updated_at.isoformat(),
+        "attachments": [_attachment_payload(a) for a in ev.attachments],
+    }
+
+
+def _attachment_payload(att: HomeEventAttachment) -> dict:
+    return {
+        "id": att.id,
+        "original_name": att.original_name,
+        "mimetype": att.mimetype or "",
+        "file_size": att.file_size or 0,
+        "created_at": att.created_at.isoformat(),
+    }
+
+
+def _allowed_file(filename: str) -> bool:
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    return ext in ALLOWED_ATTACHMENT_EXTENSIONS
+
+
+@api_bp.get("/events")
+def list_events():
+    events = HomeEvent.query.order_by(HomeEvent.event_date.desc().nullslast(), HomeEvent.created_at.desc()).all()
+    return jsonify([_event_payload(ev) for ev in events])
+
+
+@api_bp.get("/events/<int:event_id>")
+def get_event(event_id: int):
+    ev = HomeEvent.query.get_or_404(event_id)
+    return jsonify(_event_payload(ev))
+
+
+@api_bp.post("/events")
+def create_event():
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()
+    if not title:
+        return jsonify({"error": "Tytuł jest wymagany."}), 400
+    from datetime import date
+    event_date = None
+    if data.get("event_date"):
+        try:
+            event_date = date.fromisoformat(data["event_date"])
+        except ValueError:
+            pass
+    ev = HomeEvent(
+        title=title,
+        description=(data.get("description") or "").strip() or None,
+        category=(data.get("category") or "").strip() or None,
+        event_date=event_date,
+    )
+    db.session.add(ev)
+    db.session.commit()
+    return jsonify(_event_payload(ev)), 201
+
+
+@api_bp.put("/events/<int:event_id>")
+def update_event(event_id: int):
+    ev = HomeEvent.query.get_or_404(event_id)
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()
+    if not title:
+        return jsonify({"error": "Tytuł jest wymagany."}), 400
+    from datetime import date
+    event_date = ev.event_date
+    if "event_date" in data:
+        if data["event_date"]:
+            try:
+                event_date = date.fromisoformat(data["event_date"])
+            except ValueError:
+                event_date = None
+        else:
+            event_date = None
+    ev.title = title
+    ev.description = (data.get("description") or "").strip() or None
+    ev.category = (data.get("category") or "").strip() or None
+    ev.event_date = event_date
+    db.session.commit()
+    return jsonify(_event_payload(ev))
+
+
+@api_bp.delete("/events/<int:event_id>")
+def delete_event(event_id: int):
+    ev = HomeEvent.query.get_or_404(event_id)
+    # Usuń pliki z dysku
+    uploads_dir = current_app.config["UPLOADS_DIR"]
+    for att in ev.attachments:
+        try:
+            path = os.path.join(uploads_dir, att.stored_name)
+            if os.path.exists(path):
+                os.remove(path)
+        except OSError:
+            pass
+    db.session.delete(ev)
+    db.session.commit()
+    return jsonify({"status": "ok"})
+
+
+@api_bp.post("/events/<int:event_id>/attachments")
+def upload_attachment(event_id: int):
+    ev = HomeEvent.query.get_or_404(event_id)
+    if "file" not in request.files:
+        return jsonify({"error": "Brak pliku w żądaniu."}), 400
+    f = request.files["file"]
+    if not f.filename:
+        return jsonify({"error": "Pusta nazwa pliku."}), 400
+    if not _allowed_file(f.filename):
+        return jsonify({"error": "Niedozwolony typ pliku."}), 400
+
+    original_name = secure_filename(f.filename)
+    ext = original_name.rsplit(".", 1)[-1].lower() if "." in original_name else ""
+    stored_name = f"{uuid.uuid4().hex}.{ext}" if ext else uuid.uuid4().hex
+
+    uploads_dir = current_app.config["UPLOADS_DIR"]
+    os.makedirs(uploads_dir, exist_ok=True)
+    save_path = os.path.join(uploads_dir, stored_name)
+    f.save(save_path)
+    file_size = os.path.getsize(save_path)
+
+    att = HomeEventAttachment(
+        event_id=ev.id,
+        stored_name=stored_name,
+        original_name=f.filename,
+        mimetype=f.mimetype or None,
+        file_size=file_size,
+    )
+    db.session.add(att)
+    db.session.commit()
+    return jsonify(_attachment_payload(att)), 201
+
+
+@api_bp.get("/attachments/<int:att_id>")
+def download_attachment(att_id: int):
+    att = HomeEventAttachment.query.get_or_404(att_id)
+    uploads_dir = current_app.config["UPLOADS_DIR"]
+    path = os.path.join(uploads_dir, att.stored_name)
+    if not os.path.exists(path):
+        abort(404, description="Plik nie istnieje na serwerze.")
+    return send_file(path, download_name=att.original_name, as_attachment=True, mimetype=att.mimetype or "application/octet-stream")
+
+
+@api_bp.delete("/attachments/<int:att_id>")
+def delete_attachment(att_id: int):
+    att = HomeEventAttachment.query.get_or_404(att_id)
+    uploads_dir = current_app.config["UPLOADS_DIR"]
+    try:
+        path = os.path.join(uploads_dir, att.stored_name)
+        if os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+    db.session.delete(att)
+    db.session.commit()
+    return jsonify({"status": "ok"})

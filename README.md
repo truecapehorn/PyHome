@@ -358,6 +358,8 @@ adb install app\build\outputs\apk\debug\app-debug.apk
 ---
 
 ## Ostatnie usprawnienia
+- **[Server+Client] Zdarzenia domowe z załącznikami plików:** Dodano moduł ręcznie wprowadzanych zdarzeń domowych (serwis, zakup, awaria itp.). Nowe modele `HomeEvent` i `HomeEventAttachment` w bazie danych. API REST: pełny CRUD zdarzeń (`GET/POST/PUT/DELETE /api/events`), upload plików (`POST /api/events/<id>/attachments`), pobieranie i usuwanie załączników (`GET/DELETE /api/attachments/<id>`). Na kliencie nowy przycisk nawigacyjny „📋 Zdarzenia domowe" otwiera modal z listą zdarzeń; edytor umożliwia dodawanie/edycję opisu, kategorii, daty oraz zarządzanie załącznikami (obrazy, PDF, DOC, XLSX i inne — do 50 MB).
+
 - **[Repo] Dodano plik preferencji agenta:** Dodano `AGENT_PREFERENCES.md` zawierający zasady commitowania i dokumentacji.
 
 - **[Server] Logowanie komunikacji z MiBox:** dodano plik `logs/mibox.log` z rotacją (5 MB); wszystkie komendy ADB (keyeventy, głośność, status) są logowane przez `comm_logger`.
@@ -434,4 +436,4 @@ adb install app\build\outputs\apk\debug\app-debug.apk
 
 
 
-*Ostatnia aktualizacja: 19 kwietnia 2026*
+*Ostatnia aktualizacja: 31 sierpnia 2026*
