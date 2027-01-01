@@ -10,3 +10,4 @@ __pycache__/
 client.log
 server.log
 *.patch
+node_modules/

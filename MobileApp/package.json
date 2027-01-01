@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "PyHome Smart Home — aplikacja mobilna Android (Capacitor)",
   "scripts": {
+    "test:frontend": "node --test tests/*.test.js",
     "build:android": "npx cap sync android && npx cap open android"
   },
   "dependencies": {
@@ -10,6 +11,7 @@
     "@capacitor/core": "^6.0.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.0.0"
+    "@capacitor/cli": "^6.0.0",
+    "happy-dom": "^15.11.7"
   }
 }

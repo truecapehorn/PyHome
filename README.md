@@ -34,6 +34,25 @@ python server/run.py
 
 Domyślnie serwer uruchamia się pod adresem `http://127.0.0.1:5000` i pokazuje panel konfiguracji systemu pod trasą główną `/`.
 
+### Testy backendu
+
+Testy backendu używają standardowego `unittest`, bazy SQLite w pamięci i atrap zamiast
+uruchamiania pollerów lub komunikacji z urządzeniami. Z katalogu głównego repozytorium:
+
+```bash
+python -m unittest discover -s server/tests -t server -v
+```
+
+### Testy frontendu
+
+Testy uruchamiają skrypty klienta WWW i aplikacji mobilnej w testowym DOM, bez
+serwera ani fizycznych urządzeń. Z katalogu głównego repozytorium:
+
+```bash
+npm --prefix MobileApp ci
+npm --prefix MobileApp run test:frontend
+```
+
 ## Uruchomienie klienta
 
 Klient jest osobną aplikacją operatorską, podobnie jak kiosk w CyberTap. Uruchom go niezależnie:
