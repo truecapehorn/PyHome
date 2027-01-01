@@ -990,7 +990,7 @@ def mibox_control(device_id: int):
         elif action == "volume":
             if value is None:
                 return jsonify({"error": "Brak wartości głośności"}), 400
-            target = max(0, min(15, int(value)))
+            target = max(0, min(device.volume_max, int(value)))
             if mode == "live":
                 actual = mibox_service.set_volume(device, target)
                 device.last_volume = actual

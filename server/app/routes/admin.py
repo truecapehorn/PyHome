@@ -10,6 +10,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from ..extensions import db
 from ..models import Automation, AutomationAction, Config, Device, DeviceGroup, DeviceGroupMember, MiBox, Room, Scene, SceneDevice, SceneMiboxAction, SceneYamahaAction, Schedule, ScheduleDevice, ScheduleMiboxAction, ScheduleScene, ScheduleYamahaAction, User, YamahaAmp, DEFAULT_USER_PERMISSIONS
 from ..services.yamaha import YAMAHA_INPUTS
+from ..services import samsung as samsung_service
 from ..services.device_service import build_dashboard_payload
 
 
@@ -1211,7 +1212,7 @@ def generate_api_key():
 # Amplituner Yamaha
 # ============================================================
 
-@admin_bp.get("/yamaha")
+@admin_bp.get("/media")
 @login_required
 def yamaha_table():
     amps = YamahaAmp.query.order_by(YamahaAmp.id.asc()).all()
@@ -1219,14 +1220,14 @@ def yamaha_table():
     return render_template("admin/yamaha.html", amps=amps, miboxes=miboxes, **_layout_context())
 
 
-@admin_bp.get("/yamaha/new")
+@admin_bp.get("/media/new")
 @admin_required
 def yamaha_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     return render_template("admin/yamaha_new.html", rooms=rooms, **_layout_context())
 
 
-@admin_bp.get("/yamaha/<int:amp_id>/edit")
+@admin_bp.get("/media/<int:amp_id>/edit")
 @admin_required
 def yamaha_edit(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
@@ -1234,7 +1235,7 @@ def yamaha_edit(amp_id: int):
     return render_template("admin/yamaha_edit.html", amp=amp, rooms=rooms, **_layout_context())
 
 
-@admin_bp.post("/yamaha")
+@admin_bp.post("/media")
 @admin_required
 def create_yamaha():
     name = request.form.get("name", "").strip()
@@ -1251,7 +1252,7 @@ def create_yamaha():
     return redirect(url_for("admin.yamaha_table"))
 
 
-@admin_bp.post("/yamaha/<int:amp_id>/edit")
+@admin_bp.post("/media/<int:amp_id>/edit")
 @admin_required
 def update_yamaha(amp_id: int):
     import json
@@ -1289,7 +1290,7 @@ def update_yamaha(amp_id: int):
     return redirect(url_for("admin.yamaha_table"))
 
 
-@admin_bp.post("/yamaha/<int:amp_id>/delete")
+@admin_bp.post("/media/<int:amp_id>/delete")
 @admin_required
 def delete_yamaha(amp_id: int):
     amp = YamahaAmp.query.get_or_404(amp_id)
@@ -1303,20 +1304,21 @@ def delete_yamaha(amp_id: int):
 # Odtwarzacz multimedialny (MI Box / Android TV)
 # ============================================================
 
+@admin_bp.get("/yamaha")
 @admin_bp.get("/mibox")
 @login_required
 def mibox_table():
     return redirect(url_for("admin.yamaha_table"))
 
 
-@admin_bp.get("/mibox/new")
+@admin_bp.get("/media/player/new")
 @admin_required
 def mibox_new():
     rooms = Room.query.order_by(Room.name.asc()).all()
     return render_template("admin/mibox_new.html", rooms=rooms, **_layout_context())
 
 
-@admin_bp.get("/mibox/<int:device_id>/edit")
+@admin_bp.get("/media/player/<int:device_id>/edit")
 @admin_required
 def mibox_edit(device_id: int):
     device = MiBox.query.get_or_404(device_id)
@@ -1324,7 +1326,7 @@ def mibox_edit(device_id: int):
     return render_template("admin/mibox_edit.html", device=device, rooms=rooms, **_layout_context())
 
 
-@admin_bp.post("/mibox")
+@admin_bp.post("/media/player")
 @admin_required
 def create_mibox():
     name = request.form.get("name", "").strip()
@@ -1332,29 +1334,45 @@ def create_mibox():
     if not name or not ip_address:
         flash("Nazwa i adres IP odtwarzacza są wymagane.", "error")
         return redirect(url_for("admin.mibox_new"))
-    port = request.form.get("port", type=int) or 5555
+    kind = "samsung" if request.form.get("kind") == "samsung" else "androidtv"
+    port = request.form.get("port", type=int) or (8002 if kind == "samsung" else 5555)
     room_id = request.form.get("room_id", type=int) or None
-    device = MiBox(name=name, ip_address=ip_address, port=port, room_id=room_id)
+    device = MiBox(name=name, ip_address=ip_address, port=port, room_id=room_id, kind=kind,
+                   mac_address=request.form.get("mac_address", "").strip() or None)
     db.session.add(device)
     db.session.commit()
     flash(f"Dodano odtwarzacz: {name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
 
 
-@admin_bp.post("/mibox/<int:device_id>/edit")
+@admin_bp.post("/media/player/<int:device_id>/edit")
 @admin_required
 def update_mibox(device_id: int):
     device = MiBox.query.get_or_404(device_id)
     device.name = request.form.get("name", device.name).strip() or device.name
     device.ip_address = request.form.get("ip_address", device.ip_address).strip() or device.ip_address
     device.port = request.form.get("port", type=int) or device.port
+    device.mac_address = request.form.get("mac_address", "").strip() or None
     device.room_id = request.form.get("room_id", type=int) or None
     db.session.commit()
     flash(f"Zapisano odtwarzacz: {device.name}.", "success")
     return redirect(url_for("admin.yamaha_table"))
 
 
-@admin_bp.post("/mibox/<int:device_id>/delete")
+@admin_bp.post("/media/player/<int:device_id>/pair")
+@admin_required
+def pair_mibox(device_id: int):
+    device = MiBox.query.get_or_404(device_id)
+    try:
+        samsung_service.pair(device)
+        db.session.commit()
+        flash(f"Sparowano z: {device.name}.", "success")
+    except Exception as exc:
+        flash(f"Parowanie nieudane: {exc}", "error")
+    return redirect(url_for("admin.mibox_edit", device_id=device.id))
+
+
+@admin_bp.post("/media/player/<int:device_id>/delete")
 @admin_required
 def delete_mibox(device_id: int):
     device = MiBox.query.get_or_404(device_id)

@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 
 from . import comm_logger as _cl
+from . import samsung as _tv
 
 _log = logging.getLogger(__name__)
 
@@ -108,18 +109,26 @@ def send_keyevent(mibox, keycode: int, repeat: int = 1) -> None:
 
 
 def turn_on(mibox) -> None:
+    if mibox.kind == "samsung":
+        return _tv.turn_on(mibox)
     send_keyevent(mibox, KEYCODE_WAKEUP)
 
 
 def turn_off(mibox) -> None:
+    if mibox.kind == "samsung":
+        return _tv.turn_off(mibox)
     send_keyevent(mibox, KEYCODE_SLEEP)
 
 
 def toggle_power(mibox) -> None:
+    if mibox.kind == "samsung":
+        return _tv.toggle_power(mibox)
     send_keyevent(mibox, KEYCODE_POWER)
 
 
 def set_volume(mibox, target: int) -> int:
+    if mibox.kind == "samsung":
+        return _tv.set_volume(mibox, target)
     target = max(VOLUME_MIN, min(VOLUME_MAX, int(target)))
     current = max(VOLUME_MIN, min(VOLUME_MAX, int(mibox.last_volume)))
     delta = target - current
@@ -137,10 +146,14 @@ def set_volume(mibox, target: int) -> int:
 
 
 def volume_mute(mibox) -> None:
+    if mibox.kind == "samsung":
+        return _tv.volume_mute(mibox)
     send_keyevent(mibox, KEYCODE_VOLUME_MUTE)
 
 
 def get_status(mibox, log_ok: bool = True) -> dict:
+    if mibox.kind == "samsung":
+        return _tv.get_status(mibox)
     if not ADB_AVAILABLE:
         return {"power": mibox.last_power, "volume": mibox.last_volume}
     label = _device_label(mibox)

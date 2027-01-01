@@ -1960,7 +1960,7 @@ function renderMiBoxPanel() {
   container.innerHTML = `
     <hr style="border-color:#444; margin:1.5rem 0 1rem;">
     <h3 style="margin:0 0 0.8rem; color:#ccc; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.05em;">
-      Odtwarzacze mediów (Android TV)
+      Odtwarzacze mediów (Android TV / Samsung)
     </h3>
     ${state.miboxes.map((d) => renderMiBoxCard(d)).join("")}
   `;
@@ -1995,11 +1995,11 @@ function renderMiBoxCard(device) {
             class="yamaha-volume-slider"
             data-mibox-id="${device.id}"
             data-action="volume"
-            min="0" max="15" step="1"
+            min="0" max="${device.volume_max ?? 15}" step="1"
             value="${device.last_volume ?? 7}"
             style="flex:1;"
           />
-          <span class="mibox-vol-label" data-mibox-id="${device.id}">${device.last_volume ?? 7}/15</span>
+          <span class="mibox-vol-label" data-mibox-id="${device.id}">${device.last_volume ?? 7}/${device.volume_max ?? 15}</span>
         </label>
       </div>
     </div>
@@ -2037,7 +2037,7 @@ function bindMiBoxControls() {
 
     // Aktualizuj etykietę na bieżąco podczas przesuwania
     slider.addEventListener("input", () => {
-      if (label) label.textContent = `${slider.value}/15`;
+      if (label) label.textContent = `${slider.value}/${slider.max}`;
     });
 
     // Wyślij polecenie po zwolnieniu suwaka
@@ -2387,7 +2387,7 @@ async function openSceneEditor(sceneId) {
                   <option value="standby" ${power === "standby" ? "selected" : ""}>Standby</option>
                 </select>
                 <label class="yamaha-vol-inline">
-                  Głośność (0–15): <input type="number" name="scene_mibox_vol_${mb.id}" min="0" max="15" value="${vol}" style="width:4rem" class="form-select-inline">
+                  Głośność (0–${mb.volume_max ?? 15}): <input type="number" name="scene_mibox_vol_${mb.id}" min="0" max="${mb.volume_max ?? 15}" value="${vol}" style="width:4rem" class="form-select-inline">
                 </label>
               </div>
             </div>
@@ -2709,7 +2709,7 @@ async function openScheduleEditor(scheduleId) {
                   <option value="standby" ${power === "standby" ? "selected" : ""}>Standby przy starcie</option>
                 </select>
                 <label class="yamaha-vol-inline">
-                  Głośność (0-15): <input type="number" name="sched_mibox_vol_${mb.id}" min="0" max="15" value="${vol}" class="form-select-inline" style="width:5em">
+                  Głośność (0–${mb.volume_max ?? 15}): <input type="number" name="sched_mibox_vol_${mb.id}" min="0" max="${mb.volume_max ?? 15}" value="${vol}" class="form-select-inline" style="width:5em">
                 </label>
               </div>
             </div>

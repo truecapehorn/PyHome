@@ -394,6 +394,12 @@ class MiBox(TimestampMixin, db.Model):
     room = db.relationship("Room", foreign_keys=[room_id])
     last_power = db.Column(db.String(10), default="standby", nullable=False)
     last_volume = db.Column(db.Integer, default=7, nullable=False)  # 0–15 kroków Android TV
+    kind = db.Column(db.String(16), default="androidtv", nullable=False)  # androidtv | samsung
+    mac_address = db.Column(db.String(17), nullable=True)  # Wake-on-LAN
+
+    @property
+    def volume_max(self) -> int:
+        return 100 if self.kind == "samsung" else 15
 
     schedule_actions = db.relationship(
         "ScheduleMiboxAction",

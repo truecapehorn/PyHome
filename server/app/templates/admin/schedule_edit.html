@@ -177,7 +177,7 @@
             </label>
             <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.85em;">
               Głośność (0–15)
-              <input type="number" name="mibox_vol_{{ mb.id }}" min="0" max="15" value="{{ mba.volume if mba and mba.volume is not none else 8 }}" style="width:5em">
+              <input type="number" name="mibox_vol_{{ mb.id }}" min="0" max="{{ mb.volume_max }}" value="{{ mba.volume if mba and mba.volume is not none else 8 }}" style="width:5em">
             </label>
           </div>
         </div>

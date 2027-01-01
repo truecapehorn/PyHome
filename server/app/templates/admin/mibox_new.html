@@ -5,10 +5,17 @@
 {% block content %}
 <section class="panel">
   <div class="toolbar">
-    <h2>Dodaj odtwarzacz (Android TV / MI Box)</h2>
+    <h2>Dodaj odtwarzacz (Android TV / Samsung TV)</h2>
     <a class="btn-link secondary" href="{{ url_for('admin.yamaha_table') }}">Wróć do listy</a>
   </div>
   <form method="post" action="{{ url_for('admin.create_mibox') }}" class="form-grid two-col">
+    <label>
+      <span>Typ</span>
+      <select name="kind">
+        <option value="androidtv">Android TV / MI Box</option>
+        <option value="samsung">Samsung Smart TV (Tizen)</option>
+      </select>
+    </label>
     <label>
       <span>Nazwa</span>
       <input type="text" name="name" placeholder="np. Xiaomi MI Box S Salon" required>
@@ -25,8 +32,12 @@
       <input type="text" name="ip_address" placeholder="192.168.1.97" required>
     </label>
     <label>
-      <span>Port ADB</span>
-      <input type="number" name="port" value="5555" min="1" max="65535">
+      <span>Port (puste = 5555 ADB / 8002 Samsung)</span>
+      <input type="number" name="port" min="1" max="65535">
+    </label>
+    <label>
+      <span>Adres MAC (tylko Samsung, Wake-on-LAN)</span>
+      <input type="text" name="mac_address" value="" placeholder="AA:BB:CC:DD:EE:FF">
     </label>
     <div class="form-actions"><button type="submit">Dodaj odtwarzacz</button></div>
   </form>

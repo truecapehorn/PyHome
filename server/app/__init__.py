@@ -27,6 +27,8 @@ def _apply_column_migrations(app: Flask) -> None:
         ("user", "permissions", "TEXT DEFAULT '{}'"),
         ("yamaha_amp", "room_id", "INTEGER REFERENCES room(id)"),
         ("mibox", "last_volume", "INTEGER NOT NULL DEFAULT 7"),
+        ("mibox", "kind", "VARCHAR(16) NOT NULL DEFAULT 'androidtv'"),
+        ("mibox", "mac_address", "VARCHAR(17)"),
         ("schedule", "start_action", "VARCHAR(3) NOT NULL DEFAULT 'on'"),
         ("automation", "start_delay", "INTEGER NOT NULL DEFAULT 0"),
         ("automation", "stop_delay", "INTEGER NOT NULL DEFAULT 0"),

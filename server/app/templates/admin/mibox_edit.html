@@ -27,10 +27,20 @@
       <input type="text" name="ip_address" value="{{ device.ip_address }}" required>
     </label>
     <label>
-      <span>Port ADB</span>
+      <span>Port</span>
       <input type="number" name="port" value="{{ device.port }}" min="1" max="65535">
+    </label>
+    <label>
+      <span>Adres MAC (tylko Samsung, Wake-on-LAN)</span>
+      <input type="text" name="mac_address" value="{{ device.mac_address or '' }}" placeholder="AA:BB:CC:DD:EE:FF">
     </label>
     <div class="form-actions"><button type="submit">Zapisz zmiany</button></div>
   </form>
+  {% if device.kind == 'samsung' %}
+  <form method="post" action="{{ url_for('admin.pair_mibox', device_id=device.id) }}">
+    <p>Włącz TV, kliknij i w ciągu 30 s wybierz pilotem „Zezwól”.</p>
+    <button type="submit">Paruj z telewizorem</button>
+  </form>
+  {% endif %}
 </section>
 {% endblock %}

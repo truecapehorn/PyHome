@@ -170,6 +170,8 @@ def build_mibox_payload(device: MiBox) -> dict:
         "port": device.port,
         "last_power": device.last_power,
         "last_volume": getattr(device, "last_volume", 7),
+        "kind": device.kind,
+        "volume_max": device.volume_max,
     }
 
 
