@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "PyHome: Test backend",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "server/tests",
+        "-t",
+        "server",
+        "-v"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "PyHome: Test frontend",
+      "type": "shell",
+      "command": "npm",
+      "args": [
+        "--prefix",
+        "MobileApp",
+        "run",
+        "test:frontend"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "PyHome: Test backend + frontend",
+      "dependsOn": [
+        "PyHome: Test backend",
+        "PyHome: Test frontend"
+      ],
+      "dependsOrder": "parallel",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}
