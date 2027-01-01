@@ -1,10 +1,11 @@
 {
   "name": "pyhome-mobile",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PyHome Smart Home — aplikacja mobilna Android (Capacitor)",
   "scripts": {
     "test:frontend": "node --test tests/*.test.js",
-    "build:android": "npx cap sync android && npx cap open android"
+    "build:android": "npx cap sync android && npx cap open android",
+    "postinstall": "node -e \"const fs=require('fs');const p='node_modules/@capacitor/android/capacitor/build.gradle';let s=fs.readFileSync(p,'utf8');s=s.replace(\\\"getDefaultProguardFile('proguard-android.txt')\\\",\\\"getDefaultProguardFile('proguard-android-optimize.txt')\\\");fs.writeFileSync(p,s);\""
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
